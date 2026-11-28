@@ -26,6 +26,15 @@ The current application has five fixed roles:
 
 Tabs and records vary by role. If a workflow is unavailable, do not try to bypass the restriction; contact the school's administrator.
 
+## 3A. Target account terminology — not yet implemented
+
+The future school platform will show two distinct pieces of account information:
+
+- **Application access category:** School Administrator or School Staff. This tells the system which permission set or configurable access profile applies.
+- **Official school position:** the person's role/title within the school, such as Head of Academics, Headteacher/Principal, Mathematics Teacher, School Nurse, Librarian, or Finance Officer.
+
+For example, a person may sign in under the **School Administrator** access category while their official school position is **Head of Academics**. These are not competing roles: one describes system access and the other describes the person's job. The position title alone does not grant permissions. The current desktop application still uses the fixed roles listed above; this target model is not available in the current build.
+
 ## 4. Common school workflows
 
 ### Student and teacher records
