@@ -39,6 +39,7 @@ venv/
 !.env.example
 backend/.env
 backend/db.sqlite3
+backend/*.sqlite3
 node_modules/
 frontend/dist/
 frontend/playwright-report/

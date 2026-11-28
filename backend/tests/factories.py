@@ -3,11 +3,13 @@
 import uuid
 
 from accounts.models import ACCESS_ADMIN, ACCESS_STAFF, PermissionProfile, User
+from tenancy.context import set_current_tenant
 from tenancy.models import School
 
 
 def create_school(*, name: str = "North School", slug: str | None = None) -> School:
     school_id = uuid.uuid4()
+    set_current_tenant(school_id)
     return School.objects.create(
         id=school_id,
         name=name,
@@ -22,6 +24,7 @@ def create_profile(
     category: str = ACCESS_ADMIN,
     permissions: list[str] | None = None,
 ) -> PermissionProfile:
+    set_current_tenant(school.pk)
     return PermissionProfile.objects.create(
         school=school,
         name=name,
@@ -39,6 +42,7 @@ def create_user(
     category: str = ACCESS_ADMIN,
     official_position: str = "headteacher_principal",
 ) -> User:
+    set_current_tenant(school.pk)
     return User.objects.create_user(
         email,
         password,

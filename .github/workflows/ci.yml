@@ -25,7 +25,7 @@ jobs:
           cache: pip
 
       - name: Install package and development tools
-        run: python -m pip install -e ".[dev]"
+        run: python -m pip install -e ".[dev,web]"
 
       - name: Check lint
         run: ruff check .
@@ -38,3 +38,74 @@ jobs:
 
       - name: Run tests
         run: python -m unittest discover -s tests -t .
+
+      - name: Check Django backend
+        run: python backend/manage.py check
+        env:
+          DJANGO_DEBUG: "1"
+          DJANGO_SECRET_KEY: ci-only-not-a-secret
+
+      - name: Run backend tests with SQLite (not an RLS verification)
+        run: python manage.py test tests -v 1
+        working-directory: backend
+        env:
+          DJANGO_DEBUG: "1"
+          DJANGO_SECRET_KEY: ci-only-not-a-secret
+
+  postgres-rls:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: integration-only
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Create non-bypass migration/test role
+        run: |
+          PGPASSWORD=integration-only psql -h localhost -U postgres -d postgres \
+            -c "CREATE ROLE telix_migrator LOGIN NOSUPERUSER NOBYPASSRLS CREATEDB PASSWORD 'integration-only'"
+
+      - name: Install package and web test dependencies
+        run: python -m pip install -e ".[dev,web]"
+
+      - name: Verify Django configuration and migrations
+        run: |
+          python manage.py check
+          python manage.py makemigrations --check --dry-run
+        working-directory: backend
+        env:
+          DJANGO_SECRET_KEY: ci-only-not-a-secret
+          DB_ENGINE: postgresql
+          DB_NAME: postgres
+          DB_USER: telix_migrator
+          DB_PASSWORD: integration-only
+          DB_HOST: localhost
+          DB_PORT: "5432"
+
+      - name: Run PostgreSQL RLS and API integration tests
+        run: python manage.py test tests -v 2
+        working-directory: backend
+        env:
+          DJANGO_SECRET_KEY: ci-only-not-a-secret
+          DB_ENGINE: postgresql
+          DB_NAME: postgres
+          DB_USER: telix_migrator
+          DB_PASSWORD: integration-only
+          DB_HOST: localhost
+          DB_PORT: "5432"

@@ -1,9 +1,10 @@
 """Live PostgreSQL RLS assertions; never interpret SQLite success as RLS proof."""
 
 import uuid
+from unittest import skipIf
 
 from django.db import IntegrityError, connection, transaction
-from django.test import TransactionTestCase, skipIf
+from django.test import TransactionTestCase
 
 from accounts.models import ACCESS_ADMIN, PermissionProfile
 from tenancy.context import set_current_tenant

@@ -1,0 +1,90 @@
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      POSTGRES_DB: postgres
+      POSTGRES_USER: ${POSTGRES_BOOTSTRAP_USER:-telix_bootstrap}
+      POSTGRES_PASSWORD: ${POSTGRES_BOOTSTRAP_PASSWORD:?Set POSTGRES_BOOTSTRAP_PASSWORD in .env}
+      TELIX_MIGRATOR_PASSWORD: ${TELIX_MIGRATOR_PASSWORD:?Set TELIX_MIGRATOR_PASSWORD in .env}
+      TELIX_APP_PASSWORD: ${TELIX_APP_PASSWORD:?Set TELIX_APP_PASSWORD in .env}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./infrastructure/postgres/01-create-roles.sh:/docker-entrypoint-initdb.d/01-create-roles.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  migrate:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    env_file: .env
+    environment:
+      DB_ENGINE: postgresql
+      DB_NAME: telix
+      DB_USER: telix_migrator
+      DB_PASSWORD: ${TELIX_MIGRATOR_PASSWORD:?Set TELIX_MIGRATOR_PASSWORD in .env}
+      DB_HOST: db
+      DB_PORT: "5432"
+    command: ["python", "manage.py", "migrate", "--noinput"]
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    env_file: .env
+    environment:
+      DB_ENGINE: postgresql
+      DB_NAME: telix
+      DB_USER: telix_app
+      DB_PASSWORD: ${TELIX_APP_PASSWORD:?Set TELIX_APP_PASSWORD in .env}
+      DB_HOST: db
+      DB_PORT: "5432"
+    command:
+      [
+        "sh",
+        "-c",
+        "python manage.py verify_rls && exec gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers 3 --access-logfile - --error-logfile -",
+      ]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health/', timeout=2)",
+        ]
+      interval: 10s
+      timeout: 3s
+      retries: 8
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: frontend
+      dockerfile: Dockerfile
+    ports:
+      - "127.0.0.1:8080:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1/ || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+volumes:
+  postgres-data:

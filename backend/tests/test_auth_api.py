@@ -1,8 +1,9 @@
 from django.test import TestCase, override_settings
 from rest_framework.test import APIClient
+import uuid
 
 from accounts.models import ACCESS_ADMIN, ACCESS_STAFF
-from backend.tests.factories import create_profile, create_school, create_user
+from tests.factories import create_profile, create_school, create_user
 
 
 @override_settings(
@@ -87,7 +88,7 @@ class AuthApiTests(TestCase):
 
     def test_wrong_password_and_wrong_school_have_the_same_response(self) -> None:
         bad_password = self.login(password="incorrect")
-        wrong_school = self.login(school_id=self.other_school.pk)
+        wrong_school = self.login(school_id=uuid.uuid4())
         self.assertEqual(bad_password.status_code, 401)
         self.assertEqual(wrong_school.status_code, 401)
         self.assertEqual(bad_password.json(), wrong_school.json())

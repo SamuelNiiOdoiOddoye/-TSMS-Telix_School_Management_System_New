@@ -89,6 +89,9 @@ else:
 
 AUTH_USER_MODEL = "accounts.User"
 AUTHENTICATION_BACKENDS = ["accounts.auth_backends.SchoolAuthenticationBackend"]
+# Email is intentionally unique within a school, not globally; the custom
+# backend always requires an explicit tenant id during credential lookup.
+SILENCED_SYSTEM_CHECKS = ["auth.W004"]
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},

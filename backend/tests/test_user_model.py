@@ -2,7 +2,7 @@ from django.core.exceptions import ValidationError
 from django.test import TestCase
 
 from accounts.models import ACCESS_ADMIN, ACCESS_STAFF, User
-from backend.tests.factories import create_profile, create_school, create_user
+from tests.factories import create_profile, create_school, create_user
 
 
 class UserModelTests(TestCase):
