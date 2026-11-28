@@ -6,6 +6,7 @@ import uuid
 from typing import Any
 
 from django.contrib.auth.base_user import AbstractBaseUser, BaseUserManager
+from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.db import models
 
@@ -37,12 +38,44 @@ STAFF_POSITIONS = {
 }
 
 
+SCOPE_SCHOOL = "school"
+SCOPE_BRANCH = "branch"
+SCOPE_DEPARTMENT = "department"
+SCOPE_CLASS = "class"
+SCOPE_SUBJECT = "subject"
+SCOPE_OTHER = "other"
+PERMISSION_SCOPES = (
+    (SCOPE_SCHOOL, "Entire school"),
+    (SCOPE_BRANCH, "Branch"),
+    (SCOPE_DEPARTMENT, "Department"),
+    (SCOPE_CLASS, "Class"),
+    (SCOPE_SUBJECT, "Subject"),
+    (SCOPE_OTHER, "Other organizational unit"),
+)
+
+
+class Permission(models.Model):
+    """Stable permission-catalogue entry used by profiles and assignments."""
+
+    code = models.CharField(max_length=100, primary_key=True)
+    label = models.CharField(max_length=180)
+    description = models.TextField(blank=True)
+
+    def __str__(self) -> str:
+        return self.code
+
+
 class PermissionProfile(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     school = models.ForeignKey("tenancy.School", on_delete=models.CASCADE, related_name="profiles")
     name = models.CharField(max_length=100)
     access_category = models.CharField(max_length=32, choices=ACCESS_CATEGORIES)
     permissions = models.JSONField(default=list)
+    permission_catalog = models.ManyToManyField(
+        Permission,
+        blank=True,
+        related_name="profiles",
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -85,6 +118,8 @@ class UserManager(BaseUserManager["User"]):
             raise ValueError("An email address is required.")
         if school is None:
             raise ValueError("A school is required.")
+        if not password:
+            raise ValueError("A password is required.")
         user = self.model(
             email=self.normalize_email_address(email),
             school=school,
@@ -94,6 +129,7 @@ class UserManager(BaseUserManager["User"]):
             permission_profile=permission_profile,
             **extra_fields,
         )
+        validate_password(password, user)
         user.set_password(password)
         user.full_clean(exclude=["last_login"])
         user.save(using=self._db)
@@ -160,5 +196,125 @@ class User(AbstractBaseUser):
     def get_full_name(self) -> str:
         return f"{self.first_name} {self.last_name}".strip() or self.email
 
+    def set_validated_password(self, password: str) -> None:
+        """Apply Django's configured validators before hashing a password."""
+        if not password:
+            raise ValidationError({"password": "A password is required."})
+        validate_password(password, self)
+        self.set_password(password)
+
     def __str__(self) -> str:
         return self.email
+
+
+class IndividualPermission(models.Model):
+    """Explicit per-user grants or explicit deny overrides."""
+
+    GRANT = "grant"
+    DENY = "deny"
+    EFFECT_CHOICES = ((GRANT, "Grant"), (DENY, "Deny"))
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    school = models.ForeignKey(
+        "tenancy.School", on_delete=models.CASCADE, related_name="permission_overrides"
+    )
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="permission_overrides")
+    permission = models.ForeignKey(Permission, on_delete=models.PROTECT)
+    effect = models.CharField(max_length=8, choices=EFFECT_CHOICES)
+    scope_type = models.CharField(max_length=16, choices=PERMISSION_SCOPES, default=SCOPE_SCHOOL)
+    scope_id = models.UUIDField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["school", "user", "permission", "effect", "scope_type", "scope_id"],
+                name="uniq_permission_override",
+            )
+        ]
+
+    def clean(self) -> None:
+        super().clean()
+        if self.school_id != self.user.school_id:
+            raise ValidationError({"school": "Override must belong to the user's school."})
+        if self.scope_type != SCOPE_SCHOOL and self.scope_id is None:
+            raise ValidationError({"scope_id": "A scoped permission requires a scope identifier."})
+        if self.scope_type == SCOPE_SCHOOL and self.scope_id is not None:
+            raise ValidationError(
+                {"scope_id": "School-wide permissions must not specify a scope identifier."}
+            )
+
+
+class UserResponsibility(models.Model):
+    """Multiple official responsibilities without making position a privilege source."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    school = models.ForeignKey(
+        "tenancy.School", on_delete=models.CASCADE, related_name="responsibilities"
+    )
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="responsibilities")
+    position = models.CharField(max_length=80)
+    custom_position = models.CharField(max_length=120, blank=True)
+    scope_type = models.CharField(max_length=16, choices=PERMISSION_SCOPES, default=SCOPE_SCHOOL)
+    scope_id = models.UUIDField(null=True, blank=True)
+    profile = models.ForeignKey(
+        PermissionProfile,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="responsibilities",
+    )
+    valid_from = models.DateField()
+    valid_until = models.DateField(null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["school", "user", "position", "scope_type", "scope_id"],
+                name="uniq_user_responsibility",
+            )
+        ]
+
+
+class PermissionDelegation(models.Model):
+    """Foundation for temporary, revocable permission delegation."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    school = models.ForeignKey(
+        "tenancy.School", on_delete=models.CASCADE, related_name="delegations"
+    )
+    delegator = models.ForeignKey(User, on_delete=models.CASCADE, related_name="delegations_given")
+    delegate = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="delegations_received"
+    )
+    permission = models.ForeignKey(Permission, on_delete=models.PROTECT)
+    scope_type = models.CharField(max_length=16, choices=PERMISSION_SCOPES, default=SCOPE_SCHOOL)
+    scope_id = models.UUIDField(null=True, blank=True)
+    valid_from = models.DateTimeField()
+    expires_at = models.DateTimeField()
+    revoked_at = models.DateTimeField(null=True, blank=True)
+    approved_by = models.ForeignKey(
+        User,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="delegations_approved",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(expires_at__gt=models.F("valid_from")),
+                name="chk_delegation_expiry_after_start",
+            )
+        ]
+
+    def clean(self) -> None:
+        super().clean()
+        if self.delegator.school_id != self.school_id or self.delegate.school_id != self.school_id:
+            raise ValidationError({"school": "Delegation users must belong to the same school."})
+        if self.scope_type != SCOPE_SCHOOL and self.scope_id is None:
+            raise ValidationError(
+                {"scope_id": "A delegated permission requires a scope identifier."}
+            )

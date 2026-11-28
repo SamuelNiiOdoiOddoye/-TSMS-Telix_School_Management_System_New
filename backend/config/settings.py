@@ -111,6 +111,8 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 SESSION_ENGINE = "django.contrib.sessions.backends.db"
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = "Lax"
+SESSION_COOKIE_AGE = 25 * 60
+SESSION_SAVE_EVERY_REQUEST = True
 COOKIE_SECURE = os.environ.get("DJANGO_COOKIE_SECURE", str(not DEBUG)).lower() in {
     "1",
     "true",

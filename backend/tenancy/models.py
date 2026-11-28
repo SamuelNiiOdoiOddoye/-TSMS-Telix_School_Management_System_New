@@ -2,6 +2,7 @@
 
 import uuid
 
+from django.core.exceptions import ValidationError
 from django.db import models
 
 
@@ -13,6 +14,13 @@ class School(models.Model):
 
     class Meta:
         ordering = ["name"]
+
+    def clean(self) -> None:
+        super().clean()
+        if not self.name.strip():
+            raise ValidationError({"name": "A school name is required."})
+        if not self.slug.strip():
+            raise ValidationError({"slug": "A school slug is required."})
 
     def __str__(self) -> str:
         return self.name

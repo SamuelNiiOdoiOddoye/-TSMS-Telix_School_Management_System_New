@@ -1,7 +1,19 @@
 from django.core.exceptions import ValidationError
 from django.test import TestCase
+from django.conf import settings
+from django.utils import timezone
+import uuid
+from datetime import timedelta
 
-from accounts.models import ACCESS_ADMIN, ACCESS_STAFF, User
+from accounts.models import (
+    ACCESS_ADMIN,
+    ACCESS_STAFF,
+    IndividualPermission,
+    Permission,
+    PermissionDelegation,
+    User,
+)
+from accounts.permissions import effective_permissions
 from tests.factories import create_profile, create_school, create_user
 
 
@@ -38,3 +50,92 @@ class UserModelTests(TestCase):
         )
         with self.assertRaises(ValidationError):
             user.full_clean()
+
+    def test_manager_rejects_weak_password_and_leaves_no_account(self) -> None:
+        with self.assertRaises(ValidationError):
+            create_user(self.school, self.admin_profile, email="weak@example.test", password="123")
+        self.assertFalse(User.objects.filter(email="weak@example.test").exists())
+
+    def test_valid_password_is_hashed_and_password_policy_is_configured(self) -> None:
+        user = create_user(
+            self.school,
+            self.admin_profile,
+            email="valid@example.test",
+            password="Redwood-Q7!Asynchronous",
+        )
+        self.assertNotEqual(user.password, "Redwood-Q7!Asynchronous")
+        self.assertTrue(user.check_password("Redwood-Q7!Asynchronous"))
+
+    def test_session_inactivity_limit_is_twenty_five_minutes(self) -> None:
+        self.assertEqual(settings.SESSION_COOKIE_AGE, 25 * 60)
+        self.assertTrue(settings.SESSION_SAVE_EVERY_REQUEST)
+
+    def test_individual_deny_wins_over_profile_permission(self) -> None:
+        permission = Permission.objects.get(code="school.view")
+        user = create_user(self.school, self.admin_profile)
+        IndividualPermission.objects.create(
+            school=self.school,
+            user=user,
+            permission=permission,
+            effect=IndividualPermission.DENY,
+            scope_type="school",
+        )
+        self.assertNotIn("school.view", effective_permissions(user))
+
+    def test_scoped_grant_does_not_apply_to_another_scope(self) -> None:
+        permission = Permission.objects.get(code="students.view")
+        user = create_user(
+            self.school,
+            create_profile(
+                self.school,
+                name="No Student Access",
+                permissions=[],
+            ),
+        )
+        scope_a = uuid.uuid4()
+        scope_b = uuid.uuid4()
+        IndividualPermission.objects.create(
+            school=self.school,
+            user=user,
+            permission=permission,
+            effect=IndividualPermission.GRANT,
+            scope_type="class",
+            scope_id=scope_a,
+        )
+        self.assertIn(
+            "students.view", effective_permissions(user, scope_type="class", scope_id=scope_a)
+        )
+        self.assertNotIn(
+            "students.view", effective_permissions(user, scope_type="class", scope_id=scope_b)
+        )
+
+    def test_expired_and_revoked_delegations_are_ignored(self) -> None:
+        permission = Permission.objects.get(code="reports.export")
+        delegator = create_user(self.school, self.admin_profile)
+        delegate = create_user(
+            self.school,
+            create_profile(self.school, name="Delegate", permissions=[]),
+            email="delegate@example.test",
+        )
+        now = timezone.now()
+        PermissionDelegation.objects.create(
+            school=self.school,
+            delegator=delegator,
+            delegate=delegate,
+            permission=permission,
+            scope_type="school",
+            valid_from=now - timedelta(hours=2),
+            expires_at=now - timedelta(hours=1),
+        )
+        PermissionDelegation.objects.create(
+            school=self.school,
+            delegator=delegator,
+            delegate=delegate,
+            permission=Permission.objects.get(code="finance.view"),
+            scope_type="school",
+            valid_from=now - timedelta(hours=1),
+            expires_at=now + timedelta(hours=1),
+            revoked_at=now,
+        )
+        self.assertNotIn("reports.export", effective_permissions(delegate))
+        self.assertNotIn("finance.view", effective_permissions(delegate))

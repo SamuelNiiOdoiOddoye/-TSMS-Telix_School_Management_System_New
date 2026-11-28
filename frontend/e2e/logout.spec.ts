@@ -10,4 +10,6 @@ test("signing out revokes the browser session", async ({ page }) => {
 
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  const sessionCheck = await page.request.get("/api/v1/auth/me/");
+  expect(sessionCheck.status()).toBe(403);
 });

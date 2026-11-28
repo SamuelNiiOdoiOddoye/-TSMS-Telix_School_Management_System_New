@@ -4,11 +4,21 @@ import uuid
 from unittest import skipIf
 
 from django.db import DatabaseError, connection, transaction
+from django.core.management import call_command
+from django.core.management.base import CommandError
 from django.test import TransactionTestCase
 
 from accounts.models import ACCESS_ADMIN, PermissionProfile, User
 from tenancy.context import set_current_tenant
 from tenancy.models import School
+
+
+class VerifyRLSCommandTests(TransactionTestCase):
+    def test_verify_rls_rejects_sqlite_as_a_security_fallback(self) -> None:
+        if connection.vendor == "postgresql":
+            self.skipTest("This negative test targets the SQLite environment.")
+        with self.assertRaisesRegex(CommandError, "requires PostgreSQL"):
+            call_command("verify_rls")
 
 
 @skipIf(
@@ -67,6 +77,9 @@ class PostgresTenantRLSTests(TransactionTestCase):
             "tenancy_school",
             "accounts_permissionprofile",
             "accounts_user",
+            "accounts_individualpermission",
+            "accounts_userresponsibility",
+            "accounts_permissiondelegation",
         }
         with connection.cursor() as cursor:
             cursor.execute(

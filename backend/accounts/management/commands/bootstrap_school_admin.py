@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import getpass
 import os
+import sys
 import uuid
 
-from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError
 from django.core.management.base import BaseCommand, CommandError
 from django.db import IntegrityError, transaction
 
@@ -28,11 +29,16 @@ class Command(BaseCommand):
         parser.add_argument("--first-name", default="")
         parser.add_argument("--last-name", default="")
         parser.add_argument("--position", default="headteacher_principal")
+        parser.add_argument("--custom-position", default="")
 
     def handle(self, *args, **options) -> None:
         tenant_id = options["school_id"]
         password = os.environ.get("TELIX_BOOTSTRAP_ADMIN_PASSWORD")
         if password is None:
+            if not sys.stdin.isatty():
+                raise CommandError(
+                    "TELIX_BOOTSTRAP_ADMIN_PASSWORD is required in non-interactive execution."
+                )
             password = getpass.getpass("Initial administrator password: ")
             confirmation = getpass.getpass("Confirm password: ")
             if password != confirmation:
@@ -45,11 +51,13 @@ class Command(BaseCommand):
                     raise CommandError(
                         "That school already exists; bootstrap never replaces accounts."
                     )
-                school = School.objects.create(
+                school = School(
                     id=tenant_id,
                     name=options["school_name"].strip(),
                     slug=options["school_slug"].strip().lower(),
                 )
+                school.full_clean()
+                school.save()
                 admin_profile = PermissionProfile.objects.create(
                     school=school,
                     name="School Administrator",
@@ -73,20 +81,28 @@ class Command(BaseCommand):
                     access_category=ACCESS_STAFF,
                     permissions=["school.view"],
                 )
-                user = User(
+                User.objects.create_user(
                     email=User.objects.normalize_email_address(options["email"]),
                     school=school,
                     access_category=ACCESS_ADMIN,
                     official_position=options["position"].strip(),
+                    custom_position=options["custom_position"].strip(),
+                    password=password,
+                    permission_profile=admin_profile,
                     first_name=options["first_name"].strip(),
                     last_name=options["last_name"].strip(),
-                    permission_profile=admin_profile,
                     is_active=True,
                 )
-                validate_password(password, user)
-                user.set_password(password)
-                user.full_clean(exclude=["last_login"])
-                user.save()
+        except ValidationError as exc:
+            messages = (
+                exc.message_dict
+                if hasattr(exc, "message_dict")
+                else {"configuration": exc.messages}
+            )
+            raise CommandError(
+                "Invalid bootstrap configuration: "
+                + "; ".join(" ".join(values) for values in messages.values())
+            ) from exc
         except IntegrityError as exc:
             raise CommandError("Bootstrap conflicted with an existing school or account.") from exc
 
