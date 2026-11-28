@@ -14,6 +14,16 @@ This directory is the documentation entry point for the Telix School Management 
 | Installation | [InstallationREADME.md](InstallationREADME.md) | Set up and run the current local desktop application |
 | Screenshots | [Screenshots/](Screenshots/) | Reference screenshots of the desktop interface |
 
+## Audience-specific guide entry points
+
+The `guides/` directory contains the full task-oriented guides. The following directories provide focused entry points for each audience:
+
+- [School users](guides/school_users/readme.md)
+- [School IT administrators](guides/school_it_administrators/readme.md)
+- [Telix team](guides/telix_team/readme.md)
+
+The synthetic CSV fixtures used for demonstrations and testing are documented separately in [test_files](../test_files/README.md). They are not production school records.
+
 ## Related project documents
 
 - [Repository overview](../README.md)
