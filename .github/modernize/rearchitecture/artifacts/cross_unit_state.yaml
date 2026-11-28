@@ -1,5 +1,21 @@
-version: 1
+version: 2
 state_flows:
+  - id: authentication-to-authorized-workflows
+    state_key: local user account and in-memory session
+    writer:
+      unit: user-management
+      source: telix/authentication/user_management.py
+      operation: create or update account; activation state change
+    readers:
+      - unit: authentication
+        source: telix/authentication/service.py
+        operation: verify credentials and establish authenticated session
+      - unit: startup
+        source: telix/ui/app.py
+        operation: gate application workspace behind login
+    consistency: Account data is persisted locally; session state is held in memory. This is not a networked identity service.
+    target_note: Replace fixed roles with School Administrator/School Staff access categories, separate official positions, and configurable permissions.
+
   - id: student-records-to-dashboard-and-reports
     state_key: student JSON record file
     writer:
@@ -48,17 +64,62 @@ state_flows:
         operation: list academic records for selected students
     consistency: Student association is enforced by application lookup, not a database foreign key.
 
-  - id: student-removal-academic-cleanup
-    state_key: student and academic JSON record files
+  - id: academic-structure-to-attendance-and-assessment
+    state_key: academic catalog and enrollment JSON files
+    writer:
+      unit: academic-setup
+      source: telix/academics/structure_service.py
+      operation: manage classes, subjects, academic years, terms, enrollments, and teacher assignments
+    readers:
+      - unit: academic-records
+        source: telix/academics/service.py
+        operation: validate selected subject, term, year, and student relationships
+      - unit: assessments
+        source: telix/academics/assessment_service.py
+        operation: associate grading profiles and component scores with academic periods
+      - unit: attendance
+        source: telix/attendance/service.py
+        operation: validate student enrollment and attendance date
+    consistency: Relationships are validated by application services; JSON files do not provide relational database constraints.
+
+  - id: daily-attendance-to-reports
+    state_key: attendance JSON file
+    writer:
+      unit: attendance
+      source: telix/attendance/service.py
+      operation: create, update, or delete one daily student/date attendance record
+    readers:
+      - unit: reports
+        source: telix/ui/tabs/reports.py
+        operation: filter attendance history and calculate status summaries
+    consistency: Current attendance key is one student/date record. Subject/session attendance is not implemented.
+
+  - id: manual-finance-to-dashboard-and-reports
+    state_key: payment and expense JSON files
+    writer:
+      unit: finance
+      source: telix/finance/
+      operation: manually enter or update payment and expense records
+    readers:
+      - unit: dashboard
+        source: telix/ui/tabs/dashboard.py
+        operation: calculate finance summary
+      - unit: reports
+        source: telix/ui/tabs/reports.py
+        operation: show payment/expense history and summary
+    consistency: Current payments are manually entered; no statement import/extraction workflow exists.
+
+  - id: student-removal-linked-cleanup
+    state_key: student, academic, assessment, enrollment, attendance JSON files
     writer:
       unit: student-records
-      source: telix/services/student_removal.py:16
-      operation: remove student and associated academic records in separate saves
+      source: telix/services/student_removal.py
+      operation: remove student and linked records in separate saves, subject to finance-history deletion safeguards
     readers:
       - unit: dashboard
         source: telix/ui/tabs/dashboard.py
         operation: list students for dashboard metrics
       - unit: reports
         source: telix/ui/tabs/reports.py
-        operation: list students and academic records
-    consistency: The two saves are not atomic; a failure between them may leave the files inconsistent.
+        operation: list students and linked records
+    consistency: Multiple file updates are sequential and are not one atomic transaction; failure may leave partially applied cleanup.
