@@ -1,106 +1,42 @@
 # TSMS System Blueprint
 
-## 1. Purpose
+## Purpose
 
-The System Blueprint describes the complete intended design and operation of the Telix School Management System.
+The System Blueprint records the agreed target design for the Telix School Management System. It is the architectural reference for future implementation and deployment, not a claim that every described component exists in the current repository.
 
-It establishes how the different components of TSMS should function, how they relate to one another, how information moves through the platform and how the system should behave under normal and exceptional circumstances.
+## Architecture boundary
 
-This documentation serves as the primary architectural and functional reference for the long-term development of TSMS.
+The repository currently contains a single-computer Python/Tkinter application with JSON persistence. The target system is intended to provide a school-local operational backbone, with each school environment isolated from other schools. Authorized devices should connect to their school's environment through its configured network and VPN. Supported offline operation must be governed by school-configurable authorization periods and device policy.
 
-It is not limited to the capabilities of the current desktop application.
+Telix's central services are intended for authorized platform administration, licensing, device authorization, support, and recovery coordination. They must not become an unrestricted remote-control channel into school computers or school records.
 
-## 2. Scope
+## Blueprint documents
 
-The System Blueprint covers:
+- [Target architecture and deployment model](target-architecture.md)
+- [Security, identity, roles, and authorization](security-and-access-control.md)
+- [Network, VPN, offline operation, and device lifecycle](network-offline-device-management.md)
+- [Backup, restoration, and disaster recovery](backup-recovery.md)
+- [Roadmap and release boundaries](roadmap-and-release-boundaries.md)
 
-1. Product vision, objectives and scope.
-2. System architecture and component relationships.
-3. School deployment and data isolation.
-4. Telix's central control platform.
-5. Functional modules and business processes.
-6. User identities, roles and permissions.
-7. Approval workflows and temporary delegation.
-8. Device identity, authorization and lifecycle management.
-9. Offline operation and synchronization.
-10. Data architecture, migration and management.
-11. External integrations and notifications.
-12. Security, privacy and audit requirements.
-13. Backup, restoration and disaster recovery.
-14. Infrastructure, monitoring and operational support.
-15. Technology decisions and development roadmap.
+## Design principles
 
-## 3. Intended Architecture
+- **School data isolation:** one school's data and operational environment must not be exposed to another school.
+- **School authority:** school administrators control school-level users, operational settings, and approved offline policy within platform constraints.
+- **Least privilege:** users, devices, and Telix personnel receive only the access required for an authorized task.
+- **Offline resilience:** loss of internet connectivity must not automatically stop authorized local school operations during the configured offline authorization period.
+- **Explicit trust:** devices are enrolled, authorized, monitored for policy status, and revocable.
+- **Recoverability:** device replacement and school recovery must be deliberate, auditable processes.
+- **No silent remote access:** Telix support does not imply permission to inspect or control school devices or records.
+- **Implementation honesty:** current code, target architecture, and proposed work are labelled separately.
 
-TSMS is intended to become a comprehensive school management platform that supports the day-to-day administrative, academic, financial and operational activities of educational institutions.
+## Decision status
 
-The intended architecture distinguishes between:
+Documents should distinguish approved decisions from unresolved implementation detail. The school-local backbone, per-school isolation, VPN as the default deployment network, configurable offline authorization, device revocation, encrypted backups, and controlled recovery are approved design directions. Detailed protocols, cryptographic key lifecycle, exact retention periods, synchronization conflict rules, and final service topology require implementation-level specification and review.
 
-- The individual school environment, where school operations and school-owned information are managed.
-- The Telix control platform, responsible for authorised central administration, licensing, device authorization, support and recovery-related operations.
-- The applications and interfaces through which authorised users access the system.
-- The shared technical services responsible for communication, synchronization, security and system reliability.
+## Related references
 
-The detailed responsibilities and boundaries of these components are documented in the relevant architecture specifications.
-
-## 4. Design Principles
-
-The system should be designed around the following principles:
-
-- **Security:** Access must be authenticated, authorised and appropriately restricted.
-- **School independence:** Each school's environment and information must remain appropriately isolated.
-- **Configurability:** Schools should be able to configure supported policies and operational workflows.
-- **Accountability:** Important actions must be traceable and attributable to authorised users or system processes.
-- **Reliability:** The system must provide appropriate safeguards against data loss and operational failure.
-- **Availability:** Essential workflows should have clearly defined behaviour during connectivity interruptions.
-- **Recoverability:** Appropriate recovery mechanisms must exist for school and platform-level failures.
-- **Maintainability:** Components should be structured so that they can be maintained and extended without unnecessarily affecting unrelated functionality.
-- **Consistency:** Applications and services must follow common business rules and security requirements.
-
-## 5. Architecture and Functional Specifications
-
-Each specification in this directory should explain its subject in sufficient detail to support implementation, testing and future maintenance.
-
-Where appropriate, documents should include:
-
-- Purpose and scope.
-- Components and responsibilities.
-- User roles and permissions.
-- Functional requirements.
-- Business rules.
-- Step-by-step process flows.
-- Data requirements.
-- Security considerations.
-- Failure scenarios and recovery behaviour.
-- Dependencies on other system components.
-- Acceptance criteria.
-
-## 6. Design Status
-
-The System Blueprint describes the intended system.
-
-It does not automatically mean that the described functionality exists in the current application.
-
-Every major requirement must be distinguishable as:
-
-- Agreed design decision.
-- Proposed design.
-- Pending decision.
-- Deferred functionality.
-
-Implementation status and verification belong in the Current System documentation.
-
-## 7. Relationship with Other Documentation
-
-The System Blueprint is connected to two other documentation areas:
-
-- `02-current-system/` explains what has actually been implemented.
-- `03-guides/` explains how authorised people use and operate the available system.
-
-The specifications in this directory should guide future implementation, while the Current System documentation must remain grounded in the actual codebase.
-
-## 8. Documentation Ownership
-
-These specifications form part of the official technical documentation of the Telix School Management System.
-
-Changes to agreed architectural decisions should be reflected in the relevant documents so that the documentation remains consistent with the approved direction of the project.
+- [Documentation library](../README.md)
+- [Current implementation](../current_system/readme.md)
+- [V1 scope](../../Telix%20School%20Management%20System%20V1.md)
+- [V2 direction](../../Telix%20School%20Management%20System%20V2.md)
+- [Architecture assessment](../../.github/modernize/rearchitecture/artifacts/architecture_index.md)
