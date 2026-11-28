@@ -231,47 +231,21 @@ academic-period allocations, payment receipts, or audit trail.
 
 ## Session diagnostics and bug reporting
 
-**Status: Implemented for local desktop diagnostics.** Telix writes a privacy-conscious session log in the user application-data directory and captures unexpected Tkinter or Python exceptions to a local crash report under `issue_log/` so the user can review and share a sanitized file when needed.
+**Status: Implemented for local desktop diagnostics.** The application configures operational logging and installs exception hooks for unhandled Python exceptions, thread exceptions, and Tkinter callback exceptions. When a report can be written, it is saved locally under the configured application-data `issue_log/` directory. The UI displays the saved path for supported exception-report flows.
 
-### Planned session logging
+### What is captured
 
-- Create a session log automatically while the application is running, recording timestamps and useful operational events such as application startup/shutdown, navigation, and relevant failures.
-- Keep diagnostic logs in a user-writable application-data location rather than assuming the repository directory is writable on every operating system.
-- Avoid recording passwords, authentication secrets, student or staff record contents, medical details, or other unnecessary personal data.
-- Use log rotation or bounded file sizes so logs do not grow indefinitely.
+- Timestamp, application version, Python version, platform, and the source of the exception.
+- A traceback for the captured exception.
+- Operational log events written by the application.
 
-### Planned Report a Bug workflow
+The current implementation does not provide a dedicated user-authored **Report a Bug** form, automatic upload, automatic email, or guaranteed capture of every failure. Power loss, forced process termination, or an unwritable diagnostic directory can prevent report creation. Log rotation and retention policy also require further work.
 
-A future **Report a Bug** action should let the user describe what happened and, where appropriate, include a sanitised diagnostic report. The application should create a uniquely named report under an `issue_log/` directory and show the actual saved path.
+### Privacy and safe sharing
 
-Unexpected crashes should produce a diagnostic report when it is safe and technically possible to do so. The report may include the timestamp, TSMS version, Python version, operating system information, a traceback, and relevant sanitised operational events. It must not bundle school-record JSON files or passwords.
+Diagnostic reports can contain exception text and local file paths. Review a report before sharing it. Remove or redact credentials, secrets, personal information, school details, and any unnecessary paths. Never attach school-record JSON files, backups, or passwords to a support request.
 
-### Proposed user-facing message
-
-The following is a design example only; it is not a screenshot of a currently implemented screen:
-
-> **TSMS encountered an unexpected error**
->
-> TSMS has saved a diagnostic report to help investigate this problem.
->
-> **Report location**
->
-> `.../Telix School Management System/issue_log/crash_YYYYMMDD_HHMMSS.txt`
->
-> Please review the report to ensure it contains no sensitive information, then email it to **samuel.oddoye@icloud.com**.
-
-The actual message should show the real file path for the current operating system and provide an action to open the containing folder or copy the path where practical. The application should not claim that an email has been sent automatically.
-
-### Privacy and failure handling requirements
-
-- Give users a chance to review a report before they share it.
-- Redact or omit secrets and personal/school-record data ; rely on users to notice every sensitive field.
-- Handle failure to write a report gracefully and tell the user when no report could be saved.
-- Keep reports local and do not upload them automatically.
-- Test normal shutdown, handled errors, unexpected callback errors, and fatal startup errors.
-- Exclude generated logs and diagnostic reports from Git so user data cannot accidentally be committed.
-
-Until the feature is implemented and tested, users should follow the manual troubleshooting instructions in [InstallationREADME.md](InstallationREADME.md) and email a sanitized description if you can in the scenario you cannot sanitize just traceback to samuel.oddoye@icloud.com. Do not email local school-record JSON files.
+If a report cannot be created, provide the operating system and Python version, the steps that reproduce the issue, expected and actual behaviour, and a sanitized traceback. Keep generated logs and reports out of Git.
 
 ## How the application works
 
