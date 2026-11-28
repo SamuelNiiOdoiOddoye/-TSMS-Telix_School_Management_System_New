@@ -23,7 +23,7 @@ The replacement workflow must preserve the school's data boundary, device accoun
 
 ### Role-based user experiences
 
-- Provide separate, least-privilege experiences for school administrators, teachers, finance staff, students, and parents/guardians where enabled by the school.
+- Provide separate, least-privilege experiences for School Administrators and School Staff, with official school positions recorded separately from application access category. Student and parent/guardian portals are deferred product capabilities requiring separate approval; student records remain core school data.
 - Support parent/guardian relationships to one or more enrolled students.
 - Allow students and parents to view only the information authorized for their relationship and school policy.
 - Provide controlled communication, enquiries, meeting requests, notices, and school announcements.
@@ -49,6 +49,10 @@ The replacement workflow must preserve the school's data boundary, device accoun
 - Configurable offline authorization periods, with safe local operation during an authorized outage.
 - Encrypted school backups and controlled restoration.
 - Telix central services for licensing, authorized administration, device authorization, support, and recovery coordination without unrestricted remote control.
+
+## Account model direction
+
+The school account model uses two primary application access categories: **School Administrator** and **School Staff**. The person's official school position is a separate field selected from a category-appropriate list, with an **Other** option that reveals a free-text title. Specialist positions such as Head of Academics, Mathematics Teacher, Finance Officer, School Nurse, and Librarian are not separate primary account categories. Access is assigned through configurable permission profiles and granular permissions, independently of the position title. Student is not part of this intended staff account model; student/parent-facing accounts remain deferred. Student records and all relevant school workflows are retained.
 
 ## Design constraints
 
