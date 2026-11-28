@@ -14,6 +14,15 @@ The agreed direction includes a school-local server and school-specific data iso
 
 These are target requirements and are not present in the current desktop application.
 
+## V1 functional requirements still outstanding
+
+The current desktop implementation has daily attendance and manual payment entry. The following requirements remain part of the intended V1 functional scope but are **not implemented in the current code**:
+
+- **Subject-specific attendance:** in addition to general/daily attendance, authorized users must be able to record and review a student's attendance for a particular subject/session. The final relationship to timetable/teacher assignments, duplicate key, and reporting rules require specification.
+- **Payment statement extraction:** allow an authorized finance workflow to process a bank or mobile-money statement and identify candidate incoming transactions. A safe proposed workflow is to show extracted candidates to an authorized finance officer for review, matching, correction, and approval before any transaction is posted to student balances. Automatic posting of unverified extraction results is not recommended. Supported statement formats, reconciliation keys, duplicate detection, exception handling, and audit requirements remain to be specified and approved.
+
+These are V1 requirements, not V2-only wishlist items. Until implemented and accepted, the current build must be described as daily attendance plus manual payment entry only.
+
 ## V2 direction
 
 V2 is intended to include all V1 capabilities and add emergency continuity, device replacement/recovery, expanded user experiences, and additional school workflows. Potential student/parent portals, assignments, resources, timetables, communications, notifications, and expanded finance require detailed requirements and release acceptance criteria.
