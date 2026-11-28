@@ -24,7 +24,9 @@ class Command(BaseCommand):
             )
             role = cursor.fetchone()
             if role is None or role[0] or role[1]:
-                raise CommandError("The runtime database role must be non-superuser and NOBYPASSRLS.")
+                raise CommandError(
+                    "The runtime database role must be non-superuser and NOBYPASSRLS."
+                )
 
             cursor.execute(
                 """
@@ -56,9 +58,7 @@ class Command(BaseCommand):
         if missing:
             raise CommandError(f"Tenant tables are missing: {', '.join(missing)}")
         unenforced = [
-            name
-            for name, state in table_state.items()
-            if not state[0] or not state[1] or state[2]
+            name for name, state in table_state.items() if not state[0] or not state[1] or state[2]
         ]
         if unenforced:
             raise CommandError(

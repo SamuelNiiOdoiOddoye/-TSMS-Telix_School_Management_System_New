@@ -99,6 +99,7 @@ class UserManager(BaseUserManager["User"]):
         user.save(using=self._db)
         return user
 
+
 class User(AbstractBaseUser):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     school = models.ForeignKey("tenancy.School", on_delete=models.PROTECT, related_name="users")

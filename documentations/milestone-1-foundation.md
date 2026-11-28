@@ -111,6 +111,8 @@ Set-Location backend
 $env:DJANGO_DEBUG = "1"
 $env:DJANGO_SECRET_KEY = "local-development-only"
 python manage.py migrate
+python manage.py bootstrap_school_admin --school-name "Example School" `
+  --school-slug example-school --email admin@example.invalid
 python manage.py runserver
 ```
 
@@ -138,8 +140,8 @@ docker compose run --rm backend python manage.py bootstrap_school_admin `
 For production, place the deployment behind an approved TLS endpoint, set
 `DJANGO_COOKIE_SECURE=1` and `DJANGO_SECURE_SSL_REDIRECT=1`, and ensure the
 trusted TLS proxy overwrites forwarded-protocol headers. Configure trusted
-hosts/origins and secret rotation, and review network, backup, restore, monitoring, and operating-system
-controls. Compose is a repeatable local deployment foundation, not a complete
+hosts/origins and secret rotation, and review network, backup, restore,
+monitoring, and operating-system controls. Compose is a repeatable local deployment foundation, not a complete
 school production-hardening or VPN/backup solution.
 
 ## Verification commands
@@ -148,6 +150,8 @@ From the repository root:
 
 ```powershell
 python -m unittest discover -s tests -t .
+$env:DJANGO_DEBUG = "1"
+$env:DJANGO_SECRET_KEY = "test-only"
 python backend/manage.py check
 Set-Location backend
 python manage.py makemigrations --check --dry-run
@@ -164,6 +168,12 @@ and credentials for a test-only `CREATEDB`, `NOBYPASSRLS` role; the test runner
 creates a disposable database. Do not substitute SQLite for this test. CI runs
 the legacy suite separately from SQLite backend tests and the PostgreSQL 17
 RLS/API integration job.
+
+## Documentation references
+
+- [Django 5.2 installation and Python support](https://docs.djangoproject.com/en/5.2/intro/install/)
+- [Django REST Framework requirements](https://www.django-rest-framework.org/#requirements)
+- [PostgreSQL row security policies](https://www.postgresql.org/docs/17/ddl-rowsecurity.html)
 
 ## Known gaps and release boundary
 

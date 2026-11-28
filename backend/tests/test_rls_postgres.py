@@ -11,7 +11,9 @@ from tenancy.context import set_current_tenant
 from tenancy.models import School
 
 
-@skipIf(connection.vendor != "postgresql", "PostgreSQL RLS assertions require a live PostgreSQL server.")
+@skipIf(
+    connection.vendor != "postgresql", "PostgreSQL RLS assertions require a live PostgreSQL server."
+)
 class PostgresTenantRLSTests(TransactionTestCase):
     reset_sequences = True
 

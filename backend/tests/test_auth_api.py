@@ -2,7 +2,7 @@ from django.test import TestCase, override_settings
 from rest_framework.test import APIClient
 import uuid
 
-from accounts.models import ACCESS_ADMIN, ACCESS_STAFF
+from accounts.models import ACCESS_STAFF
 from tests.factories import create_profile, create_school, create_user
 
 
@@ -47,7 +47,9 @@ class AuthApiTests(TestCase):
         self.assertEqual(response.status_code, 200)
         return response.json()["csrfToken"]
 
-    def login(self, *, school_id=None, email="admin@example.test", password="School-safe-Password-908!"):
+    def login(
+        self, *, school_id=None, email="admin@example.test", password="School-safe-Password-908!"
+    ):
         token = self.csrf_token()
         return self.client.post(
             "/api/v1/auth/login/",

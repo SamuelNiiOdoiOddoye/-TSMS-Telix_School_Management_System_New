@@ -300,7 +300,8 @@ For dedicated setup instructions for Windows, Linux, and macOS, see the [Install
 
 - Python 3.10 or later.
 - Tkinter/ttk, normally included with standard Windows and many desktop Python distributions.
-- No third-party Python packages are required to run the application or unit tests.
+- No third-party Python packages are required for the V1 desktop app and its
+  legacy standard-library test suite.
 - The parallel Django web backend uses the optional `.[web]` extra; its API tests
   run separately from the legacy standard-library test suite.
 - The React/TypeScript web client requires Node.js 22.12+ or 24+ and npm.
@@ -514,11 +515,28 @@ The code is separated by responsibility:
 
 The UI calls services; services apply business rules through repositories; repositories use the JSON storage layer. This keeps validation and record rules out of screen event handlers. `telix/ui/app.py` composes the services and registers the tabs. `main.py` and `telix/__main__.py` provide the two launch commands.
 
+The parallel Milestone 1 web foundation is organized separately: `backend/`
+contains the Django/DRF API and tenant security boundary, `frontend/` contains
+the React/TypeScript/Tailwind client, and Docker Compose wires the PostgreSQL
+database, migrations, backend, and reverse proxy. It does not replace or import
+the V1 JSON repositories.
+
 ## Project structure
 
 ```text
 Telix_School_Management_System_new/
 ├── main.py
+├── backend/
+│   ├── config/
+│   ├── tenancy/
+│   ├── accounts/
+│   └── tests/
+├── frontend/
+│   ├── src/
+│   └── e2e/
+├── infrastructure/
+│   └── postgres/
+├── docker-compose.yml
 ├── telix/
 │   ├── __main__.py
 │   ├── bootstrap_admin.py
@@ -540,6 +558,8 @@ Telix_School_Management_System_new/
 │       ├── tabs/
 │       └── widgets/
 ├── tests/
+├── documentations/
+│   └── milestone-1-foundation.md
 ├── assets/
 ├── .github/
 │   └── workflows/

@@ -2,7 +2,7 @@
 
 import uuid
 
-from accounts.models import ACCESS_ADMIN, ACCESS_STAFF, PermissionProfile, User
+from accounts.models import ACCESS_ADMIN, PermissionProfile, User
 from tenancy.context import set_current_tenant
 from tenancy.models import School
 

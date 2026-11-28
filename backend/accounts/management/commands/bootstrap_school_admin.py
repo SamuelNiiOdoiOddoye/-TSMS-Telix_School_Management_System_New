@@ -16,7 +16,9 @@ from tenancy.models import School
 
 
 class Command(BaseCommand):
-    help = "Create an empty school and its first administrator; refuses to replace an existing school."
+    help = (
+        "Create an empty school and its first administrator; refuses to replace an existing school."
+    )
 
     def add_arguments(self, parser) -> None:
         parser.add_argument("--school-name", required=True)
@@ -40,7 +42,9 @@ class Command(BaseCommand):
             with transaction.atomic():
                 set_current_tenant(tenant_id)
                 if School.objects.filter(pk=tenant_id).exists():
-                    raise CommandError("That school already exists; bootstrap never replaces accounts.")
+                    raise CommandError(
+                        "That school already exists; bootstrap never replaces accounts."
+                    )
                 school = School.objects.create(
                     id=tenant_id,
                     name=options["school_name"].strip(),
