@@ -2,7 +2,7 @@
 
 Telix is a local desktop school-management application built with Python and Tkinter. Local V1 accounts use fixed roles to manage or review student, teacher, academic, attendance, and finance records, with linked reports and CSV export.
 
-> **Project status:** This is a local desktop application backed by JSON files. It is not yet a multi-user or hosted school-management platform. Review [Known limitations](#known-limitations) and [Data handling and privacy](#data-files-and-privacy) before using real student information.
+> **Project status:** This is a local desktop application backed by JSON files. It is not yet a multi-user or hosted school-management platform. Review [Known limitations](#known-limitations) and [Data files and privacy](#data-files-and-privacy) before using real student information.
 
 ## Contents
 
