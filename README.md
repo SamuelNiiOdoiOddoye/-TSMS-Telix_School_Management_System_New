@@ -2,12 +2,12 @@
 
 Telix is a local desktop school-management application built with Python and Tkinter. Local V1 accounts use fixed roles to manage or review student, teacher, academic, attendance, and finance records, with linked reports and CSV export.
 
-> **Project status:** This is a local desktop application backed by JSON files. It is not yet a multi-user or hosted school-management platform. Review [Known limitations](#known-limitations-and-roadmap) and [Data handling and privacy](#data-handling-and-privacy) before using real student information.
+> **Project status:** This is a local desktop application backed by JSON files. It is not yet a multi-user or hosted school-management platform. Review [Known limitations](#known-limitations) and [Data handling and privacy](#data-files-and-privacy) before using real student information.
 
 ## Contents
 
 - [Current features](#current-features)
-- [Authentication and first-run setup](#authentication-and-first-run-setup)
+- [Authentication and first-run setup](#run-the-application)
 - [How the application works](#how-the-application-works)
 - [Requirements and installation](#requirements-and-installation)
 - [Session diagnostics and bug reporting](#session-diagnostics-and-bug-reporting)
@@ -74,6 +74,14 @@ Telix is a local desktop school-management application built with Python and Tki
 V1 role enforcement is local application authorization, not hosted identity,
 multi-user coordination, audit logging, or protection from someone with direct
 access to the computer and its JSON files.
+
+### Intended school account model — target, not yet implemented
+
+The future school platform will use two primary **application access categories**: **School Administrator** and **School Staff**. Each account will also display the person's **official position in the school** as a separate field. For example, an account can have the application access category **School Administrator** while the person's official position is **Head of Academics**. A staff account might display **Mathematics Teacher**, **School Nurse**, **Librarian**, or **Finance Officer**.
+
+Account creation will ask the administrator to select the access category, then choose an official position from the relevant list. An **Other** option will reveal a text field for the school's own position title. Permissions will be assigned through configurable permission profiles and/or granular permissions; the position label is descriptive and must not automatically grant broad access. Specialist positions are positions within the two categories, not separate primary account categories.
+
+Student records and student-related workflows remain core school data. Student is not part of the intended school staff account model, and student/parent-facing accounts are deferred for separate future consideration. The current code still contains a STUDENT role; its removal from code and account-creation options is a separate future implementation task and is deliberately not part of this documentation-only change.
 
 ![TSMS filled credentials screen](documentations/Screenshots/filled_credentials.png)
 
@@ -226,7 +234,7 @@ academic-period allocations, payment receipts, or audit trail.
 - Creates a JSON backup before saving over an existing data file.
 - Writes through a temporary file and replaces the target file after a successful write.
 - Reports malformed JSON and file access errors to the user instead of silently treating the file as empty.
-- Emits operational log messages to stderr without writing record values or exception messages to a log file.
+- Emits operational log messages to stderr and to the configured local log file. Exception logging can include exception messages and tracebacks; review and sanitize logs before sharing.
 - Includes automated tests for core helpers, validation, storage, record services, financial calculations, and workflows.
 
 ## Session diagnostics and bug reporting
@@ -588,8 +596,8 @@ APIs, or mobile apps.
 
 #### V1.3 — Attendance and student lifecycle
 
-**Status: In progress.** Attendance is implemented for Present, Absent, Late,
-and Excused statuses, linked to the effective enrollment and academic year.
+**Status: In progress.** Daily attendance is implemented for Present, Absent, Late,
+and Excused statuses, linked to the effective enrollment and academic year. Subject-specific attendance is a V1 target requirement and is not implemented in the current build.
 Explicit transfer/promotion and withdrawal actions preserve effective-dated
 enrollment history, and re-enrollment can be added without overlap. Student
 status (Active, Inactive, Withdrawn), status filtering, duplicate attendance
@@ -600,12 +608,12 @@ outstanding.
 #### V1.4 — Finance
 
 **Status: In progress.** Student payment and expense records support
-create/update/delete and JSON persistence. The finance summary reports expected
+create/update/delete and JSON persistence. Payment statement import/extraction is a V1 target requirement and is not implemented; current payments are entered manually. The finance summary reports expected
 fees, receipts, outstanding balances, overpayment credit, salary expense,
 other expenses, total expenses, and collected-cash profit/loss using `Decimal`.
 Student deletion is blocked while payment history remains, avoiding an orphaned
 financial record. Fee schedules, invoices, payment allocation by academic
-period, audit history, and phase-wide acceptance remain outstanding.
+period, bank/mobile-money statement extraction, audit history, and phase-wide acceptance remain outstanding. Statement extraction must be specified as a reviewable workflow; a safe proposed approach is to extract candidate transactions for finance-officer matching and approval before posting.
 
 #### V1.5 — Reports and administration
 
@@ -674,10 +682,7 @@ already exist.
 
 ### Planned platform architecture
 
-The intended direction includes Django and Django REST Framework,
-PostgreSQL, Redis, Celery, a Next.js/React/TypeScript web experience with
-Tailwind CSS, and Flutter mobile applications. These are roadmap technologies;
-they are not current runtime dependencies.
+The recommended target stack (proposed and pending explicit architecture approval) is Python with Django, Django REST Framework, PostgreSQL as the authoritative school-local database, and a React + TypeScript frontend styled with Tailwind CSS. Docker Compose is recommended for repeatable deployment. Redis and Celery should be introduced when justified by background-job requirements. Flutter remains a possible later mobile client, not a required first delivery. This is a server-based school-local platform direction; the current Tkinter/JSON desktop application remains the existing implementation and is not the intended multi-device architecture. None of these target components is implemented in the current runtime.
 
 ### Planned identity and tenant capabilities
 
@@ -706,8 +711,10 @@ be represented as current V1 features.
 
 - The current application is local and single-machine. It supports fixed
   Super Admin, Admin, Teacher, Finance Officer, and linked Student V1 roles,
-  with local account assignment but no configurable permissions, tenant
-  isolation, or coordinated multi-user access. Authentication does not encrypt
+  with local account assignment but no configurable per-user permissions, tenant
+  isolation, or coordinated multi-user access. The target account model instead
+  separates School Administrator/School Staff access category from official
+  school position and configurable permissions. Authentication does not encrypt
   local JSON data at rest or prevent access by a person who can read the account
   file or application source on the same computer.
 - Local JSON persistence has no database constraints, inter-process locking,
