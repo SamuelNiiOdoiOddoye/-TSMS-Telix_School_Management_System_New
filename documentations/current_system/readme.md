@@ -56,7 +56,7 @@ Protect the computer and data directory with operating-system access controls. U
 
 ## Diagnostics
 
-The application configures local operational logging and installs exception hooks for Python, threads, and Tkinter callbacks. When report creation succeeds, a diagnostic text file is saved locally in the configured `issue_log` directory and the user is shown its path. Diagnostics are not automatically uploaded or emailed. Review and sanitize a report before sharing it because exception text can contain context that should not leave the school.
+The application configures local operational logging to stderr and a local log file, and installs exception hooks for Python, threads, and Tkinter callbacks. Exception logging may include exception messages and tracebacks. When report creation succeeds, a diagnostic text file is saved locally in the configured `issue_log` directory and the user is shown its path. Logs and reports are not automatically uploaded or emailed. Review and sanitize both before sharing; they may contain exception text, paths, or other context that should remain private. Review and sanitize a report before sharing it because exception text can contain context that should not leave the school.
 
 ## Explicitly deferred code change
 
