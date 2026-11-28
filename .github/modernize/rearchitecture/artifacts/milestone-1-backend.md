@@ -66,7 +66,20 @@ fallback tests. The disposable cluster was stopped and deleted after the run.
   is scoped per school and authentication always requires a school ID.
 - Frontend — `npm ci` passed in `frontend/`; `npm test`: 2 passed;
   `npm run build`: passed; `npm audit --audit-level=low`: 0 vulnerabilities;
-  `npm run test:e2e`: 3 passed.
+  `npm run test:e2e`: 5 passed.
+
+## Audit Remediation Evidence
+
+- The migration role was `telix_migrator`; schema migrations were applied with
+  that role, while live runtime tests connected directly as `telix_app`.
+- Live PostgreSQL 18 runtime-role tests: 3 passed. They verified role identity,
+  non-superuser/NOBYPASSRLS attributes, non-owner table state, missing and invalid
+  tenant context, same-school visibility, cross-school read isolation and
+  cross-school write rejection. `verify_rls` also passed with `telix_app`.
+- Django SQLite: 28 tests found, 21 passed and 7 PostgreSQL-only tests skipped.
+  SQLite is not RLS verification.
+- Password provisioning, permission override/delegation foundations and 25-minute
+  session inactivity have local backend test coverage.
 
 ## Issues and Remaining Verification
 

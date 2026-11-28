@@ -163,11 +163,31 @@ npm run build
 npm run test:e2e
 ```
 
-To run `backend/tests/test_rls_postgres.py`, configure `DB_ENGINE=postgresql`
-and credentials for a test-only `CREATEDB`, `NOBYPASSRLS` role; the test runner
-creates a disposable database. Do not substitute SQLite for this test. CI runs
-the legacy suite separately from SQLite backend tests and the PostgreSQL 17
-RLS/API integration job.
+PostgreSQL RLS tests distinguish roles. Schema migrations run as
+`telix_migrator`, a separate non-superuser migration owner. Runtime security
+tests connect as `telix_app`, a non-owner `NOBYPASSRLS` role with only required
+table and sequence privileges. CI creates this arrangement before migrations
+and executes `verify_rls` and `tests.test_runtime_rls` using `telix_app`.
+SQLite is only for development and application tests; it is not RLS evidence.
+
+## Permission and password remediation
+
+Permission codes are retained in JSON for compatibility, with a new
+`Permission` catalogue and profile relationship for the migration path. The
+foundation also contains explicit user grants/denials, school/class/subject/
+branch/department scopes, responsibilities, and temporary/revocable delegation.
+Effective-permission resolution starts deny-by-default, combines profile and
+catalogue permissions, applies explicit denials, checks exact scope, and adds
+only active non-revoked delegations. This is a foundation: complete user
+management and approval workflows remain future work.
+
+All custom-user provisioning uses Django's configured `validate_password()`
+before `set_password()`. The bootstrap command is transactional and refuses
+duplicate schools, duplicate slugs, weak passwords, incompatible positions and
+missing non-interactive password configuration.
+
+Session inactivity uses a 25-minute cookie and database-session expiration;
+session activity renews expiration. Logout invalidates the session.
 
 ## Documentation references
 

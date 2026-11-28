@@ -6,6 +6,52 @@ Every change to this project is recorded here, newest first. Format: [Keep a Cha
 
 ## [Unreleased]
 
+### Milestone 1 Audit Remediation - 2026-11-28
+
+#### Security
+
+- PostgreSQL runtime verification now runs through the restricted `telix_app`
+  role rather than the migration/test role. Live PostgreSQL 18 tests verified
+  role attributes, table ownership, six tenant-protected tables, missing and
+  invalid tenant context, cross-tenant reads, and rejected cross-tenant writes.
+- Added RLS coverage for the permission override, responsibility and delegation
+  foundation tables. `verify_rls` now requires the actual `telix_app` identity,
+  NOBYPASSRLS/non-superuser attributes, separate table ownership and required
+  table privileges.
+- Added centralized Django password validation to the custom user manager and
+  password-change method; provisioning now uses the validated manager path.
+- Session inactivity is configured at 25 minutes and every authenticated
+  request renews the session expiration.
+
+#### Authorization
+
+- Added a relational permission catalogue and explicit profile-to-permission
+  relationships, plus individual grant/deny overrides, scope identifiers,
+  multiple responsibilities and temporary/revocable delegation foundations.
+- Effective permissions now combine profile, individual and active delegation
+  assignments; explicit denies and scope mismatches deny access.
+
+#### Backend and Database
+
+- Strengthened bootstrap transactions and validation for duplicate identifiers,
+  duplicate slugs, duplicate school-scoped emails, weak passwords and `Other`
+  positions.
+- Added migrations `0003_permission_foundation` and
+  `0004_permission_foundation_rls`; existing migrations were not rewritten.
+
+#### Testing
+
+- Django SQLite suite: 28 tests executed, 21 passed and 7 PostgreSQL-only tests
+  skipped. SQLite results are not RLS evidence.
+- Live PostgreSQL 18 runtime-role suite: 3 tests passed as `telix_app`;
+  `verify_rls` passed as `telix_app`.
+- Playwright: 5 tests passed locally, including login, invalid login, logout,
+  session invalidation, protected unauthenticated state and backend-unavailable
+  behavior.
+- Docker Compose startup remains unavailable locally because Docker is not
+  installed. Hosted GitHub Actions run `46180433505` remains recorded as
+  blocked/failed at job level with no executed steps exposed.
+
 ### Milestone 1 Architecture and Foundation - 2026-11-28
 
 #### Added

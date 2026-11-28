@@ -29,3 +29,7 @@ assert error.exception.__cause__.sqlstate == "42501"
 ## History
 
 - 2026-11-28 (Telix School Management System/milestone-1): initial
+- 2026-11-28 (remediation): live tests also run against `telix_app`, not only
+  the migration role. `telix_migrator` owns the schema and applies migrations;
+  `telix_app` executes the runtime assertions and must be non-owner,
+  NOBYPASSRLS and non-superuser.

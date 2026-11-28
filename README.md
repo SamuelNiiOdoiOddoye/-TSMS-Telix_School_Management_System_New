@@ -333,8 +333,10 @@ npm run build
 
 Browser flows use Playwright and a disposable SQLite database only to validate
 the web/API session journey; they do not prove PostgreSQL row-level security.
-The dedicated PostgreSQL CI job and `backend/tests/test_rls_postgres.py` cover
-that boundary.
+The dedicated PostgreSQL job uses migrations as `telix_migrator` and runtime
+RLS assertions as `telix_app`. Locally, live PostgreSQL 18 verification passed
+three runtime-role tests and `verify_rls`; Docker startup remains unexecuted
+until Docker is available.
 
 ## Run the application
 
