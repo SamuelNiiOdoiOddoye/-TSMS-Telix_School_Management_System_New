@@ -40,6 +40,42 @@ Target requirements:
 
 The current desktop roles (`SUPER_ADMIN`, `ADMIN`, `TEACHER`, `FINANCE_OFFICER`, `STUDENT`) are documented in [V1](../../Telix%20School%20Management%20System%20V1.md). They must not be assumed to be the final target role catalogue. The target role matrix and permission granularity require a separate approved specification.
 
+## 3A. School account categories, official positions, and permissions
+
+The target school account model has exactly two primary application access categories:
+
+1. **School Administrator**
+2. **School Staff**
+
+The account's application access category is separate from the person's official position in the school. The account record and user-facing account details should make both visible, for example:
+
+| Application access category | Official school position | Meaning |
+|---|---|---|
+| School Administrator | Head of Academics | Administrator access profile; official school appointment is Head of Academics |
+| School Administrator | Headteacher / Principal | Administrator access profile; official position is Headteacher / Principal |
+| School Staff | Mathematics Teacher | Staff access profile; official position is Mathematics Teacher |
+| School Staff | Finance Officer | Staff access profile; official position is Finance Officer |
+| School Staff | School Nurse | Staff access profile; official position is School Nurse |
+| School Staff | Librarian | Staff access profile; official position is Librarian |
+
+### Account creation sequence
+
+1. The authorized account creator selects **School Administrator** or **School Staff**.
+2. The creator selects an official position from the corresponding position list.
+3. Each list includes **Other**. Selecting it reveals a required free-text field for the school's own official position title.
+4. The creator assigns a permission profile and, where enabled, individual permissions and resource scopes.
+5. The interface displays both the access category and official position in the account summary and confirmation step.
+
+Position catalogues should include common school appointments but remain maintainable by authorized school administrators within platform rules. Suggested administrator positions include Headteacher/Principal, Deputy Headteacher, Head of Academics, Head of Administration, and Head of School Operations. Suggested staff positions include Teacher, Subject Teacher, Class Teacher, Finance Officer, Accounts Assistant, School Nurse, Librarian, ICT Officer, Records Officer, Guidance Counsellor, Laboratory Technician, and Administrative Assistant. These are examples, not an immutable global catalogue.
+
+**A position title does not itself grant permissions.** A Head of Academics may receive an academic-administration permission profile; a Finance Officer may receive finance permissions; a School Nurse may receive access to explicitly approved health-related fields. Those permissions must be assigned and enforced separately. Avoid creating a separate primary account category for every specialist job title.
+
+Student records remain essential domain records and must continue to support enrollment, academics, assessment, attendance, finance, and reporting. Student is not part of the intended school staff account model. Student/parent-facing portal identities are deferred for separate product decisions. The current desktop code still implements a STUDENT role; its removal from code, existing account compatibility, account creation, demo setup, and tests is explicitly deferred to a separate code-change task and is not part of this documentation update.
+
+### Permission model
+
+Permission profiles should be configurable, composable where safe, and scoped to the school, branch, class, subject, workflow, and record fields as applicable. At minimum, the target model must distinguish account/role administration, academic setup, teaching and assessment, attendance, finance entry, finance approval, student-record administration, sensitive student information, reports/exports, and system configuration. A user may hold more than one approved responsibility, but the resulting permissions must be visible, reviewable, and auditable. Deny by default and test both allowed and denied access at service/API boundaries.
+
 ## 4. Device authorization
 
 A device must be registered to a school, hold a protected device credential, and receive a policy-bounded authorization. Device authorization must be revocable and have a defined expiry. Device secrets must not be stored in plaintext or copied into user-facing logs.
