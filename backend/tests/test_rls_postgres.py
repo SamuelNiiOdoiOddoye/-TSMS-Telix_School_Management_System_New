@@ -1,0 +1,110 @@
+"""Live PostgreSQL RLS assertions; never interpret SQLite success as RLS proof."""
+
+import uuid
+
+from django.db import IntegrityError, connection, transaction
+from django.test import TransactionTestCase, skipIf
+
+from accounts.models import ACCESS_ADMIN, PermissionProfile
+from tenancy.context import set_current_tenant
+from tenancy.models import School
+
+
+@skipIf(connection.vendor != "postgresql", "PostgreSQL RLS assertions require a live PostgreSQL server.")
+class PostgresTenantRLSTests(TransactionTestCase):
+    reset_sequences = True
+
+    def setUp(self) -> None:
+        self.school_a_id = uuid.uuid4()
+        self.school_b_id = uuid.uuid4()
+        with transaction.atomic():
+            set_current_tenant(self.school_a_id)
+            self.school_a = School.objects.create(
+                id=self.school_a_id,
+                name="Tenant A",
+                slug=f"tenant-a-{self.school_a_id.hex[:8]}",
+            )
+            self.profile_a = PermissionProfile.objects.create(
+                school=self.school_a,
+                name="A profile",
+                access_category=ACCESS_ADMIN,
+                permissions=["accounts.manage"],
+            )
+            set_current_tenant(self.school_b_id)
+            self.school_b = School.objects.create(
+                id=self.school_b_id,
+                name="Tenant B",
+                slug=f"tenant-b-{self.school_b_id.hex[:8]}",
+            )
+            self.profile_b = PermissionProfile.objects.create(
+                school=self.school_b,
+                name="B profile",
+                access_category=ACCESS_ADMIN,
+                permissions=["accounts.manage"],
+            )
+
+    def test_catalog_confirms_rls_is_enabled_and_forced_for_every_tenant_table(self) -> None:
+        expected = {
+            "tenancy_school",
+            "accounts_permissionprofile",
+            "accounts_user",
+        }
+        with connection.cursor() as cursor:
+            cursor.execute(
+                """
+                SELECT c.relname, c.relrowsecurity, c.relforcerowsecurity
+                FROM pg_class c
+                JOIN pg_namespace n ON n.oid = c.relnamespace
+                WHERE n.nspname = current_schema() AND c.relname = ANY(%s)
+                """,
+                [list(expected)],
+            )
+            state = {row[0]: (row[1], row[2]) for row in cursor.fetchall()}
+        self.assertEqual(set(state), expected)
+        self.assertTrue(all(enabled and forced for enabled, forced in state.values()))
+
+    def test_missing_context_fails_closed_and_tenant_reads_are_isolated(self) -> None:
+        with transaction.atomic():
+            set_current_tenant(None)
+            self.assertEqual(School.objects.count(), 0)
+            self.assertEqual(PermissionProfile.objects.count(), 0)
+
+            set_current_tenant(self.school_a_id)
+            self.assertEqual(list(School.objects.values_list("pk", flat=True)), [self.school_a_id])
+            self.assertEqual(list(PermissionProfile.objects.values_list("pk", flat=True)), [
+                self.profile_a.pk
+            ])
+
+            set_current_tenant(self.school_b_id)
+            self.assertEqual(list(School.objects.values_list("pk", flat=True)), [self.school_b_id])
+            self.assertEqual(list(PermissionProfile.objects.values_list("pk", flat=True)), [
+                self.profile_b.pk
+            ])
+
+    def test_cross_tenant_insert_and_tenant_move_are_rejected(self) -> None:
+        with transaction.atomic():
+            set_current_tenant(self.school_a_id)
+            with self.assertRaises(IntegrityError):
+                with transaction.atomic():
+                    PermissionProfile.objects.create(
+                        school=self.school_b,
+                        name="Forged tenant profile",
+                        access_category=ACCESS_ADMIN,
+                        permissions=[],
+                    )
+
+            with self.assertRaises(IntegrityError):
+                with transaction.atomic():
+                    PermissionProfile.objects.filter(pk=self.profile_a.pk).update(
+                        school_id=self.school_b_id
+                    )
+
+    def test_database_role_cannot_bypass_rls(self) -> None:
+        with connection.cursor() as cursor:
+            cursor.execute(
+                "SELECT rolsuper, rolbypassrls FROM pg_roles WHERE rolname = current_user"
+            )
+            role = cursor.fetchone()
+        self.assertIsNotNone(role)
+        self.assertFalse(role[0])
+        self.assertFalse(role[1])
