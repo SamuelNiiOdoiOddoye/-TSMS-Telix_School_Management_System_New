@@ -35,11 +35,22 @@ Every change to this project is recorded here, newest first. Format: [Keep a Cha
 
 #### Testing
 
-- Baseline before implementation: 147 legacy `unittest` tests passed.
-- Django SQLite API/model tests and frontend checks are recorded in the
-  implementation report after verification. SQLite is not evidence of RLS.
-- PostgreSQL live RLS integration requires a PostgreSQL service; the local
-  environment's Docker/PostgreSQL availability will be recorded separately.
+- Legacy desktop suite: `python -m unittest discover -s tests -t .` — 147 passed.
+- Django SQLite suite: 13 tests discovered, 9 passed and 4 PostgreSQL-only
+  tests skipped; SQLite is not evidence of RLS.
+- PostgreSQL 18 integration suite: 13 passed against an isolated, disposable
+  local cluster and a non-superuser `NOBYPASSRLS` migration/test role. This
+  exercised catalog flags, fail-closed reads, cross-tenant read/write
+  restrictions, and role privileges. The temporary cluster was stopped and
+  removed after testing.
+- Python quality checks: `ruff check .`, `ruff format --check .`, and
+  `mypy telix` passed. Django checks and `makemigrations --check --dry-run`
+  passed.
+- Frontend: `npm ci`, `npm test` (2 passed), `npm run build`, `npm audit
+  --audit-level=low` (0 vulnerabilities), and `npm run test:e2e` (3 passed).
+- Docker Compose startup was not exercised because the Docker CLI is absent;
+  PostgreSQL RLS was tested independently using the local PostgreSQL binaries.
+  See the implementation report for command and environment details.
 
 ### Milestone 0 - 2026-11-28
 
