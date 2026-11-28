@@ -23,6 +23,24 @@ This directory is the documentation entry point for the Telix School Management 
 - [Architecture assessment artifacts](../.github/modernize/rearchitecture/artifacts/architecture_index.md)
 - [Changelog](../CHANGELOG.md)
 
+## Current delivery status at a glance
+
+| Capability | Current desktop build | Target / roadmap status |
+|---|---|---|
+| Student and teacher records | Implemented | Retained in the target platform |
+| Academic setup, enrollment, teacher assignments | Implemented | Retained and extended |
+| Academic records and assessment grading | Implemented | Retained and extended |
+| Daily attendance | Implemented | Retained |
+| Subject-specific attendance | Not implemented | V1 requirement; design and implementation pending |
+| Manual payment and expense entry | Implemented | Retained |
+| Payment statement extraction/import | Not implemented | V1 requirement; workflow specification pending |
+| Local login and fixed roles | Implemented | To be replaced/refined by target school identity and permissions model |
+| School Administrator / School Staff with official positions | Not implemented | Agreed target account model |
+| School-local server, API, PostgreSQL, multi-device access | Not implemented | Target platform; recommended stack pending formal approval |
+| LAN-first operation and bounded offline authorization | Not implemented | Agreed target behaviour; detailed limits configurable at deployment |
+
+The current implementation and target design must be read together. A feature being listed in a blueprint or roadmap does not mean it exists in the checked-in application.
+
 ## Status vocabulary
 
 - **Implemented** — present in the checked-in application code.
