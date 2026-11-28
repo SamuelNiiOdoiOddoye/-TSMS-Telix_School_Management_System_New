@@ -15,8 +15,8 @@ Every change to this project is recorded here, newest first. Format: [Keep a Cha
   modules, the application entry points, configuration, CI, documentation and
   JSON data handling.
 - Corrected the test-count record: the original baseline was 145 passing tests;
-  Milestone 0 close-out then reached 146 after adding direct thread exception
-  fallback coverage.
+  the latest pre-close-out result was 146, and close-out then reached 147 after
+  adding direct thread exception fallback coverage.
 - Added `tests/test_ui_smoke.py::ExceptionHookDiagnosticsTests.test_thread_exception_with_missing_values_uses_fallback_and_notification`.
   The test uses a compatible test double because `threading.ExceptHookArgs`
   constructor support differs across supported Python versions. It verifies the
@@ -27,9 +27,12 @@ Every change to this project is recorded here, newest first. Format: [Keep a Cha
   `cae947d8f6956d9cc92cb566ed4507fed4838180` (code-quality implementation) and
   `48cdbd505afab6feea670e6445c1956a9ac4cbcf` (audit and migration
   documentation).
-- Local close-out evidence will be recorded as commands are completed for this
-  commit. The independent Python 3.10/3.13 matrix run remains subject to actual
-  remote job evidence.
+- Close-out implementation commits:
+  `10fea4f01c53654162f55c4e93e9638abcd2041b` (thread-exception regression test)
+  and `8ec9043e586a50f1866f91e301b3cfb60fb4b6df` (module inventory and close-out
+  records).
+- Local close-out validation was performed on Python 3.13.5. The independent
+  Python 3.10/3.13 matrix run remains subject to actual remote job evidence.
 
 #### Fixed
 
@@ -50,9 +53,15 @@ Every change to this project is recorded here, newest first. Format: [Keep a Cha
 #### Testing
 
 - Original baseline: 145 passing unittest tests.
-- Updated Milestone 0 local result: 146 passing unittest tests after the
+- Latest pre-close-out result: 146 passing unittest tests.
+- Updated close-out result: 147 passing unittest tests after the
   thread-exception regression test was introduced.
-- Verified `ruff check .`, `ruff format --check .`, and `mypy telix` pass.
+- Locally verified on Python 3.13.5:
+  `ruff check .` passed; `ruff format --check .` passed with 106 files
+  formatted; `mypy telix` passed for all 85 source files; and
+  `python -m unittest discover -s tests -t .` passed 147 tests.
+- The independent thread test and the two-test exception-hook class both passed
+  locally before the full suite.
 - The GitHub Actions Python 3.10/3.13 matrix remains configured to execute the
   lint, formatting, type-check and unittest gates.
 - Code-quality implementation commit:

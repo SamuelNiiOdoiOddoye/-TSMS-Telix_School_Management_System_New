@@ -16,7 +16,8 @@ not the future system described in the system blueprint.
   Milestone 0 branch.
 - The repository contains 85 Python source files under `telix/`, 1 application
   entry module at `main.py`, 18 test modules, 145 tests in the original
-  baseline, and 146 tests in the updated Milestone 0 result, plus one GitHub Actions
+  baseline, 146 tests in the latest pre-close-out result, and 147 tests in the
+  verified close-out result, plus one GitHub Actions
   workflow.
 - CI runs on `windows-latest` with Python 3.10 and 3.13 and executes Ruff,
   Ruff formatting, mypy, and unittest discovery.
@@ -207,9 +208,9 @@ additional smoke tests.
 
 ## Test inventory
 
-The repository contains 18 test modules. The original baseline was
-145 passing tests; Milestone 0 introduced one additional exception-hook
-regression test, bringing the updated local result to 146.
+The repository contains 18 test modules. The original baseline was 145 passing
+tests. The latest pre-close-out result was 146, and the close-out thread
+exception regression test brings the verified total to 147.
 
 - `tests/test_academic_structure.py`: academic catalogs, periods, enrollments
   and structure validation.
@@ -270,7 +271,7 @@ exception values. All three quality gates now pass:
 - `ruff check .`: passed.
 - `ruff format --check .`: passed.
 - `mypy telix`: passed.
-- `python -m unittest discover -s tests -t .`: 146 tests passed after the
+- `python -m unittest discover -s tests -t .`: 147 tests passed after the
   close-out thread-exception regression test was added.
 
 The current close-out result must be read together with the actual local Python
