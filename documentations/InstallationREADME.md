@@ -1,100 +1,90 @@
-# TSMS Installation Guide
+# TSMS Installation Guide — Current Desktop Build
 
-This guide covers the current **Telix School Management System V1** desktop application. It is a local Python/Tkinter application that stores data in local JSON files. It is not the planned hosted or multi-user V2 platform.
+This guide installs the application currently present in this repository: a local Python/Tkinter desktop program with JSON-file persistence. It does **not** install the future school-local server, VPN, multi-device offline service, or Telix control plane.
 
 ## 1. Requirements
 
 - Python 3.10 or later. Python 3.13 is the current development baseline.
-- Tkinter/ttk available in your Python installation.
-- Git (recommended) or a downloaded ZIP of the repository.
-- A writable folder for the project and its local data.
+- Tkinter/ttk available in the active Python installation.
+- Git (recommended) or a downloaded repository ZIP.
+- A user-writable project directory.
 
-The current application has no third-party runtime dependencies. The `requirements.txt` file installs the local project. Optional developer tools (Ruff and mypy) are defined in `pyproject.toml`.
+The application uses Python's standard library at runtime. Development tools such as Ruff and mypy are optional and configured in `pyproject.toml`.
 
-## 2. Get the source code
-
-Clone the repository:
+## 2. Get the source
 
 ```bash
 git clone https://github.com/SamuelNiiOdoiOddoye/-TSMS-Telix_School_Management_System_New.git
 cd -TSMS-Telix_School_Management_System_New
 ```
 
-Alternatively, use **Code → Download ZIP** on GitHub, extract the ZIP, and open a terminal in the extracted repository folder.
+Alternatively, download the repository ZIP from GitHub, extract it, and open a terminal in the extracted directory.
 
 ## 3. Create a virtual environment
 
-### Windows (PowerShell)
+### Windows PowerShell
 
 ```powershell
 py -3 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
-python -m pip install -r requirements.txt
+python -m pip install -e .
 ```
 
-If PowerShell blocks environment activation, you can run the environment's Python directly instead:
+If activation is blocked, call the environment's Python directly:
 
 ```powershell
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pip install --upgrade pip
+.\.venv\Scripts\python.exe -m pip install -e .
 ```
 
 ### Linux
 
-First ensure Python, venv support, pip, and Tkinter are installed. On Debian/Ubuntu-based distributions, these packages are commonly available as follows:
+Install Python, venv support, pip, and Tkinter. On Debian/Ubuntu-based systems:
 
 ```bash
 sudo apt update
 sudo apt install python3 python3-venv python3-pip python3-tk
-```
-
-Package names vary by distribution. Then, from the repository root:
-
-```bash
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
-python -m pip install -r requirements.txt
+python -m pip install -e .
 ```
+
+Package names vary by distribution.
 
 ### macOS
 
-Install a supported Python version (for example, from python.org), then from the repository root:
+Install a supported Python distribution that includes Tcl/Tk support, then:
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
-python -m pip install -r requirements.txt
+python -m pip install -e .
 ```
 
-If Tkinter is unavailable, install or repair a Python distribution that includes Tcl/Tk support. The exact fix depends on how Python was installed.
-
 ## 4. Verify Tkinter
-
-Run:
 
 ```bash
 python -m tkinter
 ```
 
-A small Tkinter test window should open. Close it to continue. If Python reports that Tkinter is missing, resolve that operating-system/Python installation issue before launching TSMS.
+A small test window should appear. Close it. If Tkinter is missing, repair the active Python/Tcl-Tk installation before proceeding; a virtual environment cannot add a missing system component.
 
-## 5. Initialise the first administrator
+## 5. Create the first administrator
 
-From the repository root, run:
+From the repository root:
 
 ```bash
 python -m telix.bootstrap_admin
 ```
 
-Follow the prompts to create the initial local Super Admin account. Choose a strong password. The bootstrap command should not replace an existing Super Admin.
+Follow the prompts to create the initial local Super Admin. Use a strong, unique password. The command refuses to replace an existing Super Admin.
 
-Do not use real student or staff information when testing the application. For disposable demonstration data, consult the demo-account instructions in the main README.
+Do not put credentials in source files, screenshots, documentation, or shared notes. Demo bootstrap commands are for disposable development data only.
 
-## 6. Launch TSMS
-
-From the repository root, run either command:
+## 6. Launch the application
 
 ```bash
 python -m telix
@@ -106,75 +96,68 @@ or:
 python main.py
 ```
 
-Keep the project and its data files in a location where your user account has write permission. Until data-directory handling is fully validated across operating systems, launch the application from the repository root rather than an unrelated working directory.
+Launch from the repository root. The current application stores its records as local JSON files and is not a coordinated multi-computer deployment.
 
-## 7. Run the automated tests
+## 7. Run automated tests
 
 ```bash
 python -m unittest discover -s tests -t .
 ```
 
-To install the optional development tools used for linting, formatting, and static type checking:
+Optional development tools:
 
 ```bash
 python -m pip install -e ".[dev]"
-```
-
-Then run:
-
-```bash
 python -m ruff check .
 python -m ruff format --check .
 python -m mypy
 ```
 
-Use the exact commands and configuration in the repository if the development workflow changes.
+Use the repository's current CI workflow as the source of truth if commands change.
 
 ## 8. Troubleshooting
 
 ### `No module named tkinter`
 
-Tkinter is missing from the active Python installation. Install the relevant Tk package for your Linux distribution or repair/install a Python distribution with Tcl/Tk support. Creating a virtual environment does not add a missing Tkinter system component.
+Install the Tkinter/Tcl-Tk component for the active Python distribution. On Linux this is commonly a separate OS package.
 
 ### `No module named telix` or imports fail
 
-Check that the terminal is in the repository root and that the virtual environment is activated. Re-run `python -m pip install -r requirements.txt` from that root.
+Confirm the terminal is at the repository root and the intended virtual environment is active. Reinstall the local project with `python -m pip install -e .`.
 
 ### Permission or file-write errors
 
-Move the project to a user-writable directory and check folder permissions. Do not run the app as administrator/root as a workaround unless a specific, understood system requirement calls for it.
+Move the project to a user-writable directory and review operating-system permissions. Do not run as administrator/root simply to bypass a permissions problem.
 
-### The application does not open a window
+### No window appears
 
-Confirm that you are using a desktop session with a graphical display, that Tkinter verification succeeds, and that the terminal shows no startup error.
+Confirm that the machine has a graphical desktop session, `python -m tkinter` opens successfully, and inspect the terminal output for a startup exception.
 
 ## 9. Data and privacy warning
 
-V1 is a local desktop application using JSON files. Do not use real school records until the application has been appropriately reviewed for your intended deployment and backup process. Keep data files and backups private. Never attach student records, passwords, or other sensitive information to a bug report.
+The current application stores school records in local JSON files. The application storage layer does not encrypt these files at rest. A person with operating-system access to the files may be able to read or alter them. Per-file pre-write backups are not a complete backup and disaster-recovery solution.
 
-## 10. Planned diagnostics and bug reports
+Use synthetic records for development and acceptance testing. Do not deploy with sensitive live school data until the school's data protection, access controls, backup process, and operating environment have been reviewed and approved. Never commit data files or share them in ordinary support requests.
 
-**Status: planned, not yet implemented.** TSMS is intended to gain a Report a Bug action, session-level operational logging, and crash diagnostics saved locally in an `issue_log/` directory. The intended report will contain useful technical context (such as timestamp, app/Python version, operating system, traceback and relevant sanitised events) without bundling school data or passwords. The app should show the real report path and ask the user to review the file before emailing it to **samuel.oddoye@icloud.com**. Reports will not be sent automatically.
+## 10. Logging and diagnostic reports
 
-The future user-facing message is intended to look like this:
+**Implemented:** the application configures local operational logging and installs exception hooks for unhandled Python exceptions, thread exceptions, and Tkinter callback exceptions. When report creation succeeds, a diagnostic text file is saved under the configured application-data `issue_log` directory and the UI displays its saved path.
 
-> **TSMS encountered an unexpected error**
->
-> TSMS has saved a diagnostic report to help investigate this problem.
->
-> **Report location**
->
-> `.../Telix School Management System/issue_log/crash_YYYYMMDD_HHMMSS.txt`
->
-> Please review the report to ensure it contains no sensitive information, then email it to **samuel.oddoye@icloud.com**.
+Reports are not automatically uploaded or emailed. The configured operational log file can also contain exception messages and tracebacks; diagnostic text can include exception details and file paths. Before sharing a report:
 
-This is a design example, not a currently implemented application screen. Until the feature is built, use the manual steps below:
+1. Open and review it locally.
+2. Remove or redact personal information, school details, credentials, secrets, exception text that reveals sensitive values, and unnecessary paths.
+3. Share only the sanitized technical information through an approved support channel.
 
-Until that feature is implemented, when reporting a problem, include:
-- Operating system and version.
-- Python version (`python --version`).
-- Steps that reproduce the problem.
-- Expected result and actual result.
-- The full error/traceback, after removing passwords, personal information, and school-record data.
+Never attach the school's JSON data files, passwords, private keys, or full data backups. If a report cannot be created, record the operating system, Python version, reproduction steps, expected behaviour, actual behaviour, and sanitized terminal traceback.
 
-Send the sanitised report to **samuel.oddoye@icloud.com**. It is advised that you do not send the JSON data files, but if you do not have the ability to sanitize the JSON, send it as such and state in the email that it is unsanitized.
+The implementation does not claim that every failure mode can always be captured; a process termination, power loss, or failure to write to the diagnostic directory may prevent report creation.
+
+## 11. Further documentation
+
+- [Documentation library](README.md)
+- [Current implementation](current_system/readme.md)
+- [School user guide](guides/school-user-guide.md)
+- [School IT administrator guide](guides/school-it-administrator-guide.md)
+- [System Blueprint](system_blueprint/README.md)
+- [Manual acceptance checklist](../tests/manual_acceptance.md)

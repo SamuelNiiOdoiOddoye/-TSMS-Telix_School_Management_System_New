@@ -1,30 +1,57 @@
-version: 1
+version: 2
 source_runtime:
   entrypoints:
     - main.py
     - telix/__main__.py
   reachable_units:
     - startup
+    - authentication
+    - user-management
     - dashboard
     - student-records
     - teacher-records
+    - academic-setup
     - academic-records
+    - assessments
+    - attendance
     - reports
     - finance
+current_runtime:
+  ui: Python Tkinter/ttk desktop
+  persistence: local JSON files
+  authentication: local accounts, salted scrypt password hashes, in-memory sessions
+  roles: [SUPER_ADMIN, ADMIN, TEACHER, FINANCE_OFFICER, STUDENT]
+  attendance: daily student/date records; no subject-specific attendance
+  finance: manually entered payments and expenses; no statement extraction
 target_direction:
-  framework: Django
-  database: PostgreSQL
-  tenancy: multi-tenant
-  evidence: user-provided direction; not present in current runtime
-strategy: phased
+  deployment: school-local server is authoritative
+  school_isolation: separate school data and authorization boundary
+  access_categories: [School Administrator, School Staff]
+  official_position: separate field selected from category-specific list; Other reveals custom text
+  permissions: configurable permission profiles and granular scopes independent of position title
+  student_accounts: excluded from intended staff account model; student records and workflows retained
+  backend_recommendation: Python + Django
+  api_recommendation: Django REST Framework
+  database_recommendation: PostgreSQL
+  web_client_recommendation: React + TypeScript + Tailwind CSS
+  deployment_recommendation: Docker Compose, subject to validation
+  conditional_components: [Redis, Celery, Flutter mobile client]
+  stack_decision_status: recommended; pending explicit final approval
+strategy: phased-rebuild
 cleanup_required: false
 must_rewrite:
   - path: telix/ui/
-    reason: Replace the Tkinter desktop presentation with the accepted Django web interaction model.
+    reason: Replace the Tkinter desktop presentation with the future authenticated web client.
   - path: telix/storage/
-    reason: Replace local JSON persistence with PostgreSQL-backed persistence and transaction boundaries.
+    reason: Replace local JSON persistence with PostgreSQL-backed repositories and transaction boundaries.
   - path: telix/services/
-    reason: Rework service composition and enforce tenant-scoped access in the target request context.
+    reason: Rework service composition for request-scoped identity, school tenant, permission scope, and database transactions.
+  - path: telix/authentication/
+    reason: Rework local fixed-role authentication into the approved school identity, session, and permission model.
+  - path: telix/attendance/
+    reason: Extend daily attendance to include subject/session attendance after requirements and uniqueness rules are approved.
+  - path: telix/finance/
+    reason: Add statement ingestion/extraction, candidate transaction review, matching, approval, duplicate detection, and audit after formats and workflows are specified.
 copy_or_adapt:
   - path: telix/core/validators.py
     reason: Candidate domain validation; confirm semantics against target requirements and tests.
@@ -33,20 +60,21 @@ copy_or_adapt:
   - path: telix/teachers/normaliser.py
     reason: Candidate legacy JSON import mapping; retain tested legacy-key handling.
   - path: telix/academics/
-    reason: Candidate uniqueness and score rules; map to database constraints and transactional services.
-  - path: telix/students/service.py
-    reason: Adapt validation and record workflows to tenant-scoped ORM persistence.
-  - path: telix/teachers/service.py
-    reason: Adapt validation and record workflows to tenant-scoped ORM persistence.
-  - path: telix/academics/service.py
-    reason: Adapt uniqueness and student lookup workflows to transactional ORM persistence.
+    reason: Candidate catalog, enrollment, score, assessment, and grading rules; map to database constraints and transactional services.
+  - path: telix/attendance/
+    reason: Preserve validated daily attendance behaviour while designing subject-specific attendance.
+  - path: telix/finance/
+    reason: Preserve Decimal-aware manual payment and expense behaviour; design statement extraction as a separate reviewed workflow.
   - path: tests/
-    reason: Port relevant behavioral cases into target tests; current UI tests are not a substitute.
+    reason: Port relevant behavioural cases into target tests; current desktop UI tests are not a substitute.
 defer_cleanup:
-  - Keep the current runnable V1 until the Django replacement and validated data import are ready for cutover.
-  - Do not delete local JSON records or backups as part of this architecture assessment.
-  - Do not implement V2 wishlist features until their acceptance criteria and tenant/security policies are agreed.
+  - Keep the current runnable desktop V1 until the replacement and validated data import are ready for cutover.
+  - Do not delete local JSON records or backups as part of architecture documentation work.
+  - Do not remove the current STUDENT code role in this documentation-only branch; address it in a separate authorized code change with account/data compatibility planning.
+  - Do not implement unapproved V2 wishlist features until their acceptance criteria and tenant/security policies are agreed.
 constraints:
   - This assessment creates no Django application, schema, migration, or data-import command.
+  - The recommended technology stack is not final approval or evidence of implementation.
   - Do not claim the V2 wishlist is implemented.
+  - Student records must be retained even when the future staff account model excludes Student as a primary account category.
   - Any real personal data previously published should be treated as exposed even after repository history cleanup.

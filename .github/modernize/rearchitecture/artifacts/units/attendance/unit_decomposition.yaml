@@ -1,0 +1,4 @@
+unit_id: attendance
+candidate_splits: [daily-attendance, subject-session-attendance, attendance-reporting]
+decision: keep_current_unit_for_legacy_inventory
+reason: Current code supports only one daily student/date mark. Subject/session attendance needs timetable linkage, identity key, and reporting rules before target decomposition.

@@ -1,29 +1,41 @@
-# Technology stack
+# Technology Stack
 
-## Observed implementation
+## Current implementation
 
-- Language/runtime: Python; `.python-version` pins the development baseline to
-  Python 3.13.
-- UI: synchronous desktop application using Python's Tkinter and ttk.
-- Persistence: JSON files on the local filesystem, with per-file backups and
-  temporary-file replacement.
-- Money: `Decimal` in parsing, validation, and financial aggregation; JSON
-  monetary values are serialized as decimal strings.
-- Quality tooling: unittest, Ruff, mypy, and GitHub Actions CI, configured in
-  `pyproject.toml` and `.github/workflows/ci.yml`.
+- **Language:** Python; `.python-version` records the repository development baseline.
+- **Minimum runtime:** Python 3.10 or later, as declared in `pyproject.toml`.
+- **Desktop UI:** Tkinter and ttk.
+- **Persistence:** local JSON files through repository/storage abstractions, with per-file pre-write backups and temporary-file replacement.
+- **Authentication:** local account records, salted scrypt password hashing, in-memory sessions, and fixed V1 roles.
+- **Money:** `Decimal` for parsing, validation, and aggregation; decimal values are serialized as strings in JSON.
+- **Testing and quality:** unittest-based tests, Ruff, mypy, and GitHub Actions CI as configured in the repository.
 
-## Not observed / future direction
+## Not implemented in the current runtime
 
-The current runtime has no Django web server, ORM, PostgreSQL database,
-authentication service, tenant middleware, or API. The project V2 document
-mentions replacing JSON with SQLite and later PostgreSQL. The user separately
-identified Django, PostgreSQL, and multi-tenancy as the intended rebuild
-direction. Those are target constraints for future design, not implemented
-dependencies.
+There is no Django web server, Django REST Framework API, ORM, PostgreSQL database, Redis/Celery worker, Next.js/React frontend, Flutter client, tenant middleware, school VPN configuration, or device authorization service in this codebase.
 
-## Migration implication
+## Target direction
 
-The desktop presentation and local file persistence need replacement for a
-web/multi-tenant deployment. Existing domain validators, normalizers, and
-service behavior are candidate inputs to the rebuild, but compatibility and
-data-import behavior must be verified rather than assumed.
+Django/PostgreSQL and multi-tenancy are target design considerations for the future platform, not current dependencies. The broader target also includes a school-local deployment, per-school data isolation, VPN/network configuration, bounded offline device authorization, device lifecycle management, encrypted backups, and controlled recovery.
+
+The V2 product direction may include web/mobile interfaces and additional integrations, but specific technologies and service boundaries require architecture approval. Do not represent candidate technologies as selected implementation dependencies unless the repository and approved architecture are updated accordingly.
+
+## Recommended target stack — proposed, pending approval
+
+The current recommendation for the future school-local platform is:
+
+- Python + Django for the backend application.
+- Django REST Framework for the API boundary.
+- PostgreSQL as the authoritative database on the school-local server.
+- React + TypeScript for the web client, with Tailwind CSS for styling.
+- Docker Compose for repeatable deployment, subject to deployment testing.
+- Redis + Celery only when defined background-processing needs justify the operational cost.
+- Django tests, pytest where useful, API integration tests, and explicit authorization/tenant-isolation tests.
+
+This recommendation does not change the current runtime. The existing Tkinter/JSON desktop application remains the current implementation and is not intended to become the final networked multi-device client. The school-local PostgreSQL server is authoritative. Disconnected clients require a separately specified bounded local cache/queue and synchronization protocol; they must not independently operate as authorities using a copied full database.
+
+**Decision status:** recommended, not yet explicitly approved as the final stack. Docker deployment details, Redis/Celery adoption, operating system, VPN technology, and mobile technology remain subject to engineering review.
+
+## Migration implications
+
+The current desktop UI and JSON persistence are not a production-ready multi-tenant server. Existing domain validators, normalizers, and service behaviour may inform the rebuild, but migration requires explicit schema mapping, data validation, duplicate/conflict handling, financial reconciliation, rollback, and school acceptance.

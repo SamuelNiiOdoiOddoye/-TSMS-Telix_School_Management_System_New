@@ -6,6 +6,19 @@ Every change to this project is recorded here, newest first. Format: [Keep a Cha
 
 ## [Unreleased]
 
+### Documentation
+
+- Aligned root and role-specific documentation with the agreed target account model: School Administrator/School Staff access categories, separate official school positions, an Other/custom-title option, and independently configured permissions.
+- Documented the distinction between internet loss with school LAN availability and full laptop isolation, including controlled local emergency re-authorization and configurable second-administrator approval.
+- Marked subject-specific attendance and payment statement extraction as outstanding V1 requirements, distinct from the daily attendance and manual payment workflows currently implemented.
+- Recorded the recommended Django/DRF, PostgreSQL, React/TypeScript, Tailwind, and Docker Compose direction as proposed pending final stack approval; Redis/Celery and mobile technology remain conditional.
+- Expanded architecture inventory and migration artifacts to include authentication, user management, academic setup, assessments, attendance, and the actual current finance workflow.
+- Corrected README internal anchors and clarified that operational log files may contain exception messages and tracebacks.
+- Kept all changes documentation-only; the current STUDENT code role and related account workflows remain untouched for a separate implementation task.
+- Completed the per-unit architecture inventory for all twelve current source units and corrected finance behaviour to reflect manual payment/expense CRUD and summaries; statement extraction remains unimplemented.
+- Added current-code inventories for authentication, user management, academic setup, assessments, and daily attendance; kept target account, subject-attendance, statement-processing, and school-local requirements separate from current implementation.
+
+
 ### Added
 
 - Opt-in local demo self-registration from the login screen. Registration
@@ -107,7 +120,6 @@ Every change to this project is recorded here, newest first. Format: [Keep a Cha
   malformed assignment-storage validation, and academic-history regression
   tests.
 
-### Documentation
 
 - Updated the README, manual acceptance checklist, and V1 overview with the
   opt-in registration flow and production-disable guidance.
@@ -252,3 +264,12 @@ Recorded retrospectively from the README and the V1 task list.
 - Validation for required fields, dates of birth and ages, phone numbers, emails, scores, and duplicate IDs.
 - Search by Student ID or Teacher ID, class filter, delete confirmations, window icon.
 - `.gitignore` entries for record files and backups.
+
+## Documentation refresh — 2026-11-28
+
+- Reconciled current desktop implementation documentation with the actual Tkinter, authentication, attendance, finance, JSON storage, logging, and diagnostics code.
+- Corrected stale architecture assessment statements that described authentication, roles, attendance, and related modules as absent.
+- Added current-system and audience-specific guides without changing the existing documentation directory structure.
+- Added target architecture specifications for school-local deployment, security/RBAC, VPN and offline device management, backup/recovery, and release boundaries.
+- Rewrote V1/V2 documentation to distinguish implemented desktop behaviour from approved target architecture and future capabilities.
+- Expanded the manual acceptance checklist to cover diagnostics and clearly separate current-build tests from future platform acceptance.

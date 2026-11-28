@@ -1,0 +1,22 @@
+unit_id: user-management
+bindings:
+  - id: user-management-tab
+    kind: ui-event
+    source: telix/ui/tabs/users.py
+    target: UserManagementService
+    mechanism: Account form and table actions invoke service methods through the operation runner.
+  - id: account-persistence
+    kind: service-call
+    source: telix/authentication/user_management.py
+    target: AuthenticationService and UserRepository
+    mechanism: Validate role boundaries and persist account records.
+  - id: capability-summary
+    kind: read-model
+    source: telix/authentication/user_management.py
+    target: telix/authentication/roles.py
+    mechanism: Display current role capabilities without storing per-user grants.
+  - id: session-authorization
+    kind: dependency
+    source: telix/ui/app.py
+    target: Authorization and authenticated user
+    mechanism: Restrict tab access and service operations by current fixed V1 role.

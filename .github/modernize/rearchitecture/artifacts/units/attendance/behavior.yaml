@@ -1,0 +1,26 @@
+unit_id: attendance
+source_anchors:
+  - path: telix/attendance/service.py
+  - path: telix/ui/tabs/attendance.py
+observable_contracts:
+  - Create, update, list, filter, summarize, and delete general/daily student attendance.
+  - Require an existing student and enrollment active on the attendance date.
+  - Enforce one daily record per student/date and reject duplicates.
+  - Validate ISO dates and supported attendance statuses.
+  - Filter by date, date range, student, class, and status.
+  - Calculate status counts and attendance percentage; Excused records are excluded from the percentage denominator.
+  - Enforce current attendance capabilities and student scoping in the service.
+inputs: [student ID, attendance date, status, date/student/class/status filters]
+outputs: [daily attendance records, validation feedback, counts and percentage]
+side_effects: [read and write local attendance JSON]
+error_handling: Reject invalid dates/statuses, unknown students, missing or inactive enrollment, duplicate student/date records, authorization failures, and storage errors.
+concurrency: Synchronous single-process JSON operations; no database uniqueness constraint or inter-process lock.
+tx_boundary:
+  scope: One attendance JSON save per mutation; student/enrollment lookups are not part of a database transaction.
+  isolation: none
+  must_preserve: false
+  evidence: telix/attendance/service.py
+open_questions:
+  - Subject/session attendance is an outstanding V1 requirement and is not implemented.
+  - Specify timetable/subject/teacher linkage, session identity, duplicate key, correction rules, and reporting.
+  - Define coexistence of general daily marks and subject attendance.

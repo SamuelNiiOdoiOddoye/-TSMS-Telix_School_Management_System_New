@@ -1,0 +1,22 @@
+unit_id: authentication
+bindings:
+  - id: login-submit
+    kind: ui-event
+    source: telix/ui/login.py
+    target: AuthenticationService.authenticate
+    mechanism: Login form submits credentials to the local authentication service.
+  - id: password-verification
+    kind: service-call
+    source: telix/authentication/service.py
+    target: telix/authentication/passwords.py
+    mechanism: Verify submitted password against persisted salted scrypt hash.
+  - id: account-lookup
+    kind: repository-call
+    source: telix/authentication/service.py
+    target: UserRepository
+    mechanism: Read account by normalized email, active state, and fixed role.
+  - id: session-establishment
+    kind: application-flow
+    source: telix/ui/app.py
+    target: UserSession
+    mechanism: Store authenticated user in the desktop process and gate workspace access.

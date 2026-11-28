@@ -2,12 +2,12 @@
 
 Telix is a local desktop school-management application built with Python and Tkinter. Local V1 accounts use fixed roles to manage or review student, teacher, academic, attendance, and finance records, with linked reports and CSV export.
 
-> **Project status:** This is a local desktop application backed by JSON files. It is not yet a multi-user or hosted school-management platform. Review [Known limitations](#known-limitations-and-roadmap) and [Data handling and privacy](#data-handling-and-privacy) before using real student information.
+> **Project status:** This is a local desktop application backed by JSON files. It is not yet a multi-user or hosted school-management platform. Review [Known limitations](#known-limitations) and [Data files and privacy](#data-files-and-privacy) before using real student information.
 
 ## Contents
 
 - [Current features](#current-features)
-- [Authentication and first-run setup](#authentication-and-first-run-setup)
+- [Run the application](#run-the-application)
 - [How the application works](#how-the-application-works)
 - [Requirements and installation](#requirements-and-installation)
 - [Session diagnostics and bug reporting](#session-diagnostics-and-bug-reporting)
@@ -74,6 +74,14 @@ Telix is a local desktop school-management application built with Python and Tki
 V1 role enforcement is local application authorization, not hosted identity,
 multi-user coordination, audit logging, or protection from someone with direct
 access to the computer and its JSON files.
+
+### Intended school account model — target, not yet implemented
+
+The future school platform will use two primary **application access categories**: **School Administrator** and **School Staff**. Each account will also display the person's **official position in the school** as a separate field. For example, an account can have the application access category **School Administrator** while the person's official position is **Head of Academics**. A staff account might display **Mathematics Teacher**, **School Nurse**, **Librarian**, or **Finance Officer**.
+
+Account creation will ask the administrator to select the access category, then choose an official position from the relevant list. An **Other** option will reveal a text field for the school's own position title. Permissions will be assigned through configurable permission profiles and/or granular permissions; the position label is descriptive and must not automatically grant broad access. Specialist positions are positions within the two categories, not separate primary account categories.
+
+Student records and student-related workflows remain core school data. Student is not part of the intended school staff account model, and student/parent-facing accounts are deferred for separate future consideration. The current code still contains a STUDENT role; its removal from code and account-creation options is a separate future implementation task and is deliberately not part of this documentation-only change.
 
 ![TSMS filled credentials screen](documentations/Screenshots/filled_credentials.png)
 
@@ -226,52 +234,26 @@ academic-period allocations, payment receipts, or audit trail.
 - Creates a JSON backup before saving over an existing data file.
 - Writes through a temporary file and replaces the target file after a successful write.
 - Reports malformed JSON and file access errors to the user instead of silently treating the file as empty.
-- Emits operational log messages to stderr without writing record values or exception messages to a log file.
+- Emits operational log messages to stderr and to the configured local log file. Exception logging can include exception messages and tracebacks; review and sanitize logs before sharing.
 - Includes automated tests for core helpers, validation, storage, record services, financial calculations, and workflows.
 
 ## Session diagnostics and bug reporting
 
-**Status: Implemented for local desktop diagnostics.** Telix writes a privacy-conscious session log in the user application-data directory and captures unexpected Tkinter or Python exceptions to a local crash report under `issue_log/` so the user can review and share a sanitized file when needed.
+**Status: Implemented for local desktop diagnostics.** The application configures operational logging and installs exception hooks for unhandled Python exceptions, thread exceptions, and Tkinter callback exceptions. When a report can be written, it is saved locally under the configured application-data `issue_log/` directory. The UI displays the saved path for supported exception-report flows.
 
-### Planned session logging
+### What is captured
 
-- Create a session log automatically while the application is running, recording timestamps and useful operational events such as application startup/shutdown, navigation, and relevant failures.
-- Keep diagnostic logs in a user-writable application-data location rather than assuming the repository directory is writable on every operating system.
-- Avoid recording passwords, authentication secrets, student or staff record contents, medical details, or other unnecessary personal data.
-- Use log rotation or bounded file sizes so logs do not grow indefinitely.
+- Timestamp, application version, Python version, platform, and the source of the exception.
+- A traceback for the captured exception.
+- Operational log events written by the application.
 
-### Planned Report a Bug workflow
+The current implementation does not provide a dedicated user-authored **Report a Bug** form, automatic upload, automatic email, or guaranteed capture of every failure. Power loss, forced process termination, or an unwritable diagnostic directory can prevent report creation. Log rotation and retention policy also require further work.
 
-A future **Report a Bug** action should let the user describe what happened and, where appropriate, include a sanitised diagnostic report. The application should create a uniquely named report under an `issue_log/` directory and show the actual saved path.
+### Privacy and safe sharing
 
-Unexpected crashes should produce a diagnostic report when it is safe and technically possible to do so. The report may include the timestamp, TSMS version, Python version, operating system information, a traceback, and relevant sanitised operational events. It must not bundle school-record JSON files or passwords.
+Diagnostic reports can contain exception text and local file paths. Review a report before sharing it. Remove or redact credentials, secrets, personal information, school details, and any unnecessary paths. Never attach school-record JSON files, backups, or passwords to a support request.
 
-### Proposed user-facing message
-
-The following is a design example only; it is not a screenshot of a currently implemented screen:
-
-> **TSMS encountered an unexpected error**
->
-> TSMS has saved a diagnostic report to help investigate this problem.
->
-> **Report location**
->
-> `.../Telix School Management System/issue_log/crash_YYYYMMDD_HHMMSS.txt`
->
-> Please review the report to ensure it contains no sensitive information, then email it to **samuel.oddoye@icloud.com**.
-
-The actual message should show the real file path for the current operating system and provide an action to open the containing folder or copy the path where practical. The application should not claim that an email has been sent automatically.
-
-### Privacy and failure handling requirements
-
-- Give users a chance to review a report before they share it.
-- Redact or omit secrets and personal/school-record data ; rely on users to notice every sensitive field.
-- Handle failure to write a report gracefully and tell the user when no report could be saved.
-- Keep reports local and do not upload them automatically.
-- Test normal shutdown, handled errors, unexpected callback errors, and fatal startup errors.
-- Exclude generated logs and diagnostic reports from Git so user data cannot accidentally be committed.
-
-Until the feature is implemented and tested, users should follow the manual troubleshooting instructions in [InstallationREADME.md](InstallationREADME.md) and email a sanitized description if you can in the scenario you cannot sanitize just traceback to samuel.oddoye@icloud.com. Do not email local school-record JSON files.
+If a report cannot be created, provide the operating system and Python version, the steps that reproduce the issue, expected and actual behaviour, and a sanitized traceback. Keep generated logs and reports out of Git.
 
 ## How the application works
 
@@ -313,7 +295,7 @@ Successful changes trigger refreshes of the relevant tables and summary views. D
 
 ## Requirements and installation
 
-For the dedicated setup instructions for Windows, Linux, and macOS, see [InstallationREADME.md](InstallationREADME.md). That guide is intended to be the step-by-step installation reference; this README remains the main overview of the project.
+For dedicated setup instructions for Windows, Linux, and macOS, see the [Installation guide](documentations/InstallationREADME.md). The [documentation library](documentations/README.md) also separates the current implementation, target system blueprint, and role-specific guides.
 
 - Python 3.10 or later.
 - Tkinter/ttk, normally included with standard Windows and many desktop Python distributions.
@@ -614,8 +596,8 @@ APIs, or mobile apps.
 
 #### V1.3 — Attendance and student lifecycle
 
-**Status: In progress.** Attendance is implemented for Present, Absent, Late,
-and Excused statuses, linked to the effective enrollment and academic year.
+**Status: In progress.** Daily attendance is implemented for Present, Absent, Late,
+and Excused statuses, linked to the effective enrollment and academic year. Subject-specific attendance is a V1 target requirement and is not implemented in the current build.
 Explicit transfer/promotion and withdrawal actions preserve effective-dated
 enrollment history, and re-enrollment can be added without overlap. Student
 status (Active, Inactive, Withdrawn), status filtering, duplicate attendance
@@ -626,12 +608,12 @@ outstanding.
 #### V1.4 — Finance
 
 **Status: In progress.** Student payment and expense records support
-create/update/delete and JSON persistence. The finance summary reports expected
+create/update/delete and JSON persistence. Payment statement import/extraction is a V1 target requirement and is not implemented; current payments are entered manually. The finance summary reports expected
 fees, receipts, outstanding balances, overpayment credit, salary expense,
 other expenses, total expenses, and collected-cash profit/loss using `Decimal`.
 Student deletion is blocked while payment history remains, avoiding an orphaned
 financial record. Fee schedules, invoices, payment allocation by academic
-period, audit history, and phase-wide acceptance remain outstanding.
+period, bank/mobile-money statement extraction, audit history, and phase-wide acceptance remain outstanding. Statement extraction must be specified as a reviewable workflow; a safe proposed approach is to extract candidate transactions for finance-officer matching and approval before posting.
 
 #### V1.5 — Reports and administration
 
@@ -700,10 +682,7 @@ already exist.
 
 ### Planned platform architecture
 
-The intended direction includes Django and Django REST Framework,
-PostgreSQL, Redis, Celery, a Next.js/React/TypeScript web experience with
-Tailwind CSS, and Flutter mobile applications. These are roadmap technologies;
-they are not current runtime dependencies.
+The recommended target stack (proposed and pending explicit architecture approval) is Python with Django, Django REST Framework, PostgreSQL as the authoritative school-local database, and a React + TypeScript frontend styled with Tailwind CSS. Docker Compose is recommended for repeatable deployment. Redis and Celery should be introduced when justified by background-job requirements. Flutter remains a possible later mobile client, not a required first delivery. This is a server-based school-local platform direction; the current Tkinter/JSON desktop application remains the existing implementation and is not the intended multi-device architecture. None of these target components is implemented in the current runtime.
 
 ### Planned identity and tenant capabilities
 
@@ -732,8 +711,10 @@ be represented as current V1 features.
 
 - The current application is local and single-machine. It supports fixed
   Super Admin, Admin, Teacher, Finance Officer, and linked Student V1 roles,
-  with local account assignment but no configurable permissions, tenant
-  isolation, or coordinated multi-user access. Authentication does not encrypt
+  with local account assignment but no configurable per-user permissions, tenant
+  isolation, or coordinated multi-user access. The target account model instead
+  separates School Administrator/School Staff access category from official
+  school position and configurable permissions. Authentication does not encrypt
   local JSON data at rest or prevent access by a person who can read the account
   file or application source on the same computer.
 - Local JSON persistence has no database constraints, inter-process locking,

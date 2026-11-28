@@ -1,0 +1,27 @@
+unit_id: academic-setup
+bindings:
+  - id: academic-setup-tab
+    kind: ui-event
+    source: telix/ui/tabs/academic_setup.py
+    target: AcademicStructureService
+    mechanism: Catalog, enrollment, and assignment forms invoke service operations.
+  - id: structure-persistence
+    kind: service-call
+    source: telix/academics/structure_service.py
+    target: academic structure repositories
+    mechanism: Validate and persist classes, subjects, years, terms, enrollments, and assignments.
+  - id: academic-record-validation
+    kind: cross-unit-dependency
+    source: telix/academics/service.py
+    target: AcademicStructureService
+    mechanism: Resolve subject, term, year, and student relationships.
+  - id: assessment-configuration
+    kind: cross-unit-dependency
+    source: telix/academics/assessment_service.py
+    target: AcademicStructureService
+    mechanism: Resolve year, term, and subject records.
+  - id: attendance-enrollment
+    kind: cross-unit-dependency
+    source: telix/attendance/service.py
+    target: AcademicStructureService.enrollment_for_student_on
+    mechanism: Validate enrollment active on attendance date.

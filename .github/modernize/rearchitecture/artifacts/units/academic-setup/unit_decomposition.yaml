@@ -1,0 +1,4 @@
+unit_id: academic-setup
+candidate_splits: [academic-calendar, class-and-subject-catalogue, student-enrollment, teacher-subject-assignment]
+decision: keep_current_unit_for_legacy_inventory
+reason: Current records share academic-period and relationship validation. Target boundaries should follow approved calendar, enrollment, timetable, and assignment ownership rules.
