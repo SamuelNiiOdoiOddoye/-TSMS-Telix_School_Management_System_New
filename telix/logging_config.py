@@ -123,19 +123,31 @@ def install_exception_hooks(root: Any | None = None) -> None:
             previous_hook(exc_type, exc_value, exc_traceback)
 
     def _handle_thread_exception(args: threading.ExceptHookArgs) -> None:
-        report_path = report_exception(args.exc_type, args.exc_value, args.exc_traceback, source="thread")
-        _notify_user(report_path, args.exc_value)
+        exc_value = args.exc_value or RuntimeError("Unhandled thread exception")
+        exc_type = args.exc_type or type(exc_value)
+        report_path = report_exception(exc_type, exc_value, args.exc_traceback, source="thread")
+        _notify_user(report_path, exc_value)
 
     sys.excepthook = _handle_sys_exception
     threading.excepthook = _handle_thread_exception
 
     if root is not None:
-        root.report_callback_exception = (  # type: ignore[attr-defined]
-            lambda exc_class, exc_val, exc_tb: _notify_user(
-                report_exception(exc_class, exc_val, exc_tb, source="tkinter callback"),
-                exc_val,
+
+        def _handle_tkinter_exception(
+            exc_class: type[BaseException],
+            exc_value: BaseException | None,
+            exc_traceback: Any,
+        ) -> None:
+            value = exc_value or RuntimeError("Unhandled Tkinter callback exception")
+            report_path = report_exception(
+                exc_class,
+                value,
+                exc_traceback,
+                source="tkinter callback",
             )
-        )
+            _notify_user(report_path, value)
+
+        setattr(root, "report_callback_exception", _handle_tkinter_exception)
 
 
 __all__ = [

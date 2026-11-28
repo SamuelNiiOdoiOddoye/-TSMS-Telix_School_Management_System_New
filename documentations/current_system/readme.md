@@ -85,6 +85,8 @@ Ruff, formatting, mypy, and UI smoke tests are configured in the repository. Che
 ## Related documentation
 
 - [Installation](../InstallationREADME.md)
+- [Milestone 0 audit report](milestone-0-audit.md)
+- [Legacy data compatibility](legacy-data-compatibility.md)
 - [School and staff user guide](../guides/school-user-guide.md)
 - [School IT administrator guide](../guides/school-it-administrator-guide.md)
 - [Telix operations guide](../guides/telix-operations-guide.md)

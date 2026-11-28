@@ -6,6 +6,74 @@ Every change to this project is recorded here, newest first. Format: [Keep a Cha
 
 ## [Unreleased]
 
+### Milestone 0 - 2026-11-28
+
+#### Close-out
+
+- Expanded the existing Milestone 0 audit report to an implementation-specific
+  inventory covering all 85 Python source files under `telix/`, all 18 test
+  modules, the application entry points, configuration, CI, documentation and
+  JSON data handling.
+- Corrected the test-count record: the original baseline was 145 passing tests;
+  the latest pre-close-out result was 146, and close-out then reached 147 after
+  adding direct thread exception fallback coverage.
+- Added `tests/test_ui_smoke.py::ExceptionHookDiagnosticsTests.test_thread_exception_with_missing_values_uses_fallback_and_notification`.
+  The test uses a compatible test double because `threading.ExceptHookArgs`
+  constructor support differs across supported Python versions. It verifies the
+  RuntimeError fallback, thread source, and user notification, and restores both
+  global exception hooks in `finally`.
+- No production exception-handling change was required.
+- Corrected published commit references:
+  `cae947d8f6956d9cc92cb566ed4507fed4838180` (code-quality implementation) and
+  `48cdbd505afab6feea670e6445c1956a9ac4cbcf` (audit and migration
+  documentation).
+- Close-out implementation commits:
+  `10fea4f01c53654162f55c4e93e9638abcd2041b` (thread-exception regression test)
+  and `8ec9043e586a50f1866f91e301b3cfb60fb4b6df` (module inventory and close-out
+  records).
+- Local close-out validation was performed on Python 3.13.5. The independent
+  Python 3.10/3.13 matrix run remains subject to actual remote job evidence.
+
+#### Fixed
+
+- Resolved mypy findings in application exception hooks and Tkinter window icon
+  handling by guarding nullable exception values and avoiding direct dynamic
+  Tk attribute declarations.
+- Applied repository formatting to the remaining Ruff formatting findings.
+
+#### Changed
+
+- Added a reproducible Milestone 0 audit report covering the original 85-file
+  application package, fixed V1 roles, JSON persistence, security boundaries, test baseline,
+  dependencies and outstanding future work.
+- Added a legacy JSON-to-PostgreSQL compatibility and migration-risk record,
+  including explicit preservation requirements for student records and the
+  legacy STUDENT account role.
+
+#### Testing
+
+- Original baseline: 145 passing unittest tests.
+- Latest pre-close-out result: 146 passing unittest tests.
+- Updated close-out result: 147 passing unittest tests after the
+  thread-exception regression test was introduced.
+- Locally verified on Python 3.13.5:
+  `ruff check .` passed; `ruff format --check .` passed with 106 files
+  formatted; `mypy telix` passed for all 85 source files; and
+  `python -m unittest discover -s tests -t .` passed 147 tests.
+- The independent thread test and the two-test exception-hook class both passed
+  locally before the full suite.
+- The GitHub Actions Python 3.10/3.13 matrix remains configured to execute the
+  lint, formatting, type-check and unittest gates.
+- GitHub Actions run `46175946881` for the final pushed head failed in both
+  `quality (3.10)` and `quality (3.13)` jobs. GitHub exposed no executed steps,
+  runner details or accessible logs, so neither individual gate result nor a
+  root cause could be verified remotely. This is not represented as a passing
+  3.10 or 3.13 run.
+- Code-quality implementation commit:
+  `cae947d8f6956d9cc92cb566ed4507fed4838180`.
+- Audit and migration-documentation commit:
+  `48cdbd505afab6feea670e6445c1956a9ac4cbcf`.
+
 ### Documentation
 
 - Aligned root and role-specific documentation with the agreed target account model: School Administrator/School Staff access categories, separate official school positions, an Other/custom-title option, and independently configured permissions.

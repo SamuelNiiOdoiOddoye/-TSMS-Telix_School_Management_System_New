@@ -14,8 +14,9 @@ LOGGER = logging.getLogger("telix.ui.window")
 
 def apply_window_icon(master: tk.Tk) -> tk.PhotoImage | None:
     """Set the title-bar and taskbar icons while keeping the PNG image alive for the window."""
-    if hasattr(master, "_telix_icon_image") and master._telix_icon_image is not None:
-        return master._telix_icon_image
+    existing_image = getattr(master, "_telix_icon_image", None)
+    if existing_image is not None:
+        return existing_image
 
     png_path = TELIX_ICON_IMAGE_PATH.resolve()
     ico_path = TELIX_ICON_PATH.resolve()
@@ -29,7 +30,7 @@ def apply_window_icon(master: tk.Tk) -> tk.PhotoImage | None:
 
     icon_image = _apply_png_icon(master, png_path)
     _apply_windows_icon(master, ico_path)
-    master._telix_icon_image = icon_image
+    setattr(master, "_telix_icon_image", icon_image)
     return icon_image
 
 
@@ -71,4 +72,8 @@ def _is_valid_ico_file(path: Path) -> bool:
         return False
     if len(data) < 6:
         return False
-    return data[:2] == b"\x00\x00" and data[2:4] == b"\x01\x00" and int.from_bytes(data[4:6], "little") > 0
+    return (
+        data[:2] == b"\x00\x00"
+        and data[2:4] == b"\x01\x00"
+        and int.from_bytes(data[4:6], "little") > 0
+    )

@@ -2,11 +2,14 @@
 
 import os
 import secrets
+import sys
 import tempfile
+import threading
 import tkinter as tk
 from collections.abc import Iterator
 from pathlib import Path
 from tkinter import ttk
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from telix.authentication.service import AuthenticatedUser, AuthenticationService
@@ -19,6 +22,7 @@ from telix.services.container import Services
 from telix.ui.login import LoginScreen
 from telix.ui.app import ApplicationController, SchoolManagementSystem, TAB_CLASSES
 from telix.ui.window import apply_window_icon
+from telix.logging_config import install_exception_hooks
 from tests.support import ServiceTestCase, valid_student, valid_teacher
 
 
@@ -47,7 +51,9 @@ class WindowIconDiagnosticsTests(ServiceTestCase):
                 patch("telix.ui.window.TELIX_ICON_IMAGE_PATH", png_path),
                 patch("telix.ui.window.TELIX_ICON_PATH", ico_path),
                 patch("telix.ui.window.os.name", "nt"),
-                patch("telix.ui.window.tk.PhotoImage", side_effect=lambda *args, **kwargs: object()),
+                patch(
+                    "telix.ui.window.tk.PhotoImage", side_effect=lambda *args, **kwargs: object()
+                ),
                 self.assertLogs("telix.ui.window", level="INFO") as captured,
             ):
                 image = apply_window_icon(dummy)
@@ -69,12 +75,65 @@ class WindowIconDiagnosticsTests(ServiceTestCase):
                 patch("telix.ui.window.TELIX_ICON_IMAGE_PATH", png_path),
                 patch("telix.ui.window.TELIX_ICON_PATH", ico_path),
                 patch("telix.ui.window.os.name", "nt"),
-                patch("telix.ui.window.tk.PhotoImage", side_effect=lambda *args, **kwargs: object()),
+                patch(
+                    "telix.ui.window.tk.PhotoImage", side_effect=lambda *args, **kwargs: object()
+                ),
                 self.assertLogs("telix.ui.window", level="WARNING") as captured,
             ):
                 apply_window_icon(dummy)
 
             self.assertTrue(any("not a valid ICO image" in entry for entry in captured.output))
+
+
+class ExceptionHookDiagnosticsTests(ServiceTestCase):
+    def test_tkinter_callback_with_null_exception_is_reported_safely(self) -> None:
+        previous_sys_hook = sys.excepthook
+        previous_thread_hook = threading.excepthook
+        root = DummyWindow()
+        try:
+            with patch("telix.logging_config.report_exception", return_value=None) as report:
+                install_exception_hooks(root)
+                callback = getattr(root, "report_callback_exception")
+                callback(RuntimeError, None, None)
+
+            exception = report.call_args.args[1]
+            self.assertIsInstance(exception, RuntimeError)
+            self.assertIn("Tkinter", str(exception))
+        finally:
+            sys.excepthook = previous_sys_hook
+            threading.excepthook = previous_thread_hook
+
+    def test_thread_exception_with_missing_values_uses_fallback_and_notification(self) -> None:
+        previous_sys_hook = sys.excepthook
+        previous_thread_hook = threading.excepthook
+        root = DummyWindow()
+
+        # A test double is compatible across Python 3.10 and 3.13: it supplies
+        # the three fields consumed by the installed thread hook without relying
+        # on version-specific ExceptHookArgs constructor support.
+        args = SimpleNamespace(exc_value=None, exc_type=None, exc_traceback=None)
+
+        try:
+            with (
+                patch(
+                    "telix.logging_config.report_exception", return_value=Path("thread-report.txt")
+                ) as report,
+                patch("tkinter.messagebox.showerror") as notify,
+            ):
+                install_exception_hooks(root)
+                threading.excepthook(args)
+
+            exception = report.call_args.args[1]
+            self.assertIsInstance(exception, RuntimeError)
+            self.assertIn("thread", str(exception).lower())
+            self.assertEqual(report.call_args.kwargs["source"], "thread")
+            self.assertEqual(report.call_args.args[0], RuntimeError)
+            notify.assert_called_once()
+            notification_text = notify.call_args.args[1]
+            self.assertIn("thread-report.txt", notification_text)
+        finally:
+            sys.excepthook = previous_sys_hook
+            threading.excepthook = previous_thread_hook
 
 
 class DesktopStartupSmokeTests(ServiceTestCase):

@@ -22,7 +22,7 @@ class LoginScreen:
         self.on_authenticated = on_authenticated
         self.frame = ttk.Frame(master, padding=28)
         self.frame.pack(expand=True)
-        self._icon_image = master._telix_icon_image if hasattr(master, "_telix_icon_image") else None
+        self._icon_image = getattr(master, "_telix_icon_image", None)
         self.email = tk.StringVar()
         self.password = tk.StringVar()
         self.message = tk.StringVar()
