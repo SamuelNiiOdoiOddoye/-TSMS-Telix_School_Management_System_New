@@ -10,4 +10,18 @@ test("school administrator signs in and sees their school-scoped workspace", asy
   await expect(page.getByRole("heading", { name: "School workspace" })).toBeVisible();
   await expect(page.getByText("Milestone Test School")).toBeVisible();
   await expect(page.getByText("School Administrator")).toBeVisible();
+
+  const schoolResponse = await page.evaluate(async () =>
+    fetch("/api/v1/school/current/", { credentials: "include" }),
+  );
+  expect(schoolResponse.status).toBe(200);
+  expect(await schoolResponse.json()).toMatchObject({ name: "Milestone Test School" });
+
+  const profilesResponse = await page.evaluate(async () =>
+    fetch("/api/v1/permission-profiles/", { credentials: "include" }),
+  );
+  expect(profilesResponse.status).toBe(200);
+  expect(await profilesResponse.json()).toEqual(
+    expect.arrayContaining([expect.objectContaining({ name: "School Administrator" })]),
+  );
 });
