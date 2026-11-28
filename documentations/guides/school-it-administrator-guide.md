@@ -50,11 +50,11 @@ The application does not encrypt JSON files at rest and does not provide databas
 
 ## 5. Diagnostics and support
 
-Local operational logs are written under the configured application-data directory. Unexpected Python, thread, and Tkinter callback exceptions can generate a text report in the configured `issue_log` directory. The UI reports the saved path when it can.
+Local operational logs are written under the configured application-data directory and may include exception messages and tracebacks. Unexpected Python, thread, and Tkinter callback exceptions can generate a text report in the configured `issue_log` directory. The UI reports the saved path when it can. Neither logs nor reports are automatically uploaded or emailed.
 
 Before sharing a report:
 1. Open it locally.
-2. Check for personal data, school details, file paths, or secrets.
+2. Check for personal data, school details, file paths, exception messages, or secrets.
 3. Remove or redact unnecessary sensitive content.
 4. Share only the sanitized technical information through an approved channel.
 
