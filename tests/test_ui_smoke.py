@@ -9,6 +9,7 @@ import tkinter as tk
 from collections.abc import Iterator
 from pathlib import Path
 from tkinter import ttk
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from telix.authentication.service import AuthenticatedUser, AuthenticationService
@@ -98,6 +99,38 @@ class ExceptionHookDiagnosticsTests(ServiceTestCase):
             exception = report.call_args.args[1]
             self.assertIsInstance(exception, RuntimeError)
             self.assertIn("Tkinter", str(exception))
+        finally:
+            sys.excepthook = previous_sys_hook
+            threading.excepthook = previous_thread_hook
+
+    def test_thread_exception_with_missing_values_uses_fallback_and_notification(self) -> None:
+        previous_sys_hook = sys.excepthook
+        previous_thread_hook = threading.excepthook
+        root = DummyWindow()
+
+        # A test double is compatible across Python 3.10 and 3.13: it supplies
+        # the three fields consumed by the installed thread hook without relying
+        # on version-specific ExceptHookArgs constructor support.
+        args = SimpleNamespace(exc_value=None, exc_type=None, exc_traceback=None)
+
+        try:
+            with (
+                patch(
+                    "telix.logging_config.report_exception", return_value=Path("thread-report.txt")
+                ) as report,
+                patch("tkinter.messagebox.showerror") as notify,
+            ):
+                install_exception_hooks(root)
+                threading.excepthook(args)
+
+            exception = report.call_args.args[1]
+            self.assertIsInstance(exception, RuntimeError)
+            self.assertIn("thread", str(exception).lower())
+            self.assertEqual(report.call_args.kwargs["source"], "thread")
+            self.assertEqual(report.call_args.args[0], RuntimeError)
+            notify.assert_called_once()
+            notification_text = notify.call_args.args[1]
+            self.assertIn("thread-report.txt", notification_text)
         finally:
             sys.excepthook = previous_sys_hook
             threading.excepthook = previous_thread_hook
