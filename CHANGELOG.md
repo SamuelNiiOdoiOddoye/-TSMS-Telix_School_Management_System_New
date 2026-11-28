@@ -8,6 +8,29 @@ Every change to this project is recorded here, newest first. Format: [Keep a Cha
 
 ### Milestone 0 - 2026-11-28
 
+#### Close-out
+
+- Expanded the existing Milestone 0 audit report to an implementation-specific
+  inventory covering all 85 Python source files under `telix/`, all 18 test
+  modules, the application entry points, configuration, CI, documentation and
+  JSON data handling.
+- Corrected the test-count record: the original baseline was 145 passing tests;
+  Milestone 0 close-out then reached 146 after adding direct thread exception
+  fallback coverage.
+- Added `tests/test_ui_smoke.py::ExceptionHookDiagnosticsTests.test_thread_exception_with_missing_values_uses_fallback_and_notification`.
+  The test uses a compatible test double because `threading.ExceptHookArgs`
+  constructor support differs across supported Python versions. It verifies the
+  RuntimeError fallback, thread source, and user notification, and restores both
+  global exception hooks in `finally`.
+- No production exception-handling change was required.
+- Corrected published commit references:
+  `cae947d8f6956d9cc92cb566ed4507fed4838180` (code-quality implementation) and
+  `48cdbd505afab6feea670e6445c1956a9ac4cbcf` (audit and migration
+  documentation).
+- Local close-out evidence will be recorded as commands are completed for this
+  commit. The independent Python 3.10/3.13 matrix run remains subject to actual
+  remote job evidence.
+
 #### Fixed
 
 - Resolved mypy findings in application exception hooks and Tkinter window icon
@@ -17,8 +40,8 @@ Every change to this project is recorded here, newest first. Format: [Keep a Cha
 
 #### Changed
 
-- Added a reproducible Milestone 0 audit report covering the 85-file application
-  package, fixed V1 roles, JSON persistence, security boundaries, test baseline,
+- Added a reproducible Milestone 0 audit report covering the original 85-file
+  application package, fixed V1 roles, JSON persistence, security boundaries, test baseline,
   dependencies and outstanding future work.
 - Added a legacy JSON-to-PostgreSQL compatibility and migration-risk record,
   including explicit preservation requirements for student records and the
@@ -26,11 +49,16 @@ Every change to this project is recorded here, newest first. Format: [Keep a Cha
 
 #### Testing
 
-- Measured 145 passing unittest tests on Python 3.13.5.
+- Original baseline: 145 passing unittest tests.
+- Updated Milestone 0 local result: 146 passing unittest tests after the
+  thread-exception regression test was introduced.
 - Verified `ruff check .`, `ruff format --check .`, and `mypy telix` pass.
-- The GitHub Actions Python 3.10/3.13 matrix remains configured for the actual
+- The GitHub Actions Python 3.10/3.13 matrix remains configured to execute the
   lint, formatting, type-check and unittest gates.
-- Code-quality implementation commit: `648db08`.
+- Code-quality implementation commit:
+  `cae947d8f6956d9cc92cb566ed4507fed4838180`.
+- Audit and migration-documentation commit:
+  `48cdbd505afab6feea670e6445c1956a9ac4cbcf`.
 
 ### Documentation
 

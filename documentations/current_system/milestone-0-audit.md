@@ -15,7 +15,8 @@ not the future system described in the system blueprint.
   branches were inspected and the remote was fetched before creating the
   Milestone 0 branch.
 - The repository contains 85 Python source files under `telix/`, 1 application
-  entry module at `main.py`, 145 automated tests, and one GitHub Actions
+  entry module at `main.py`, 18 test modules, 145 tests in the original
+  baseline, and 146 tests in the updated Milestone 0 result, plus one GitHub Actions
   workflow.
 - CI runs on `windows-latest` with Python 3.10 and 3.13 and executes Ruff,
   Ruff formatting, mypy, and unittest discovery.
@@ -49,6 +50,198 @@ The major modules are:
 - `telix/storage`: JSON read/write, temporary replacement and per-file backups.
 - `telix/core`: shared validation, formatting, identifiers and errors.
 
+## Module inventory
+
+The counts below are an inventory of the implementation present on
+2026-11-28, not a claim that package membership proves every behavior. The
+current 85-file source count and 18 test modules were verified with repository
+file listings. Primary test mappings are given where the suite establishes a
+direct relationship; UI and cross-workflow modules may also be exercised by
+additional smoke tests.
+
+### Root modules and application entry points
+
+| Module | Responsibility and interfaces | Persistence and test coverage |
+|---|---|---|
+| `main.py` | Public script entry point; delegates to `telix.ui.app.main`. | No persistence. Startup is covered indirectly by `tests/test_ui_smoke.py`. |
+| `telix/__init__.py` | Package metadata and exported application version. | No persistence; direct tests not established. |
+| `telix/__main__.py` | `python -m telix` entry point. | Delegates to the UI application; startup smoke coverage. |
+| `telix/config.py` | Resolves application data, JSON and log/report directories, including environment overrides. | Filesystem configuration; no direct dedicated test established. |
+| `telix/logging_config.py` | Configures logging and Tkinter, system and thread exception hooks; creates diagnostic reports. | Writes local issue logs/reports. Covered by `tests/test_ui_smoke.py::ExceptionHookDiagnosticsTests`. |
+| `telix/bootstrap_admin.py` | Interactive, idempotent first-administrator bootstrap with hidden password entry. | Reads/writes the user JSON repository; `tests/test_bootstrap_admin.py`. |
+| `telix/bootstrap_demo_accounts.py` | Development-only synthetic account bootstrap. | Uses the user repository and synthetic records; `tests/test_authentication.py`. |
+
+### `telix/core`
+
+| Module | Responsibility and interfaces | Persistence and test coverage |
+|---|---|---|
+| `telix/core/errors.py` | Defines validation, storage and authorization exception types. | No persistence; raised across domain and UI tests. |
+| `telix/core/formatting.py` | Formats Decimal/currency values. | No persistence; `tests/test_core.py`, finance/UI tests. |
+| `telix/core/identifiers.py` | Generates stable prefixed identifiers. | No persistence; `tests/test_core.py`. |
+| `telix/core/numbers.py` | Parses and formats numeric values without permissive float coercion. | No persistence; `tests/test_core.py`, finance tests. |
+| `telix/core/search.py` | Finds/filter-record helpers for IDs and class names. | Operates in-memory lists; `tests/test_core.py`. |
+| `telix/core/text.py` | Cleans text and reads legacy record keys. | No persistence; normaliser/core tests. |
+| `telix/core/validators.py` | Shared date, age, phone, email, amount and score validation. | No persistence; `tests/test_core.py` and domain validators. |
+| `telix/core/__init__.py` | Package marker. | No direct test established. |
+
+### `telix/storage`
+
+| Module | Responsibility and interfaces | Persistence and test coverage |
+|---|---|---|
+| `telix/storage/json_store.py` | Loads/saves JSON, creates per-file backups, writes temporary files and replaces targets. | Local JSON persistence; `tests/test_json_store.py`. |
+| `telix/storage/repository.py` | Generic JSON-record repository for list load/save and normalization. | Delegates to `JsonStore`; storage, student, teacher and academic tests. |
+| `telix/storage/__init__.py` | Package marker. | No direct test established. |
+
+### `telix/authentication`
+
+| Module | Responsibility and interfaces | Persistence and test coverage |
+|---|---|---|
+| `telix/authentication/passwords.py` | Password policy, salted scrypt hashing and verification. | User JSON only through the repository; `tests/test_authentication.py`. |
+| `telix/authentication/repository.py` | Loads and saves user accounts with JSON normalization. | `users.json`; authentication tests. |
+| `telix/authentication/roles.py` | Fixed V1 role constants, authorization checks and capability summaries. | In-memory policy; `tests/test_authentication.py`, `test_v1_roles.py`, `test_user_management.py`. |
+| `telix/authentication/service.py` | Login, logout, account CRUD and fixed service-level authorization. | Delegates to `UserRepository`; `tests/test_authentication.py`. |
+| `telix/authentication/session.py` | Holds the current authenticated user and session state. | In memory; authentication/UI smoke tests. |
+| `telix/authentication/user_management.py` | Account lifecycle and role/contact/activation management rules. | Uses `UserRepository`; `tests/test_user_management.py`. |
+| `telix/authentication/__init__.py` | Package marker. | No direct test established. |
+
+### `telix/students`
+
+| Module | Responsibility and interfaces | Persistence and test coverage |
+|---|---|---|
+| `telix/students/schema.py` | Normalized student field/schema definitions. | Repository field format; `tests/test_students.py`. |
+| `telix/students/normaliser.py` | Converts legacy and current student record keys. | `student_records.json`; `tests/test_normalisers.py`, `test_students.py`. |
+| `telix/students/validator.py` | Validates student fields and status transitions. | No direct persistence; `tests/test_students.py`. |
+| `telix/students/repository.py` | Loads, normalizes and saves student records. | `student_records.json`; `tests/test_students.py`, workflow tests. |
+| `telix/students/service.py` | Student CRUD and status/business rules. | Repository-backed; `tests/test_students.py`, UI/workflow tests. |
+| `telix/students/__init__.py` | Package marker. | No direct test established. |
+
+### `telix/teachers`
+
+| Module | Responsibility and interfaces | Persistence and test coverage |
+|---|---|---|
+| `telix/teachers/schema.py` | Teacher field/schema definitions. | `teacher_records.json`; `tests/test_teachers.py`. |
+| `telix/teachers/normaliser.py` | Normalizes legacy/current teacher records. | `teacher_records.json`; `tests/test_normalisers.py`, `test_teachers.py`. |
+| `telix/teachers/validator.py` | Teacher field and salary validation. | No direct persistence; `tests/test_teachers.py`. |
+| `telix/teachers/repository.py` | Teacher JSON repository operations. | `teacher_records.json`; `tests/test_teachers.py`. |
+| `telix/teachers/service.py` | Teacher CRUD and validation rules. | Repository-backed; `tests/test_teachers.py`, UI/workflow tests. |
+| `telix/teachers/assignment_repository.py` | Normalizes and persists teacher-subject assignments. | Assignment JSON repository; `tests/test_teacher_assignments.py`. |
+| `telix/teachers/assignment_service.py` | Assignment validation and maintenance. | Uses catalogs and teacher repository; `tests/test_teacher_assignments.py`. |
+| `telix/teachers/__init__.py` | Package marker. | No direct test established. |
+
+### `telix/academics`
+
+| Module | Responsibility and interfaces | Persistence and test coverage |
+|---|---|---|
+| `telix/academics/normaliser.py` | Normalizes legacy academic record keys and values. | `academic_records.json`; `tests/test_normalisers.py`, `test_academics.py`. |
+| `telix/academics/validator.py` | Validates academic record fields and managed catalog references. | Repository-backed rules; `tests/test_academics.py`. |
+| `telix/academics/rules.py` | Academic uniqueness and cross-record existence rules. | In-memory/repository checks; `tests/test_academics.py`. |
+| `telix/academics/repository.py` | Loads and saves academic records. | `academic_records.json`; `tests/test_academics.py`, workflows. |
+| `telix/academics/service.py` | Academic-record CRUD and relationship rules. | Repository-backed; `tests/test_academics.py`. |
+| `telix/academics/schema.py` | Academic record schema/field mapping. | Used by repository/service; `tests/test_academics.py`. |
+| `telix/academics/defaults.py` | Calculates a default academic-year label. | No persistence; `tests/test_academics.py`. |
+| `telix/academics/assessment_repository.py` | Persists assessment component scores. | Assessment JSON repository; `tests/test_assessments.py`. |
+| `telix/academics/assessment_service.py` | Component CRUD and weighted/unweighted grading calculations. | Uses academic/student records; `tests/test_assessments.py`. |
+| `telix/academics/structure_repository.py` | Persists classes, subjects, years and terms. | Dedicated structure JSON files; `tests/test_academic_structure.py`. |
+| `telix/academics/structure_service.py` | Validates classes, subjects, academic periods and effective enrollments. | Repository-backed; `tests/test_academic_structure.py`. |
+| `telix/academics/__init__.py` | Package marker. | No direct test established. |
+
+### `telix/attendance`
+
+| Module | Responsibility and interfaces | Persistence and test coverage |
+|---|---|---|
+| `telix/attendance/repository.py` | Loads and saves attendance records. | `attendance_records.json`; `tests/test_attendance.py`. |
+| `telix/attendance/rules.py` | Validates status, duplicate dates and enrollment/date constraints. | In-memory/domain rules; `tests/test_attendance.py`. |
+| `telix/attendance/service.py` | Attendance CRUD, filtering and summary calculations. | Repository-backed; `tests/test_attendance.py`, UI smoke/report tests. |
+| `telix/attendance/__init__.py` | Package marker. | No direct test established. |
+
+### `telix/finance`
+
+| Module | Responsibility and interfaces | Persistence and test coverage |
+|---|---|---|
+| `telix/finance/repository.py` | Loads and saves payment and expense records. | Per-file payment/expense JSON; `tests/test_finance_ledger.py`. |
+| `telix/finance/ledger_service.py` | Payment/expense CRUD, balance and ledger rules. | JSON repositories; `tests/test_finance_ledger.py`. |
+| `telix/finance/summary.py` | Receipts, expense, salary and profit/loss summaries. | Derived in memory; `tests/test_finance_ledger.py`, UI/workflows. |
+| `telix/finance/__init__.py` | Package marker. | No direct test established. |
+
+### `telix/reports`
+
+| Module | Responsibility and interfaces | Persistence and test coverage |
+|---|---|---|
+| `telix/reports/csv_export.py` | Writes displayed report records to CSV. | File export; `tests/test_csv_export.py`. |
+| `telix/reports/__init__.py` | Package marker. | No direct test established. |
+
+### `telix/services`
+
+| Module | Responsibility and interfaces | Persistence and test coverage |
+|---|---|---|
+| `telix/services/container.py` | Composes repositories and services and applies session-based authorization context. | No own persistence; UI smoke and workflow tests. |
+| `telix/services/student_removal.py` | Sequentially removes a student and linked records. | Cross-file JSON updates; `tests/test_workflows.py`. |
+| `telix/services/__init__.py` | Package marker. | No direct test established. |
+
+### `telix/ui`
+
+| Module | Responsibility and interfaces | Persistence and test coverage |
+|---|---|---|
+| `telix/ui/app.py` | Builds the Tk root, login/application flow, service container and tab registration. | Reads application services/JSON through repositories; `tests/test_ui_smoke.py`. |
+| `telix/ui/login.py` | Login and opt-in demo-registration dialogs. | Authentication repository; `tests/test_ui_smoke.py`, authentication tests. |
+| `telix/ui/feedback.py` | Shared success/error/status presentation. | No persistence; UI smoke/domain tests. |
+| `telix/ui/operations.py` | Runs UI operations and converts domain/storage exceptions into feedback. | No own persistence; UI smoke tests. |
+| `telix/ui/theme.py` | Configures ttk style/theme settings. | No persistence; direct display smoke coverage. |
+| `telix/ui/window.py` | Applies PNG/ICO icons with diagnostics. | Reads local assets; `tests/test_ui_smoke.py::WindowIconDiagnosticsTests`. |
+| `telix/ui/tabs/base.py` | Shared tab context and base tab behavior. | Receives services/session; indirect UI tests. |
+| `telix/ui/tabs/dashboard.py` | Dashboard metrics and role-visible summaries. | Derived from service/repositories; `tests/test_ui_smoke.py`. |
+| `telix/ui/tabs/students.py` | Student CRUD and status UI. | Student service/repository; `tests/test_ui_smoke.py`. |
+| `telix/ui/tabs/teachers.py` | Teacher maintenance UI. | Teacher service/repository; UI smoke/workflow tests. |
+| `telix/ui/tabs/academics.py` | Academic records UI and legacy/current record handling. | Academic repository/service; UI smoke/workflow tests. |
+| `telix/ui/tabs/academic_setup.py` | Catalog, enrollment and teacher-assignment setup editors. | Academic structure and teacher assignment repositories; `tests/test_academic_structure.py`, `test_teacher_assignments.py`. |
+| `telix/ui/tabs/assessments.py` | Assessment profiles and component-score UI. | Assessment repositories/services; `tests/test_assessments.py`. |
+| `telix/ui/tabs/attendance.py` | Daily attendance entry, history and summaries. | Attendance repository/service; `tests/test_attendance.py`, UI smoke. |
+| `telix/ui/tabs/finance.py` | Payment/expense maintenance UI. | Finance repositories; `tests/test_finance_ledger.py`, UI smoke. |
+| `telix/ui/tabs/reports.py` | Report filters, tables, summaries and CSV export. | Read-only repository views plus CSV export; `tests/test_ui_smoke.py`, `test_csv_export.py`. |
+| `telix/ui/tabs/users.py` | Role-scoped account management and capability summaries. | User repository/service; `tests/test_user_management.py`, UI smoke. |
+| `telix/ui/widgets/forms.py` | Reusable form fields and button/search row builders. | No persistence; indirect UI tests. |
+| `telix/ui/widgets/tables.py` | Reusable ttk table construction and empty-state rendering. | No persistence; UI smoke tests. |
+| `telix/ui/tabs/__init__.py` | Tab package marker. | No direct test established. |
+| `telix/ui/widgets/__init__.py` | Widget package marker. | No direct test established. |
+| `telix/ui/__init__.py` | UI package marker. | No direct test established. |
+
+## Test inventory
+
+The repository contains 18 test modules. The original baseline was
+145 passing tests; Milestone 0 introduced one additional exception-hook
+regression test, bringing the updated local result to 146.
+
+- `tests/test_academic_structure.py`: academic catalogs, periods, enrollments
+  and structure validation.
+- `tests/test_academics.py`: academic-record validation, CRUD and legacy/history
+  behavior.
+- `tests/test_assessments.py`: grading profiles, component scores and
+  weighted/unweighted calculations.
+- `tests/test_attendance.py`: attendance CRUD, duplicate/date rules and summary
+  calculations.
+- `tests/test_authentication.py`: login, password, role, session and account
+  behavior.
+- `tests/test_bootstrap_admin.py`: administrator bootstrap and idempotency.
+- `tests/test_core.py`: shared identifiers, text, amounts, formatting and
+  validators.
+- `tests/test_csv_export.py`: report CSV output.
+- `tests/test_finance_ledger.py`: payments, expenses, balances and summaries.
+- `tests/test_json_store.py`: JSON load/save, backup, temporary replacement
+  and storage errors.
+- `tests/test_normalisers.py`: legacy-key normalization across domains.
+- `tests/test_students.py`: student schema, status, repository and service
+  behavior.
+- `tests/test_teacher_assignments.py`: teacher-subject assignment rules and
+  malformed storage handling.
+- `tests/test_teachers.py`: teacher CRUD and validation.
+- `tests/test_ui_smoke.py`: desktop startup, registered tabs, report rendering,
+  icon diagnostics and exception hooks.
+- `tests/test_user_management.py`: account lifecycle and role/account boundaries.
+- `tests/test_v1_roles.py`: fixed-role capabilities and authorization scope.
+- `tests/test_workflows.py`: cross-domain removal and workflow behavior.
+- `tests/support.py`: shared test fixtures and service setup support.
+  `support.py` is supporting test code rather than a separate test module.
+
 ## Functionality status
 
 Implemented and covered by the existing suite include local authentication,
@@ -65,7 +258,7 @@ change, while student records and their full lifecycle remain required V1 data.
 
 Before the Milestone 0 code correction:
 
-- 145 unittest tests passed.
+- The original repository baseline passed 145 unittest tests.
 - Ruff lint passed.
 - Ruff formatting found five files requiring formatting.
 - mypy found five errors in `logging_config.py`, `window.py` and `app.py`.
@@ -77,10 +270,12 @@ exception values. All three quality gates now pass:
 - `ruff check .`: passed.
 - `ruff format --check .`: passed.
 - `mypy telix`: passed.
-- `python -m unittest discover -s tests -t .`: 145 tests passed.
+- `python -m unittest discover -s tests -t .`: 146 tests passed after the
+  close-out thread-exception regression test was added.
 
-The result was measured locally on Python 3.13.5. It does not itself establish
-the complete Python 3.10 CI result; 3.10 remains in the CI matrix.
+The current close-out result must be read together with the actual local Python
+version and GitHub Actions evidence. It does not use a local Python 3.13 run as
+evidence for the Python 3.10 matrix job.
 
 ## Persistence and data integrity
 
