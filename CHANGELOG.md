@@ -64,6 +64,11 @@ Every change to this project is recorded here, newest first. Format: [Keep a Cha
   locally before the full suite.
 - The GitHub Actions Python 3.10/3.13 matrix remains configured to execute the
   lint, formatting, type-check and unittest gates.
+- GitHub Actions run `46175946881` for the final pushed head failed in both
+  `quality (3.10)` and `quality (3.13)` jobs. GitHub exposed no executed steps,
+  runner details or accessible logs, so neither individual gate result nor a
+  root cause could be verified remotely. This is not represented as a passing
+  3.10 or 3.13 run.
 - Code-quality implementation commit:
   `cae947d8f6956d9cc92cb566ed4507fed4838180`.
 - Audit and migration-documentation commit:

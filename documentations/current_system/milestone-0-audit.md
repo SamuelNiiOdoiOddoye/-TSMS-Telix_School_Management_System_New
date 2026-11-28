@@ -344,6 +344,25 @@ files under `test_files/` are synthetic demonstration data and must not be
 presented as real school records. The repository ignores current and backup
 record files, logs and diagnostic directories.
 
+## GitHub Actions verification
+
+The workflow is `.github/workflows/ci.yml`. It triggers on both pushes and pull
+requests, runs on `windows-latest`, and declares Python 3.10 and 3.13 matrix
+jobs that execute Ruff lint, Ruff formatting, mypy and unittest discovery.
+
+The run published at
+`https://github.com/SamuelNiiOdoiOddoye/-TSMS-Telix_School_Management_System_New/actions/runs/46175946881`
+for final head `fc46d4968441b6d1b4e790786f5d428e511f069a` concluded failure.
+Both matrix jobs concluded failure at a matrix/job level, but GitHub exposed
+no executed steps, runner details or accessible job logs. Therefore:
+
+- Python 3.10: remote result is unavailable/failing at job level; no gate result
+  can be claimed.
+- Python 3.13: remote result is unavailable/failing at job level; no gate result
+  can be claimed.
+- A local Python 3.13.5 run is documented separately and is not evidence of the
+  3.10 remote job.
+
 ## Acceptance status
 
 Milestone 0 quality stabilization, audit documentation and legacy compatibility
