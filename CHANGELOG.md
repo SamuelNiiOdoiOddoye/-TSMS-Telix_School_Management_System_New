@@ -252,3 +252,12 @@ Recorded retrospectively from the README and the V1 task list.
 - Validation for required fields, dates of birth and ages, phone numbers, emails, scores, and duplicate IDs.
 - Search by Student ID or Teacher ID, class filter, delete confirmations, window icon.
 - `.gitignore` entries for record files and backups.
+
+## Documentation refresh — 2026-11-28
+
+- Reconciled current desktop implementation documentation with the actual Tkinter, authentication, attendance, finance, JSON storage, logging, and diagnostics code.
+- Corrected stale architecture assessment statements that described authentication, roles, attendance, and related modules as absent.
+- Added current-system and audience-specific guides without changing the existing documentation directory structure.
+- Added target architecture specifications for school-local deployment, security/RBAC, VPN and offline device management, backup/recovery, and release boundaries.
+- Rewrote V1/V2 documentation to distinguish implemented desktop behaviour from approved target architecture and future capabilities.
+- Expanded the manual acceptance checklist to cover diagnostics and clearly separate current-build tests from future platform acceptance.
