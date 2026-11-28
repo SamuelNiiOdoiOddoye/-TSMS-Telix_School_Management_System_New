@@ -7,7 +7,7 @@ Telix is a local desktop school-management application built with Python and Tki
 ## Contents
 
 - [Current features](#current-features)
-- [Authentication and first-run setup](#run-the-application)
+- [Run the application](#run-the-application)
 - [How the application works](#how-the-application-works)
 - [Requirements and installation](#requirements-and-installation)
 - [Session diagnostics and bug reporting](#session-diagnostics-and-bug-reporting)
