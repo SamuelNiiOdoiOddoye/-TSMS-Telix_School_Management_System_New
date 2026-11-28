@@ -1,0 +1,22 @@
+unit_id: attendance
+bindings:
+  - id: attendance-tab-actions
+    kind: ui-event
+    source: telix/ui/tabs/attendance.py
+    target: AttendanceService
+    mechanism: Form, filters, and table actions invoke service methods through the operation runner.
+  - id: enrollment-validation
+    kind: service-dependency
+    source: telix/attendance/service.py
+    target: AcademicStructureService.enrollment_for_student_on
+    mechanism: Confirm enrollment is active on the requested date.
+  - id: student-validation
+    kind: service-dependency
+    source: telix/attendance/service.py
+    target: student existence lookup
+    mechanism: Reject attendance for an unknown student.
+  - id: report-consumption
+    kind: cross-unit-read
+    source: telix/ui/tabs/reports.py
+    target: AttendanceRepository
+    mechanism: Filter daily history and calculate attendance summaries.

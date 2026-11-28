@@ -1,0 +1,26 @@
+unit_id: user-management
+source_anchors:
+  - path: telix/authentication/user_management.py
+  - path: telix/ui/tabs/users.py
+observable_contracts:
+  - Create local accounts through authorized account-management operations.
+  - Update account contact details and fixed V1 role assignments under current role rules.
+  - Activate/deactivate accounts while protecting the final active Super Admin.
+  - Enforce current Super Admin/Admin account-management boundaries and Student-link validation.
+  - Display read-only capability summaries derived from role definitions; these are not custom per-user permissions.
+  - Keep demo self-registration disabled unless the explicit development flag is enabled; the current self-registration path assigns Teacher.
+  - Allow synthetic demo bootstrap only through its explicit development control; existing passwords are not reset.
+inputs: [authenticated administrator, account details, fixed V1 role, optional linked student ID, activation state]
+outputs: [account rows, capability summaries, validation feedback, operation result]
+side_effects: [read and write local account JSON]
+error_handling: Reject unauthorized assignments, duplicate email, invalid Student link, and protected Super Admin changes.
+concurrency: Local desktop process; no centralized identity store or cross-device synchronization.
+tx_boundary:
+  scope: Individual account operations persist local account data; no relational transaction or tenant-aware account service.
+  isolation: local process only
+  must_preserve: false
+  evidence: telix/authentication/user_management.py
+open_questions:
+  - Specify target provisioning, approval, invitation, deactivation, and audit workflows.
+  - Implement the agreed two access categories, separate official-position catalogue with Other/custom title, and independently assigned permission profiles in a later code task.
+  - Specify how permission profiles and resource scopes compose.

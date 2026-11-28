@@ -1,0 +1,4 @@
+unit_id: user-management
+candidate_splits: [account-provisioning, account-lifecycle, permission-profile-administration, official-position-catalogue]
+decision: keep_current_unit_for_legacy_inventory
+reason: Current account CRUD and activation form one local workflow. Target design must distinguish access category, official position, permission profiles, scopes, delegation, and audit.

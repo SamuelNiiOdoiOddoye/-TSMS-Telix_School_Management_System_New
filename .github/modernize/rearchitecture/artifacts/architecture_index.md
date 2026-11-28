@@ -36,6 +36,25 @@ The current runtime is a Python/Tkinter desktop application backed by local JSON
 
 The unit graph includes all major workflow areas found in the current source tree. It is still an architectural inventory, not a final microservice decomposition or target Django app map.
 
+## Detailed per-unit artifacts
+
+Each current source unit has behaviour, binding, and decomposition records. These describe the legacy implementation and candidate migration boundaries; they are not final Django app boundaries.
+
+| Unit | Behaviour | Bindings | Decomposition |
+|---|---|---|---|
+| Startup | [behaviour](./units/startup/behavior.yaml) | [bindings](./units/startup/bindings.yaml) | [decomposition](./units/startup/unit_decomposition.yaml) |
+| Authentication | [behaviour](./units/authentication/behavior.yaml) | [bindings](./units/authentication/bindings.yaml) | [decomposition](./units/authentication/unit_decomposition.yaml) |
+| User management | [behaviour](./units/user-management/behavior.yaml) | [bindings](./units/user-management/bindings.yaml) | [decomposition](./units/user-management/unit_decomposition.yaml) |
+| Dashboard | [behaviour](./units/dashboard/behavior.yaml) | [bindings](./units/dashboard/bindings.yaml) | [decomposition](./units/dashboard/unit_decomposition.yaml) |
+| Student records | [behaviour](./units/student-records/behavior.yaml) | [bindings](./units/student-records/bindings.yaml) | [decomposition](./units/student-records/unit_decomposition.yaml) |
+| Teacher records | [behaviour](./units/teacher-records/behavior.yaml) | [bindings](./units/teacher-records/bindings.yaml) | [decomposition](./units/teacher-records/unit_decomposition.yaml) |
+| Academic setup | [behaviour](./units/academic-setup/behavior.yaml) | [bindings](./units/academic-setup/bindings.yaml) | [decomposition](./units/academic-setup/unit_decomposition.yaml) |
+| Academic records | [behaviour](./units/academic-records/behavior.yaml) | [bindings](./units/academic-records/bindings.yaml) | [decomposition](./units/academic-records/unit_decomposition.yaml) |
+| Assessments | [behaviour](./units/assessments/behavior.yaml) | [bindings](./units/assessments/bindings.yaml) | [decomposition](./units/assessments/unit_decomposition.yaml) |
+| Attendance | [behaviour](./units/attendance/behavior.yaml) | [bindings](./units/attendance/bindings.yaml) | [decomposition](./units/attendance/unit_decomposition.yaml) |
+| Reports | [behaviour](./units/reports/behavior.yaml) | [bindings](./units/reports/bindings.yaml) | [decomposition](./units/reports/unit_decomposition.yaml) |
+| Finance | [behaviour](./units/finance/behavior.yaml) | [bindings](./units/finance/bindings.yaml) | [decomposition](./units/finance/unit_decomposition.yaml) |
+
 ## Verified current implementation
 
 - Local Tkinter desktop UI with login and logout.

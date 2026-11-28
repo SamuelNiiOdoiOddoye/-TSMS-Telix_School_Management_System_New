@@ -1,0 +1,24 @@
+unit_id: academic-setup
+source_anchors:
+  - path: telix/academics/structure_service.py
+  - path: telix/ui/tabs/academic_setup.py
+observable_contracts:
+  - Manage classes, subjects, academic years, terms, student enrollments, and teacher-to-subject assignments.
+  - Validate identifiers, required fields, date ranges, and academic-year relationships.
+  - Reject overlapping student enrollments within the applicable academic year and protect referenced catalog records from unsafe deletion.
+  - Preserve effective-dated enrollment history for transfer/promotion and withdrawal workflows.
+  - Validate teacher assignments against existing teachers, subjects, and academic years.
+  - Supply catalog and enrollment lookups to academic records, assessments, and attendance.
+inputs: [class/subject/year/term values, enrollment values, teacher assignment values, selected record IDs]
+outputs: [catalog, enrollment and assignment records, validation feedback, operation results]
+side_effects: [read and write multiple local academic JSON files]
+error_handling: Reject invalid dates, overlapping periods, duplicate IDs, invalid references, and protected-record changes.
+concurrency: Synchronous local JSON operations; no relational foreign keys, database constraints, or inter-process locks.
+tx_boundary:
+  scope: Catalog, enrollment, and assignment records use separate JSON files; related multi-file workflows are not atomic.
+  isolation: none
+  must_preserve: false
+  evidence: telix/academics/structure_service.py
+open_questions:
+  - Specify school/branch scope, academic calendar configuration, timetable relationships, and historical audit.
+  - Define promotion, transfer, and teacher-assignment effective-date rules.

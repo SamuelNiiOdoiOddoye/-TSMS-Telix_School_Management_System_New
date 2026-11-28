@@ -1,0 +1,4 @@
+unit_id: assessments
+candidate_splits: [grading-profile-configuration, component-score-capture, result-calculation, result-publication-and-moderation]
+decision: keep_current_unit_for_legacy_inventory
+reason: Current service combines profile configuration, score capture, and calculation. Moderation/publication are not implemented or sufficiently specified for target decomposition.
