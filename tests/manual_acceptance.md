@@ -118,3 +118,17 @@ The following are not testable in the current desktop build and must not be mark
 - [ ] Parent/student portal and expanded V2 workflows.
 
 These require separate architecture, security, deployment, and user acceptance plans.
+## Target requirements — not executable against current desktop build
+
+The following scenarios are planning acceptance criteria only. They must not be treated as tests that the current application can pass:
+
+- Account creation selects School Administrator or School Staff, then an official position; selecting Other reveals a custom title field.
+- Account summary displays access category and official position separately (for example, School Administrator / Head of Academics).
+- Position title does not itself grant access; permissions are independently assigned and enforced at service/API boundaries.
+- Student is not offered as a target staff account category while student records and student-related workflows remain available.
+- General/daily attendance and subject-specific attendance can be recorded and reported distinctly.
+- Bank/mobile-money statement extraction produces candidate transactions for authorized finance-officer review and approval before posting; duplicate and unmatched transactions are handled safely.
+- When internet is unavailable but the school LAN/server is reachable, the laptop validates locally and does not consume an emergency extension solely because internet is down.
+- When the laptop is isolated from the school server and offline authorization expires, an authorized local emergency re-authorization can be issued with device binding, expiry, replay protection, audit, and configurable second-administrator approval for sensitive cases.
+- Emergency extension duration and approval policy are deployment-configurable.
+
