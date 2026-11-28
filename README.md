@@ -287,7 +287,7 @@ Successful changes trigger refreshes of the relevant tables and summary views. D
 
 ## Requirements and installation
 
-For the dedicated setup instructions for Windows, Linux, and macOS, see [InstallationREADME.md](InstallationREADME.md). That guide is intended to be the step-by-step installation reference; this README remains the main overview of the project.
+For dedicated setup instructions for Windows, Linux, and macOS, see the [Installation guide](documentations/InstallationREADME.md). The [documentation library](documentations/README.md) also separates the current implementation, target system blueprint, and role-specific guides.
 
 - Python 3.10 or later.
 - Tkinter/ttk, normally included with standard Windows and many desktop Python distributions.
