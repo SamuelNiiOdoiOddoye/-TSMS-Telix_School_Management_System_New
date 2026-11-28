@@ -1,0 +1,25 @@
+unit_id: authentication
+source_anchors:
+  - path: telix/authentication/service.py
+  - path: telix/authentication/passwords.py
+  - path: telix/authentication/session.py
+observable_contracts:
+  - Authenticate local accounts using email and password; reject inactive, unsupported-role, invalid-hash, and incorrect-password accounts.
+  - Verify passwords with the current salted scrypt hash implementation.
+  - Return a public authenticated-user value without exposing the password hash.
+  - Gate the desktop workspace behind login and maintain the authenticated session in memory.
+  - Require Student accounts to link to an existing student record and reject login when that record is missing.
+inputs: [email, password, local account repository, student existence lookup]
+outputs: [authenticated user, authentication failure, in-memory session state]
+side_effects: [read local account JSON, establish or clear in-memory session]
+error_handling: Invalid credentials fail authentication; account/bootstrap validation failures raise domain errors.
+concurrency: Single-computer desktop process; sessions are not shared across devices.
+tx_boundary:
+  scope: Local account persistence and in-memory session operations; no database transaction or network identity service.
+  isolation: local process only
+  must_preserve: false
+  evidence: telix/authentication/service.py
+open_questions:
+  - Specify target identity provider, MFA, password reset, session expiry, concurrent sessions, and recovery.
+  - Define school/device identity binding and tenant resolution.
+  - Map fixed legacy roles to the approved access-category and permission-profile model without silently migrating accounts.

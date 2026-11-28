@@ -1,4 +1,4 @@
 unit_id: finance
-candidate_splits: []
-decision: keep_as_one_unit
-reason: The current unit is a single read-only calculation. A future ledger/invoice/payment domain is a redesign, not a justified split of this estimate.
+candidate_splits: [payment-records, expense-records, finance-summary-and-reporting, statement-ingestion-and-reconciliation]
+decision: keep_current_unit_for_legacy_inventory
+reason: Current code supports manual payment/expense records and summaries. Statement ingestion/reconciliation and full accounting controls remain future V1 design work, not implemented subdomains.

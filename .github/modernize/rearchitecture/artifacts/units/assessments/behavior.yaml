@@ -1,0 +1,28 @@
+unit_id: assessments
+source_anchors:
+  - path: telix/academics/assessment_service.py
+  - path: telix/ui/tabs/assessments.py
+observable_contracts:
+  - Configure grading profiles by academic year and optional term.
+  - Support weighted and unweighted grading calculations.
+  - Require unique component names and positive weights totaling 100 for weighted profiles.
+  - Require unique grade-band minimums and a band beginning at zero.
+  - Add, update, list, and delete component scores for existing students, subjects, years, and terms.
+  - Validate scores from 0 through 100 and require the component to exist in the grading profile.
+  - Reject duplicate student/subject/year/term/component score records.
+  - Calculate a result only when all configured components are present, then select the applicable grade and remark.
+  - Enforce current assessment capabilities and student scoping.
+inputs: [academic year, term, grading method, components/weights, grade bands, student/subject/component scores]
+outputs: [grading profiles, component scores, calculated score/grade/remark, validation feedback]
+side_effects: [read and write local profile and assessment JSON files]
+error_handling: Reject missing catalogs/profiles/components, invalid weights/bands/scores, duplicates, missing component scores, authorization failures, and storage errors.
+concurrency: Synchronous local JSON operations; no database constraints or inter-process locking.
+tx_boundary:
+  scope: Profile and score persistence are separate file saves; calculations do not use a consistent database snapshot.
+  isolation: none
+  must_preserve: false
+  evidence: telix/academics/assessment_service.py
+open_questions:
+  - Define result moderation, approval, publication, amendment history, and report-card rules.
+  - Define profile inheritance and the effect of profile changes on historical results.
+  - Specify school/branch and teacher-subject authorization scopes.

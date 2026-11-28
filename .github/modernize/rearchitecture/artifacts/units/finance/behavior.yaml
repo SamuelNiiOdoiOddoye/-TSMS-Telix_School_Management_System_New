@@ -1,22 +1,27 @@
 unit_id: finance
 source_anchors:
   - path: telix/ui/tabs/finance.py
-    line: 20
+  - path: telix/finance/ledger_service.py
   - path: telix/finance/summary.py
-    line: 11
 observable_contracts:
-  - Calculate and display the current fee-income and profit/loss estimate from student and teacher records.
-  - Refresh recomputes the summary from service reads.
-inputs: [student fee amounts, teacher financial amounts]
-outputs: [formatted GHS summary values]
-side_effects: [read student and teacher JSON]
-error_handling: Validation and storage failures are surfaced through the shared UI operation flow.
-concurrency: Synchronous calculation over a point-in-time pair of file reads; no consistent snapshot is guaranteed.
+  - Create, update, list, filter, and delete manually entered student payment records.
+  - Require an existing student and validate positive amounts and ISO payment dates.
+  - Create, update, list, filter, and delete manually entered expenses with category, description, positive amount, and ISO date.
+  - Enforce current finance read/write capabilities.
+  - Prevent student deletion while linked payment history remains under the current safeguard.
+  - Calculate expected fee income, received income, outstanding balances, student credit, salary expense, other expenses, total expenses, and a profit/loss estimate using Decimal-aware amounts.
+  - Present finance records and summaries in Finance, dashboard, and report views.
+inputs: [payment details, expense details, date/student/category filters, student and teacher records]
+outputs: [payment records, expense records, finance summaries, validation feedback]
+side_effects: [read and write local payment and expense JSON files]
+error_handling: Reject invalid student links, dates, categories, amounts, authorization failures, and missing-record operations; surface storage errors through the UI operation flow.
+concurrency: Synchronous local JSON operations; separate payment, expense, student, and teacher reads are not a consistent snapshot.
 tx_boundary:
-  scope: Read-only summary; no accounting transaction or ledger exists.
+  scope: Each payment/expense mutation saves one JSON file. Summary reads multiple files. There is no double-entry journal, relational transaction, statement ingestion, extraction, reconciliation, or automatic posting workflow.
   isolation: none
   must_preserve: false
-  evidence: telix/ui/tabs/finance.py:52
+  evidence: telix/finance/ledger_service.py
 open_questions:
-  - Define the ledger, invoice, payment, refund, and reconciliation rules before replacing this estimate.
+  - Specify statement formats, candidate extraction, matching keys, duplicate detection, exception handling, review, correction, approval, and audit.
+  - Define accounting policy, receipts/invoices, refunds, academic-period fee allocation, financial close, and approval separation.
   - Define currency, rounding, permissions, and tenant/branch reporting scopes.

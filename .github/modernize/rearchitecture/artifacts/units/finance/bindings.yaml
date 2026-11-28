@@ -1,17 +1,27 @@
 unit_id: finance
 bindings:
-  - id: compute-summary
+  - id: payment-and-expense-actions
+    kind: ui-event
+    source: telix/ui/tabs/finance.py
+    target: FinanceLedgerService
+    mechanism: Finance form and table actions invoke manual payment and expense operations.
+  - id: payment-persistence
+    kind: repository-call
+    source: telix/finance/ledger_service.py
+    target: FinanceRepository
+    mechanism: Read and save payment records in local JSON.
+  - id: expense-persistence
+    kind: repository-call
+    source: telix/finance/ledger_service.py
+    target: FinanceRepository
+    mechanism: Read and save expense records in local JSON.
+  - id: finance-summary
     kind: service-call
-    source: telix/ui/tabs/finance.py:52
-    target: calculate_financial_summary
-    mechanism: synchronous calculation using student and teacher service results
-  - id: format-money
-    kind: formatter-call
-    source: telix/ui/tabs/finance.py:53
-    target: format_currency
-    mechanism: Decimal-aware GHS display formatting
-  - id: shared-tab-services
-    kind: dependency
-    source: telix/ui/tabs/base.py:14
-    target: student and teacher services
-    mechanism: injected TabContext
+    source: telix/finance/ledger_service.py
+    target: finance summary calculation
+    mechanism: Aggregate payments, student fee amounts, teacher salaries, and expenses using Decimal values.
+  - id: student-deletion-safeguard
+    kind: cross-unit-dependency
+    source: telix/finance/ledger_service.py
+    target: student-removal workflow
+    mechanism: Reject student deletion while linked payment history remains.

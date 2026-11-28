@@ -1,0 +1,4 @@
+unit_id: authentication
+candidate_splits: [identity-provider-adapter, session-and-token-lifecycle, authorization-policy]
+decision: keep_current_unit_for_legacy_inventory
+reason: Current desktop login/session is cohesive. Target design should separately specify identity, session lifecycle, device trust, and permission evaluation; this is not a final Django app map.

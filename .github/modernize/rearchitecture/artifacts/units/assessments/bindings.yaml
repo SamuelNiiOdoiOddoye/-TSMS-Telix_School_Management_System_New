@@ -1,0 +1,22 @@
+unit_id: assessments
+bindings:
+  - id: assessment-tab-actions
+    kind: ui-event
+    source: telix/ui/tabs/assessments.py
+    target: AssessmentService
+    mechanism: Profile and score form actions invoke service methods.
+  - id: academic-catalog-validation
+    kind: service-dependency
+    source: telix/academics/assessment_service.py
+    target: AcademicStructureService
+    mechanism: Resolve year, term, and subject; validate term/year relationships.
+  - id: grading-profile-persistence
+    kind: repository-call
+    source: telix/academics/assessment_service.py
+    target: AssessmentRepository
+    mechanism: Read and save grading profiles and component scores in local JSON.
+  - id: report-consumption
+    kind: cross-unit-read
+    source: telix/ui/tabs/reports.py
+    target: AssessmentService
+    mechanism: Include component scores and academic-period summaries in reports.

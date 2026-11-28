@@ -15,6 +15,8 @@ Every change to this project is recorded here, newest first. Format: [Keep a Cha
 - Expanded architecture inventory and migration artifacts to include authentication, user management, academic setup, assessments, attendance, and the actual current finance workflow.
 - Corrected README internal anchors and clarified that operational log files may contain exception messages and tracebacks.
 - Kept all changes documentation-only; the current STUDENT code role and related account workflows remain untouched for a separate implementation task.
+- Completed the per-unit architecture inventory for all twelve current source units and corrected finance behaviour to reflect manual payment/expense CRUD and summaries; statement extraction remains unimplemented.
+- Added current-code inventories for authentication, user management, academic setup, assessments, and daily attendance; kept target account, subject-attendance, statement-processing, and school-local requirements separate from current implementation.
 
 
 ### Added
@@ -118,7 +120,6 @@ Every change to this project is recorded here, newest first. Format: [Keep a Cha
   malformed assignment-storage validation, and academic-history regression
   tests.
 
-### Documentation
 
 - Updated the README, manual acceptance checklist, and V1 overview with the
   opt-in registration flow and production-disable guidance.
