@@ -6,6 +6,41 @@ Every change to this project is recorded here, newest first. Format: [Keep a Cha
 
 ## [Unreleased]
 
+### Milestone 1 Architecture and Foundation - 2026-11-28
+
+#### Added
+
+- Added a parallel Django 5.2/DRF backend with a custom school-scoped user,
+  password authentication, secure session/CSRF flow, two access categories,
+  explicit permission profiles, and initial versioned API endpoints.
+- Added PostgreSQL migrations with forced row-level security (`USING` and
+  `WITH CHECK`) on school, user, and permission-profile tables; tenant context
+  is parameterized and transaction-local, and runtime startup verifies that
+  the database role cannot bypass RLS.
+- Added a React/TypeScript/Tailwind sign-in and school workspace shell, plus
+  frontend unit and browser-flow tests.
+- Added PostgreSQL role bootstrap, separate non-superuser runtime/migration
+  roles, Docker Compose packaging, and PostgreSQL RLS CI coverage.
+- Added [Milestone 1 Architecture and Foundation](documentations/milestone-1-foundation.md)
+  with endpoint contracts, run instructions, test evidence requirements, and
+  explicit migration boundaries.
+
+#### Changed
+
+- Selected Django/DRF, PostgreSQL, React/TypeScript/Tailwind, and Compose for the
+  Milestone 1 parallel web foundation; the legacy Tkinter/JSON app remains
+  unchanged and is not replaced by this milestone.
+- Updated the root and system-blueprint guides to distinguish the implemented
+  web foundation from later school-workflow migrations and production readiness.
+
+#### Testing
+
+- Baseline before implementation: 147 legacy `unittest` tests passed.
+- Django SQLite API/model tests and frontend checks are recorded in the
+  implementation report after verification. SQLite is not evidence of RLS.
+- PostgreSQL live RLS integration requires a PostgreSQL service; the local
+  environment's Docker/PostgreSQL availability will be recorded separately.
+
 ### Milestone 0 - 2026-11-28
 
 #### Close-out

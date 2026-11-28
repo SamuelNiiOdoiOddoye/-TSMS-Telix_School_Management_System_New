@@ -8,21 +8,27 @@ This document records the intended architecture direction. The current repositor
 
 TSMS is intended to provide a reliable school management platform while preserving each school's control over its operational environment and information. The target design is school-local first: each school has its own operational environment and data boundary. Connectivity to Telix central services supports authorized platform operations, not unrestricted access to school records.
 
-## Recommended application technology — proposed, pending final stack approval
+## Application technology — Milestone 1 foundation
 
-The recommended target direction is a server-based school-local application rather than a conversion of the current Tkinter interface into a network client:
+The Milestone 1 implementation establishes a server-based school-local
+foundation rather than converting the current Tkinter interface into a network
+client:
 
 - **Backend:** Python and Django.
 - **API:** Django REST Framework for authenticated client/server communication.
 - **Authoritative database:** PostgreSQL hosted within the school's local environment.
 - **Web client:** React with TypeScript and Tailwind CSS.
-- **Deployment packaging:** Docker Compose for repeatable school-local deployment, subject to operational testing and approval.
+- **Deployment packaging:** Docker Compose as the initial repeatable school-local deployment baseline.
 - **Background work:** introduce Redis and Celery when concrete asynchronous jobs justify them; do not add them by default before requirements exist.
 - **Testing:** Django tests, pytest where appropriate, API integration tests, authorization/tenant-isolation tests, and deployment/restore acceptance tests.
 
 The current Python/Tkinter + JSON desktop application remains the current implementation and a reference for existing domain workflows. It is not the intended final multi-device architecture. The PostgreSQL database on the school-local server is authoritative. An authorized laptop that becomes disconnected from the school server must use a separately designed, bounded local cache/queue and synchronization mechanism; it must not treat a copied full school database as an independent authority. The precise offline data subset and sync/conflict protocol require detailed design.
 
-This stack is a recommendation recorded for planning. It is not yet represented as an approved dependency baseline or implemented technology selection. Redis/Celery, Docker details, hosting/OS, and mobile framework choices remain subject to detailed design.
+The stack is selected for the Milestone 1 foundation; this does not mean the
+full school platform or production deployment is complete. Redis/Celery,
+hosting/OS, mobile framework, VPN protocol, data import, and operational hardening
+remain subject to separate requirements and detailed design. Refer to the
+[Milestone 1 implementation guide](../milestone-1-foundation.md).
 
 ## 2. Logical components
 

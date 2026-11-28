@@ -1,0 +1,171 @@
+# Milestone 1 — Architecture and Foundation
+
+## Status and migration boundary
+
+Milestone 1 adds a separate web-platform foundation alongside the existing
+Python/Tkinter application. The desktop entry points, domain services, JSON
+files, and existing tests remain in place. Django does not import, rewrite, or
+automatically migrate the desktop application's data.
+
+The selected foundation is Django 5.2, Django REST Framework, PostgreSQL,
+React/TypeScript, Tailwind CSS, and Docker Compose. This is the implementation
+baseline for the school-local web foundation; it does not approve optional
+Redis/Celery or a mobile client.
+
+This milestone implements school identity, a custom school-scoped user,
+session authentication, permission profiles, initial API endpoints, PostgreSQL
+row-level security, frontend sign-in/workspace scaffolding, and local container
+packaging. Student, teacher, academic, attendance, finance, import, audit,
+device, VPN, offline authorization, backup, and synchronization workflows
+remain for later requirements and migration phases.
+
+## Components and API contract
+
+| Component | Location | Responsibility |
+|---|---|---|
+| Django project and settings | `backend/config/` | API startup, environment configuration, PostgreSQL selection |
+| Tenant registry and request scope | `backend/tenancy/` | School identity, fail-closed RLS context, session-aware transaction |
+| Identity and authorization | `backend/accounts/` | Custom user, credential backend, permission profiles, API permissions |
+| Web application | `frontend/` | React/TypeScript sign-in and school workspace shell, Tailwind styles |
+| Local deployment | `docker-compose.yml`, `infrastructure/postgres/` | Isolated PostgreSQL roles, migrations, API and reverse proxy |
+
+Versioned routes under `/api/v1/`:
+
+| Method | Path | Access and result |
+|---|---|---|
+| `GET` | `/health/` | Public readiness probe; returns generic status only |
+| `GET` | `/auth/csrf/` | Public CSRF token for same-origin session requests |
+| `POST` | `/auth/login/` | CSRF-protected; requires `school_id`, email, password; returns public user/profile data |
+| `POST` | `/auth/logout/` | Authenticated and CSRF-protected; clears the browser session |
+| `GET` | `/auth/me/` | Authenticated; returns the caller's school-bound identity and permissions |
+| `GET` | `/school/current/` | Authenticated; returns only the caller's school identity |
+| `GET` | `/permission-profiles/` | Requires the explicit `accounts.manage` permission |
+
+Email uniqueness is scoped to a school. Login's school UUID chooses a credential
+namespace; it does not grant access. The database RLS policy constrains the
+school/user lookup, and the password must authenticate an active user in that
+school. Invalid school/password responses intentionally share a generic message.
+The browser uses Django's same-origin session cookie and CSRF protection; it
+does not store a bearer token in browser storage.
+
+## Identity and authorization
+
+`accounts.User` uses a UUID, normalized email, Django password hashing, a school
+foreign key, and a permission-profile relation. The two access categories are
+`school_administrator` and `school_staff`. `official_position` is a separate
+descriptive field; a custom title is accepted only for the `other` position.
+Permission profiles hold explicit capability codes and must match both the
+user's school and access category. Position labels do not grant permissions.
+API permissions deny by default and check profile membership at the view boundary.
+
+The initial administrator is created through
+`python manage.py bootstrap_school_admin`. Password entry is hidden unless the
+operator deliberately supplies the test/automation-only environment variable
+`TELIX_BOOTSTRAP_ADMIN_PASSWORD`; do not set that variable for interactive
+production bootstrap. The command refuses to overwrite an existing school.
+The database migration user is not an application login identity.
+
+## PostgreSQL row-level security
+
+The `accounts.0002_enable_tenant_rls` migration enables and forces RLS on
+`tenancy_school`, `accounts_permissionprofile`, and `accounts_user`. Each policy
+has both a `USING` predicate and a `WITH CHECK` predicate. Missing context sees
+zero rows; a cross-school insert or school reassignment is rejected.
+
+For each PostgreSQL request, middleware starts an atomic transaction and sets
+`app.tenant_id` with parameterized `set_config(..., true)`. The tenant comes
+from Django's server-backed session before Django loads the session user; API
+views then rebind it to the authenticated user's school. Transaction-local
+state is cleared on transaction completion, so pooled connections cannot
+retain a previous request's school. The login view uses the explicitly selected
+school ID only to scope credential verification.
+
+Runtime database credentials must be a non-superuser, `NOBYPASSRLS`, non-owner
+role. The Compose bootstrap creates a separate non-superuser migration owner
+and grants the runtime role only table DML and sequence access. `FORCE ROW LEVEL
+SECURITY` covers the migration owner; PostgreSQL superusers and roles with
+`BYPASSRLS` remain outside the boundary. The backend runs `verify_rls` before
+serving requests and refuses to start if a tenant table, forced policy, or safe
+runtime role is missing.
+
+The PostgreSQL test suite checks catalog state, default-deny behavior, isolation
+between schools, blocked cross-tenant inserts/updates, and runtime-role
+privileges. SQLite deliberately skips those tests and does not prove RLS.
+
+## Local setup
+
+Legacy desktop use remains unchanged. For the backend's local API smoke tests,
+install the web extra and start Django with development settings (SQLite here
+is for non-RLS local testing only):
+
+```powershell
+python -m pip install -e ".[web]"
+Set-Location backend
+$env:DJANGO_DEBUG = "1"
+$env:DJANGO_SECRET_KEY = "local-development-only"
+python manage.py migrate
+python manage.py runserver
+```
+
+In another terminal, the React application can be started with:
+
+```powershell
+Set-Location frontend
+npm ci
+npm run dev
+```
+
+Vite proxies `/api/` to Django at `127.0.0.1:8000`. For the complete local
+PostgreSQL deployment, copy `.env.example` to `.env`, replace every placeholder
+with distinct URL-safe random values, then run `docker compose up --build`.
+The reverse proxy binds the browser entry point to `127.0.0.1:8080`; the
+database is not published to the host. Create the first school/admin only after
+the migration service completes:
+
+```powershell
+docker compose run --rm backend python manage.py bootstrap_school_admin `
+  --school-name "Example School" --school-slug example-school `
+  --email admin@example.invalid
+```
+
+For production, place the deployment behind an approved TLS endpoint, set
+`DJANGO_SECURE_SSL_REDIRECT=1`, configure trusted hosts/origins and secret
+rotation, and review network, backup, restore, monitoring, and operating-system
+controls. Compose is a repeatable local deployment foundation, not a complete
+school production-hardening or VPN/backup solution.
+
+## Verification commands
+
+From the repository root:
+
+```powershell
+python -m unittest discover -s tests -t .
+python backend/manage.py check
+Set-Location backend
+python manage.py makemigrations --check --dry-run
+python manage.py test tests
+Set-Location ../frontend
+npm ci
+npm test
+npm run build
+npm run test:e2e
+```
+
+To run `backend/tests/test_rls_postgres.py`, configure `DB_ENGINE=postgresql`
+and credentials for a test-only `CREATEDB`, `NOBYPASSRLS` role; the test runner
+creates a disposable database. Do not substitute SQLite for this test. CI runs
+the legacy suite separately from SQLite backend tests and the PostgreSQL 17
+RLS/API integration job.
+
+## Known gaps and release boundary
+
+- The custom account bootstrap and read-only permission-profile endpoint are
+  foundation controls; no user-management UI or school business CRUD is included.
+- Fine-grained class/subject/record scopes, device identity, MFA, audit events,
+  VPN, offline authorization, backup/restore, data import, and incident response
+  require their own approved designs and validation.
+- `SECRET_KEY`, role passwords, database credentials, allowed hosts, and trusted
+  origins are deployment inputs. Never commit `.env` or use the example values.
+- Production acceptance still requires live PostgreSQL verification, HTTPS,
+  backup/restore, representative school workflows, and independent security
+  review.
