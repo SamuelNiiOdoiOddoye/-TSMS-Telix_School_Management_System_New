@@ -1,113 +1,88 @@
 # Telix School Management System — V1
 
-## Product scope
+## Document purpose and status
 
-Telix V1 is a single-school, local desktop application built with Python,
-Tkinter, and JSON persistence. It is not a hosted or coordinated multi-user
-service. Its existing layered architecture is:
+This document describes the **current repository implementation** of TSMS V1. It must not be confused with the broader approved target architecture for school-local deployment. The code in this repository is a single-computer Python/Tkinter desktop application using local JSON files; it is not a networked school server, hosted platform, or coordinated multi-device deployment.
+
+## Implemented application
+
+The application is structured as:
 
 ```text
-Tkinter UI → Services → Domain rules → Repositories → JSON storage
+Tkinter UI → application services → domain rules → repositories → JSON files
 ```
 
-V1 is being completed and acceptance-tested as an existing product; this
-document does not start a rewrite or claim release acceptance before the
-remaining manual checks are complete.
+Implemented workflows include:
 
-## Implemented V1 functionality
+- Student and teacher records, validation, search, update, and deletion safeguards.
+- Managed classes, subjects, academic years, terms, effective-dated enrollment, and teacher-subject assignments.
+- Academic records and configurable assessment components and grading.
+- Daily attendance with enrollment/date validation, filters, and summaries.
+- Active, inactive, and withdrawn student states, plus transfer/promotion workflows.
+- Student payments, school expenses, balances/credits, finance summaries, and CSV reports.
+- Role-aware dashboards, reports, and CSV export.
+- Local authentication, logout, account management, salted scrypt password hashes, and service-layer authorization.
+- JSON persistence with pre-write backups, temporary-file replacement, and explicit malformed-file handling.
+- Local operational logging and exception diagnostics.
 
-- Student and teacher record management, validation, search, and deletion
-  safeguards.
-- Managed classes, subjects, academic years, terms, effective-dated
-  enrollment, and teacher-to-subject assignments by academic year.
-- Academic records, configurable assessment components and grading, and
-  student-linked academic history.
-- Attendance recording, filtering, summaries, and enrollment/date validation.
-- Student active/inactive/withdrawn states and transfer/promotion workflows.
-- Payment and expense ledgers, balance/credit calculations, finance summaries,
-  reports, dashboard metrics, and CSV export.
-- JSON persistence with atomic writes, backups, and explicit handling of
-  malformed storage.
-- Local authentication, salted `scrypt` password hashes, in-memory sessions,
-  logout, and five fixed roles:
+## Current V1 roles
 
-  ```text
-  SUPER_ADMIN
-  ADMIN
-  TEACHER
-  FINANCE_OFFICER
-  STUDENT
-  ```
+The code defines five fixed roles:
 
-Service-layer authorization enforces role capabilities. Student accounts are
-linked to existing student records and remain scoped to their own permitted
-records.
+| Role | Current scope |
+|---|---|
+| `SUPER_ADMIN` | Full access to the local V1 application and user administration |
+| `ADMIN` | School operations and limited user administration; cannot manage Super Admin/Admin accounts |
+| `TEACHER` | Teaching-related student, academic, assessment, attendance, and report workflows |
+| `FINANCE_OFFICER` | Finance workflows, finance reports, fee-relevant student fields, and salary summaries |
+| `STUDENT` | Own linked student information, academic history, assessments, attendance, and own reports |
 
-## User Management and demo accounts
+Authorization is enforced by application services as well as role-aware navigation. A Student account must be linked to an existing student record, and its service access is scoped to that student. These are local application controls, not a security boundary against a person who can directly read or alter the computer's files or source code.
 
-Super Admins can manage V1 accounts and assign supported V1 roles. Admins can
-manage Teacher, Finance Officer, and Student accounts but cannot inspect or
-manage Admin/Super Admin accounts or create/promote a Super Admin. Student
-accounts require an existing student link. Administrators can update account
-details and activate/deactivate accounts; the last active Super Admin is
-protected from deactivation or demotion.
+## Account management
 
-The User Management access profile is read-only and derived from the selected
-account's existing V1 role capabilities. V1 does not have arbitrary
-per-account permission editing.
+- The first Super Admin is created with `python -m telix.bootstrap_admin`.
+- Super Admins can manage supported V1 roles.
+- Admins can manage Teacher, Finance Officer, and Student accounts only.
+- Student accounts require a valid linked student ID.
+- The final active Super Admin is protected from deactivation or demotion.
+- Passwords are stored as salted scrypt hashes, not plaintext.
+- Optional local demo self-registration is enabled only when `TELIX_ENABLE_DEMO_REGISTRATION=1`; it creates Teacher accounts and is a development/portfolio feature, not a production onboarding workflow.
+- Demo bootstrap commands and portfolio credentials must only be used with disposable data.
 
-Self-service demo registration is an optional local development/portfolio
-feature. Set `TELIX_ENABLE_DEMO_REGISTRATION=1` before launching to display
-**Create Local Demo Account**. The form collects a full name, email, and
-password confirmation; it always creates a Teacher account and has no role
-input. Registration is disabled when the environment flag is unset. Keep it
-disabled for production.
+## Data, privacy, and operational limits
 
-The interactive CLI demo bootstrap remains available with
-`python -m telix.bootstrap_demo_accounts`. The portfolio-only synthetic Teacher
-account is documented in the README as **Development / Portfolio Demo — Not
-for Production**. Never run demo bootstrap flows against production data.
+- Records are stored in local JSON files. The current implementation does not encrypt these files at rest.
+- A save backs up the existing file, writes a temporary file, flushes it, and replaces the target. This is a per-file safeguard, not a transaction spanning multiple files.
+- There is no inter-process locking or database-level referential integrity.
+- Users with operating-system access to the data directory can potentially read or modify the records.
+- The application is not a multi-user server and does not coordinate simultaneous writes from multiple computers.
+- The current app does not implement the target school VPN, central school server, device enrollment/revocation service, configurable offline authorization, synchronization, or Telix control plane.
+- The finance module is a local payment/expense record and summary workflow; it is not a full accounting package.
+- A consolidated student lifecycle audit timeline and academic-period fee allocation are not currently available.
 
-Initial Super Admin setup uses `python -m telix.bootstrap_admin`. The account
-owner provides the local credentials; no real credential is stored in this
-document or in source code.
+Use synthetic records for development and acceptance testing. Do not use this local application for sensitive live school records without an appropriate deployment, access, backup, and privacy review.
 
-## Data handling and limitations
+## Diagnostics
 
-- JSON files are stored locally beside the project and are excluded from Git.
-- Local JSON data is not encrypted at rest. Operating-system users who can
-  access the files can read them.
-- Storage does not provide database constraints, inter-process locking, or
-  transactions across multiple JSON files.
-- Student fees remain a single expected amount per student; invoices and
-  academic-period payment allocations are not implemented.
-- A consolidated lifecycle audit timeline, backup/restore UI, and
-  installer/distribution packaging are not implemented.
-- Authentication and V1 roles are local application controls, not protection
-  against a person with direct access to the computer, files, or source code.
+The application configures operational logging and installs Python, thread, and Tkinter callback exception hooks. Diagnostic reports are written locally under the configured application-data `issue_log` directory when report creation succeeds. The UI displays the saved path for handled crash-report flows. Logs and reports may contain technical exception text; users must review and sanitize them before sharing. Diagnostics are not automatically uploaded or emailed.
 
-Protect local data with operating-system permissions and use synthetic data
-for development and demonstrations.
+## Installation and testing
 
-## V1 release acceptance status
+- [Installation guide](documentations/InstallationREADME.md)
+- [Manual desktop acceptance checklist](tests/manual_acceptance.md)
+- [Current implementation reference](documentations/current_system/readme.md)
 
-Local automated checks run for the current implementation:
+Run automated tests from the repository root:
 
-- `python -m unittest discover -s tests -t .` — 143 tests passed.
-- `ruff check .` — passed.
-- `ruff format --check .` — passed.
-- `mypy telix` — passed.
-- Tk UI smoke tests — 10 passed in the local desktop environment.
+```bash
+python -m unittest discover -s tests -t .
+```
 
-These automated checks do not replace the full manual desktop acceptance
-checklist in [`tests/manual_acceptance.md`](./tests/manual_acceptance.md).
-Manual acceptance and a clean-install review remain outstanding; V1 must not
-be called release-complete until those checks pass.
+Optional development checks are configured in `pyproject.toml`. Use the commands documented in the repository's CI workflow and verify their current status before describing a release as accepted. Automated tests do not replace manual desktop acceptance.
 
-## V2 — future work only
+## Relationship to target architecture and V2
 
-V2 is not implemented or started by this document. It may be designed
-separately after V1 acceptance. Potential future targets include a web/mobile
-application, Django/DRF, PostgreSQL, Redis/Celery, Next.js/React/TypeScript,
-Flutter, multi-tenancy, and more granular authorization scopes. None of these
-are part of V1.
+The approved target direction is a school-local deployment with isolated school environments, an authorized school network/VPN, controlled offline operation, device lifecycle management, and encrypted backup/recovery. These capabilities are not implemented by this desktop codebase. See the [System Blueprint](documentations/system_blueprint/README.md).
+
+V2 is intended to retain V1 capabilities while extending continuity, device replacement/recovery, and additional school and family-facing workflows. V2 is not a replacement that removes V1 functionality. See [V2 direction](Telix%20School%20Management%20System%20V2.md).

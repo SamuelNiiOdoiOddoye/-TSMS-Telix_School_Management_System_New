@@ -1,88 +1,47 @@
-# Telix School Management System — Documentation Library
+# TSMS Documentation Library
 
-Welcome to the official documentation library for the **Telix School Management System (TSMS)**.
+This directory is the documentation entry point for the Telix School Management System (TSMS). It separates the **intended platform design**, the **application that currently exists in this repository**, and **practical operating guidance**.
 
-This directory contains the documentation required to understand, operate, maintain, support and develop TSMS.
+> **Important status distinction:** The checked-in V1 application is a local Python/Tkinter desktop program backed by JSON files. The school-local server, school VPN, multi-device offline authorization, device lifecycle management, and Telix control-plane architecture described in the blueprint are target architecture and are not implemented by this desktop codebase.
 
-The documentation is organized into three main areas to ensure that readers can easily distinguish between the intended system, the currently implemented application and the instructions relevant to their responsibilities.
+## Documentation areas
 
-## 1. System Blueprint
+| Area | Location | Purpose |
+|---|---|---|
+| System blueprint | [system_blueprint/](system_blueprint/README.md) | Approved and proposed target architecture, security, networking, offline operation, device lifecycle, recovery, and roadmap |
+| Current system | [current_system/](current_system/readme.md) | Verified description of the code in this repository, including modules, roles, storage, limitations, and test approach |
+| Guides | [guides/](guides/readme.md) | Practical guidance for school users, school IT administrators, and authorized Telix personnel |
+| Installation | [InstallationREADME.md](InstallationREADME.md) | Set up and run the current local desktop application |
+| Screenshots | [Screenshots/](Screenshots/) | Reference screenshots of the desktop interface |
 
-**Location:** `01-system-blueprint/`
+## Related project documents
 
-This section explains the complete intended TSMS platform.
+- [Repository overview](../README.md)
+- [V1 implementation and scope](../Telix%20School%20Management%20System%20V1.md)
+- [V2 direction and deferred capabilities](../Telix%20School%20Management%20System%20V2.md)
+- [Manual desktop acceptance checklist](../tests/manual_acceptance.md)
+- [Architecture assessment artifacts](../.github/modernize/rearchitecture/artifacts/architecture_index.md)
+- [Changelog](../CHANGELOG.md)
 
-It describes the system's vision, architecture, functional modules, business processes, security model, deployment structure, integrations and operational requirements.
+## Status vocabulary
 
-It serves as the primary reference for understanding how TSMS is intended to work, including functionality that has not yet been implemented.
+- **Implemented** — present in the checked-in application code.
+- **Verified** — tested against a stated acceptance criterion.
+- **Partially implemented** — some required behaviour exists, but the complete requirement does not.
+- **Agreed target** — an approved design direction that is not necessarily implemented.
+- **Proposed** — a candidate design that still requires a decision.
+- **Deferred** — intentionally postponed to a later phase.
+- **Not implemented** — not present in the current application.
 
-## 2. Current System
+Do not use “V1” by itself to imply implementation. Where ambiguity is possible, write **current desktop implementation** or **target school-local architecture**.
 
-**Location:** `02-current-system/`
+## Documentation maintenance rules
 
-This section documents the actual TSMS application as it exists in the codebase.
+1. Keep current-system claims grounded in code and tests.
+2. Label planned infrastructure and future capabilities as target or planned.
+3. Update the relevant blueprint and current-system documents when an architectural decision or implementation changes.
+4. Keep instructions safe: use synthetic data for testing and never share school JSON files, credentials, or unreviewed diagnostic reports.
+5. Preserve this directory structure unless a deliberate documentation change is agreed.
 
-It covers the implemented architecture, available functionality, application structure, database and storage arrangements, authentication, installation, configuration, testing and known limitations.
-
-It must accurately reflect the current implementation rather than future plans.
-
-## 3. User and Administration Guides
-
-**Location:** `03-guides/`
-
-This section contains practical instructions organized according to the people who interact with TSMS.
-
-### School Users
-
-`03-guides/01-school-users/`
-
-Guides for teachers, students, finance officers and other authorized school personnel using TSMS.
-
-### School IT Administrators
-
-`03-guides/02-school-it-administrators/`
-
-Guides for personnel responsible for installing, configuring, managing and maintaining their school's TSMS installation.
-
-### Telix Team
-
-`03-guides/03-telix-team/`
-
-Internal operational and technical documentation for Telix administrators, engineers, support personnel and other authorized team members.
-
-## Understanding Documentation Status
-
-To prevent confusion between planned functionality and existing capabilities, documentation uses the following status descriptions:
-
-| Status              | Meaning                                                                     |
-| ------------------- | --------------------------------------------------------------------------- |
-| Planned             | Intended functionality that has not been implemented                        |
-| In Development      | Currently being developed                                                   |
-| Partially Available | Some functionality exists, but implementation is incomplete                 |
-| Implemented         | Functionality exists in the application                                     |
-| Verified            | Functionality has been tested and confirmed against its acceptance criteria |
-| Deprecated          | Functionality is no longer recommended or supported                         |
-
-## Documentation Standards
-
-All documentation should:
-
-- Use clear, consistent and understandable language.
-- Explain processes in a logical sequence.
-- Distinguish intended functionality from existing functionality.
-- Identify relevant user roles and responsibilities.
-- Include diagrams, examples and screenshots where useful.
-- Avoid exposing passwords, secrets or confidential school information.
-- Be updated when the system's behaviour or architecture changes.
-
-## Documentation Maintenance
-
-The System Blueprint describes the intended platform.
-
-The Current System documents the actual implementation.
-
-The User and Administration Guides explain how to interact with and operate the available functionality.
-
-These three areas must remain consistent while preserving their distinct purposes.
-
-**Telix School Management System — Documentation and Technical Reference.**
+---
+*Telix School Management System — Documentation and Technical Reference.*
