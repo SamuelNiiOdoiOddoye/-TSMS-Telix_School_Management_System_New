@@ -80,6 +80,13 @@ state is cleared on transaction completion, so pooled connections cannot
 retain a previous request's school. The login view uses the explicitly selected
 school ID only to scope credential verification.
 
+This session-context policy is a database-enforced boundary against missing
+tenant filters and accidental cross-school ORM queries, not a defense against
+arbitrary SQL execution using the application's database credential: a
+compromised SQL session can change a custom PostgreSQL setting. All current
+SQL uses the ORM or bound parameters; do not build query text from request
+input, and require SQL-injection and threat-model review before production.
+
 Runtime database credentials must be a non-superuser, `NOBYPASSRLS`, non-owner
 role. The Compose bootstrap creates a separate non-superuser migration owner
 and grants the runtime role only table DML and sequence access. `FORCE ROW LEVEL

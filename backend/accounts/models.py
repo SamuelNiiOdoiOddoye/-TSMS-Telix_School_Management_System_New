@@ -12,6 +12,29 @@ from django.db import models
 ACCESS_ADMIN = "school_administrator"
 ACCESS_STAFF = "school_staff"
 ACCESS_CATEGORIES = ((ACCESS_ADMIN, "School Administrator"), (ACCESS_STAFF, "School Staff"))
+ADMIN_POSITIONS = {
+    "headteacher_principal",
+    "deputy_headteacher",
+    "head_of_academics",
+    "head_of_administration",
+    "head_of_school_operations",
+    "other",
+}
+STAFF_POSITIONS = {
+    "teacher",
+    "subject_teacher",
+    "class_teacher",
+    "finance_officer",
+    "accounts_assistant",
+    "school_nurse",
+    "librarian",
+    "ict_officer",
+    "records_officer",
+    "guidance_counsellor",
+    "laboratory_technician",
+    "administrative_assistant",
+    "other",
+}
 
 
 class PermissionProfile(models.Model):
@@ -76,27 +99,6 @@ class UserManager(BaseUserManager["User"]):
         user.save(using=self._db)
         return user
 
-    def create_superuser(
-        self,
-        email: str,
-        password: str | None,
-        *,
-        school,
-        access_category: str = ACCESS_ADMIN,
-        official_position: str = "headteacher_principal",
-        **extra_fields: Any,
-    ) -> "User":
-        extra_fields.setdefault("is_active", True)
-        return self.create_user(
-            email,
-            password,
-            school=school,
-            access_category=access_category,
-            official_position=official_position,
-            **extra_fields,
-        )
-
-
 class User(AbstractBaseUser):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     school = models.ForeignKey("tenancy.School", on_delete=models.PROTECT, related_name="users")
@@ -130,6 +132,13 @@ class User(AbstractBaseUser):
     def clean(self) -> None:
         super().clean()
         self.email = UserManager.normalize_email_address(self.email)
+        allowed_positions = (
+            ADMIN_POSITIONS if self.access_category == ACCESS_ADMIN else STAFF_POSITIONS
+        )
+        if self.official_position not in allowed_positions:
+            raise ValidationError(
+                {"official_position": "Choose a position for this access category."}
+            )
         if self.official_position == "other" and not self.custom_position.strip():
             raise ValidationError({"custom_position": "Enter the custom official position."})
         if self.official_position != "other" and self.custom_position.strip():
@@ -143,11 +152,6 @@ class User(AbstractBaseUser):
                 raise ValidationError(
                     {"permission_profile": "Profile category must match the user's category."}
                 )
-
-    @property
-    def is_staff(self) -> bool:
-        """Django admin staff flag; admin UI is intentionally not exposed yet."""
-        return False
 
     def get_username(self) -> str:
         return self.email

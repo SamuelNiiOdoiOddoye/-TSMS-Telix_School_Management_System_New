@@ -56,7 +56,7 @@ class PostgresTenantRLSTests(TransactionTestCase):
                 SELECT c.relname, c.relrowsecurity, c.relforcerowsecurity
                 FROM pg_class c
                 JOIN pg_namespace n ON n.oid = c.relnamespace
-                WHERE n.nspname = current_schema() AND c.relname = ANY(%s)
+                WHERE n.nspname = current_schema() AND c.relname::text = ANY(%s)
                 """,
                 [list(expected)],
             )

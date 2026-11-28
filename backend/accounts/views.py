@@ -15,7 +15,7 @@ from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from accounts.models import PermissionProfile
-from accounts.permissions import ACCOUNT_MANAGE, HasSchoolPermission
+from accounts.permissions import ACCOUNT_MANAGE, SCHOOL_VIEW, HasSchoolPermission
 from accounts.serializers import (
     AuthenticatedUserSerializer,
     LoginSerializer,
@@ -120,7 +120,8 @@ class MeView(TenantAPIView):
 
 
 class CurrentSchoolView(TenantAPIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, HasSchoolPermission]
+    required_permission = SCHOOL_VIEW
 
     def get(self, request: HttpRequest) -> Response:
         school = School.objects.get(pk=request.user.school_id)

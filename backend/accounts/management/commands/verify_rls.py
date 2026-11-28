@@ -34,7 +34,7 @@ class Command(BaseCommand):
                 JOIN pg_namespace AS n ON n.oid = c.relnamespace
                 JOIN pg_roles AS owner ON owner.oid = c.relowner
                 WHERE n.nspname = current_schema()
-                  AND c.relname = ANY(%s)
+                  AND c.relname::text = ANY(%s)
                 """,
                 [list(EXPECTED_TABLES)],
             )

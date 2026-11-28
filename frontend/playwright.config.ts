@@ -10,6 +10,7 @@ const testEnvironment = {
   ...process.env,
   DJANGO_DEBUG: "1",
   DJANGO_SECRET_KEY: "playwright-only-not-a-secret",
+  DJANGO_CSRF_TRUSTED_ORIGINS: "http://127.0.0.1:4173",
   SQLITE_PATH: sqlitePath,
   TELIX_BOOTSTRAP_ADMIN_PASSWORD: "Redwood-Q7!Asynchronous",
 };
