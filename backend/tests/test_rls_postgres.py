@@ -3,7 +3,7 @@
 import uuid
 from unittest import skipIf
 
-from django.db import IntegrityError, connection, transaction
+from django.db import DatabaseError, connection, transaction
 from django.test import TransactionTestCase
 
 from accounts.models import ACCESS_ADMIN, PermissionProfile, User
@@ -108,7 +108,7 @@ class PostgresTenantRLSTests(TransactionTestCase):
     def test_cross_tenant_insert_and_tenant_move_are_rejected(self) -> None:
         with transaction.atomic():
             set_current_tenant(self.school_a_id)
-            with self.assertRaises(IntegrityError):
+            with self.assertRaises(DatabaseError) as insert_error:
                 with transaction.atomic():
                     PermissionProfile.objects.create(
                         school=self.school_b,
@@ -116,12 +116,14 @@ class PostgresTenantRLSTests(TransactionTestCase):
                         access_category=ACCESS_ADMIN,
                         permissions=[],
                     )
+            self.assertEqual(insert_error.exception.__cause__.sqlstate, "42501")
 
-            with self.assertRaises(IntegrityError):
+            with self.assertRaises(DatabaseError) as update_error:
                 with transaction.atomic():
                     PermissionProfile.objects.filter(pk=self.profile_a.pk).update(
                         school_id=self.school_b_id
                     )
+            self.assertEqual(update_error.exception.__cause__.sqlstate, "42501")
 
     def test_database_role_cannot_bypass_rls(self) -> None:
         with connection.cursor() as cursor:
