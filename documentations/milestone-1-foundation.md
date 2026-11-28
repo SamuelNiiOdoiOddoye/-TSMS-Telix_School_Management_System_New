@@ -136,8 +136,9 @@ docker compose run --rm backend python manage.py bootstrap_school_admin `
 ```
 
 For production, place the deployment behind an approved TLS endpoint, set
-`DJANGO_SECURE_SSL_REDIRECT=1`, configure trusted hosts/origins and secret
-rotation, and review network, backup, restore, monitoring, and operating-system
+`DJANGO_COOKIE_SECURE=1` and `DJANGO_SECURE_SSL_REDIRECT=1`, and ensure the
+trusted TLS proxy overwrites forwarded-protocol headers. Configure trusted
+hosts/origins and secret rotation, and review network, backup, restore, monitoring, and operating-system
 controls. Compose is a repeatable local deployment foundation, not a complete
 school production-hardening or VPN/backup solution.
 

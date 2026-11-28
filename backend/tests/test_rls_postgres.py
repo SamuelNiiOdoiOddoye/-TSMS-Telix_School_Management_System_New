@@ -6,7 +6,7 @@ from unittest import skipIf
 from django.db import IntegrityError, connection, transaction
 from django.test import TransactionTestCase
 
-from accounts.models import ACCESS_ADMIN, PermissionProfile
+from accounts.models import ACCESS_ADMIN, PermissionProfile, User
 from tenancy.context import set_current_tenant
 from tenancy.models import School
 
@@ -31,6 +31,14 @@ class PostgresTenantRLSTests(TransactionTestCase):
                 access_category=ACCESS_ADMIN,
                 permissions=["accounts.manage"],
             )
+            self.user_a = User.objects.create_user(
+                "admin@tenant-a.test",
+                "Postgres-only-Password-908!",
+                school=self.school_a,
+                access_category=ACCESS_ADMIN,
+                official_position="headteacher_principal",
+                permission_profile=self.profile_a,
+            )
             set_current_tenant(self.school_b_id)
             self.school_b = School.objects.create(
                 id=self.school_b_id,
@@ -42,6 +50,14 @@ class PostgresTenantRLSTests(TransactionTestCase):
                 name="B profile",
                 access_category=ACCESS_ADMIN,
                 permissions=["accounts.manage"],
+            )
+            self.user_b = User.objects.create_user(
+                "admin@tenant-b.test",
+                "Postgres-only-Password-908!",
+                school=self.school_b,
+                access_category=ACCESS_ADMIN,
+                official_position="headteacher_principal",
+                permission_profile=self.profile_b,
             )
 
     def test_catalog_confirms_rls_is_enabled_and_forced_for_every_tenant_table(self) -> None:
@@ -69,18 +85,23 @@ class PostgresTenantRLSTests(TransactionTestCase):
             set_current_tenant(None)
             self.assertEqual(School.objects.count(), 0)
             self.assertEqual(PermissionProfile.objects.count(), 0)
+            self.assertEqual(User.objects.count(), 0)
 
             set_current_tenant(self.school_a_id)
             self.assertEqual(list(School.objects.values_list("pk", flat=True)), [self.school_a_id])
-            self.assertEqual(list(PermissionProfile.objects.values_list("pk", flat=True)), [
-                self.profile_a.pk
-            ])
+            self.assertEqual(
+                list(PermissionProfile.objects.values_list("pk", flat=True)),
+                [self.profile_a.pk],
+            )
+            self.assertEqual(list(User.objects.values_list("pk", flat=True)), [self.user_a.pk])
 
             set_current_tenant(self.school_b_id)
             self.assertEqual(list(School.objects.values_list("pk", flat=True)), [self.school_b_id])
-            self.assertEqual(list(PermissionProfile.objects.values_list("pk", flat=True)), [
-                self.profile_b.pk
-            ])
+            self.assertEqual(
+                list(PermissionProfile.objects.values_list("pk", flat=True)),
+                [self.profile_b.pk],
+            )
+            self.assertEqual(list(User.objects.values_list("pk", flat=True)), [self.user_b.pk])
 
     def test_cross_tenant_insert_and_tenant_move_are_rejected(self) -> None:
         with transaction.atomic():

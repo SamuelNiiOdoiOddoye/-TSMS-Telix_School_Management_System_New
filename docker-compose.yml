@@ -2,7 +2,6 @@ services:
   db:
     image: postgres:17-alpine
     restart: unless-stopped
-    env_file: .env
     environment:
       POSTGRES_DB: postgres
       POSTGRES_USER: ${POSTGRES_BOOTSTRAP_USER:-telix_bootstrap}
@@ -22,8 +21,13 @@ services:
     build:
       context: .
       dockerfile: backend/Dockerfile
-    env_file: .env
     environment:
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Set DJANGO_SECRET_KEY in .env}
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1}
+      DJANGO_CSRF_TRUSTED_ORIGINS: ${DJANGO_CSRF_TRUSTED_ORIGINS:-http://localhost:8080}
+      DJANGO_DEBUG: ${DJANGO_DEBUG:-0}
+      DJANGO_COOKIE_SECURE: ${DJANGO_COOKIE_SECURE:-0}
+      DJANGO_SECURE_SSL_REDIRECT: ${DJANGO_SECURE_SSL_REDIRECT:-0}
       DB_ENGINE: postgresql
       DB_NAME: telix
       DB_USER: telix_migrator
@@ -40,8 +44,13 @@ services:
     build:
       context: .
       dockerfile: backend/Dockerfile
-    env_file: .env
     environment:
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Set DJANGO_SECRET_KEY in .env}
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1}
+      DJANGO_CSRF_TRUSTED_ORIGINS: ${DJANGO_CSRF_TRUSTED_ORIGINS:-http://localhost:8080}
+      DJANGO_DEBUG: ${DJANGO_DEBUG:-0}
+      DJANGO_COOKIE_SECURE: ${DJANGO_COOKIE_SECURE:-0}
+      DJANGO_SECURE_SSL_REDIRECT: ${DJANGO_SECURE_SSL_REDIRECT:-0}
       DB_ENGINE: postgresql
       DB_NAME: telix
       DB_USER: telix_app
