@@ -1,4 +1,4 @@
-version: 1
+version: 2
 contracts:
   - id: desktop-process-entry
     direction: inbound
@@ -7,7 +7,31 @@ contracts:
       entrypoints: [python-main-py, python-module-telix]
       output: interactive Tkinter notebook application
     target_status: replace
-    notes: The future Django request/response contract is not specified by the V2 wishlist.
+    notes: The future authenticated web/API request contract is not specified in implementation detail.
+
+  - id: local-authentication-session
+    direction: internal
+    current_boundary: login UI to local authentication service
+    current_contract:
+      credential_storage: salted scrypt password hashes
+      session: in-memory local session
+      roles: [SUPER_ADMIN, ADMIN, TEACHER, FINANCE_OFFICER, STUDENT]
+      authorization: role/capability checks at service boundaries
+    target_status: replace
+    notes: Current fixed roles are implementation facts, not the final target account model.
+
+  - id: target-school-account
+    direction: inbound
+    current_boundary: authorized school administrator to target user-management workflow
+    target_contract:
+      access_category: [School Administrator, School Staff]
+      official_position: selected separately from category-specific position list
+      custom_position: Other reveals a free-text field
+      permissions: separately assigned configurable permission profile and granular scopes
+      student_accounts: not included in the intended staff account categories
+      student_records: retained as core school data
+    target_status: agreed-requirement
+    notes: This is a target requirement, not a current account-creation contract. Position titles must not implicitly grant broad permissions.
 
   - id: record-file-persistence
     direction: internal
@@ -24,19 +48,42 @@ contracts:
     direction: inbound
     current_boundary: local legacy JSON files to future Django/PostgreSQL data
     current_contract:
-      inputs: student, teacher, and academic JSON records with legacy key variants
+      inputs: student, teacher, academic, attendance, finance, and account JSON records where present
       mapping: existing normalizers followed by domain validation
-      identity: preserve valid source identifiers and academic uniqueness key
+      identity: preserve valid source identifiers and relationships where valid
       failures: report invalid/conflicting records without logging personal field values
     target_status: required-design
     notes: This describes an import requirement, not an existing CLI or finalized target schema.
 
   - id: tenant-scoped-web-access
     direction: inbound
-    current_boundary: user/browser to future Django application
+    current_boundary: browser/client to future school-local application
     current_contract:
-      authentication: unspecified
-      authorization: scoped-permission design required
-      tenant_resolution: unspecified
+      authentication: to-be-specified
+      authorization: school-scoped permission model
+      tenant_resolution: authenticated school/deployment context; implementation to-be-specified
+      transport: HTTPS over approved school LAN/VPN
     target_status: needs-acceptance-criteria
-    notes: No current web/API contract or authentication behavior exists.
+    notes: No current web/API contract, tenant middleware, or authentication behaviour exists.
+
+  - id: subject-attendance
+    direction: internal
+    current_boundary: target attendance workflow to attendance persistence/reporting
+    current_contract:
+      attendance_types: [general_daily, subject_session]
+      subject_session_relationship: to-be-specified
+      duplicate_prevention: to-be-specified
+    target_status: v1-requirement-not-implemented
+    notes: Current code supports general daily attendance only.
+
+  - id: payment-statement-extraction
+    direction: inbound
+    current_boundary: bank/mobile-money statement to finance review workflow
+    current_contract:
+      input_formats: to-be-specified
+      extraction_output: candidate_transactions
+      review: finance officer matching, correction, and approval before posting
+      duplicate_detection: required; algorithm to-be-specified
+      audit: retain source reference and approval history
+    target_status: v1-requirement-not-implemented
+    notes: Candidate-review workflow is a recommended safe design pending detailed approval; current payments are entered manually.
