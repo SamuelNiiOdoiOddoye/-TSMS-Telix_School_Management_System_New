@@ -51,6 +51,8 @@ Every change to this project is recorded here, newest first. Format: [Keep a Cha
 - Docker Compose startup remains unavailable locally because Docker is not
   installed. Hosted GitHub Actions run `46180433505` remains recorded as
   blocked/failed at job level with no executed steps exposed.
+  Remediated push run `46183860829` also failed at job level before any steps
+  were exposed in all quality, web and PostgreSQL jobs.
 
 ### Milestone 1 Architecture and Foundation - 2026-11-28
 
