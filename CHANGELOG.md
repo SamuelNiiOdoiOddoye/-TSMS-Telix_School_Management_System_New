@@ -6,6 +6,32 @@ Every change to this project is recorded here, newest first. Format: [Keep a Cha
 
 ## [Unreleased]
 
+### Milestone 0 - 2026-11-28
+
+#### Fixed
+
+- Resolved mypy findings in application exception hooks and Tkinter window icon
+  handling by guarding nullable exception values and avoiding direct dynamic
+  Tk attribute declarations.
+- Applied repository formatting to the remaining Ruff formatting findings.
+
+#### Changed
+
+- Added a reproducible Milestone 0 audit report covering the 85-file application
+  package, fixed V1 roles, JSON persistence, security boundaries, test baseline,
+  dependencies and outstanding future work.
+- Added a legacy JSON-to-PostgreSQL compatibility and migration-risk record,
+  including explicit preservation requirements for student records and the
+  legacy STUDENT account role.
+
+#### Testing
+
+- Measured 145 passing unittest tests on Python 3.13.5.
+- Verified `ruff check .`, `ruff format --check .`, and `mypy telix` pass.
+- The GitHub Actions Python 3.10/3.13 matrix remains configured for the actual
+  lint, formatting, type-check and unittest gates.
+- Code-quality implementation commit: `648db08`.
+
 ### Documentation
 
 - Aligned root and role-specific documentation with the agreed target account model: School Administrator/School Staff access categories, separate official school positions, an Other/custom-title option, and independently configured permissions.
