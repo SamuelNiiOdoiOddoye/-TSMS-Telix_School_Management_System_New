@@ -6,6 +6,17 @@ Every change to this project is recorded here, newest first. Format: [Keep a Cha
 
 ## [Unreleased]
 
+### Documentation
+
+- Aligned root and role-specific documentation with the agreed target account model: School Administrator/School Staff access categories, separate official school positions, an Other/custom-title option, and independently configured permissions.
+- Documented the distinction between internet loss with school LAN availability and full laptop isolation, including controlled local emergency re-authorization and configurable second-administrator approval.
+- Marked subject-specific attendance and payment statement extraction as outstanding V1 requirements, distinct from the daily attendance and manual payment workflows currently implemented.
+- Recorded the recommended Django/DRF, PostgreSQL, React/TypeScript, Tailwind, and Docker Compose direction as proposed pending final stack approval; Redis/Celery and mobile technology remain conditional.
+- Expanded architecture inventory and migration artifacts to include authentication, user management, academic setup, assessments, attendance, and the actual current finance workflow.
+- Corrected README internal anchors and clarified that operational log files may contain exception messages and tracebacks.
+- Kept all changes documentation-only; the current STUDENT code role and related account workflows remain untouched for a separate implementation task.
+
+
 ### Added
 
 - Opt-in local demo self-registration from the login screen. Registration

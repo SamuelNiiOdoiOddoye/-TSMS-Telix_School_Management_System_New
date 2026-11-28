@@ -25,6 +25,15 @@ Implemented workflows include:
 - JSON persistence with pre-write backups, temporary-file replacement, and explicit malformed-file handling.
 - Local operational logging and exception diagnostics.
 
+## V1 requirements not yet implemented
+
+The following requirements remain in the intended V1 scope but are not present in the current desktop code:
+
+- **Subject-specific attendance** in addition to the existing general/daily attendance workflow. The subject/session relationship, attendance uniqueness rule, teacher permissions, and reporting behaviour require detailed specification.
+- **Payment statement extraction** for bank or mobile-money statements. The recommended safe workflow is extraction into candidate transactions followed by finance-officer review, matching, correction, and approval before posting to student balances. Supported formats, reconciliation rules, duplicate detection, and audit details remain to be specified.
+
+The current build therefore supports daily attendance and manual payment entry only. These gaps must remain visible in V1 acceptance criteria and must not be described as implemented.
+
 ## Current V1 roles
 
 The code defines five fixed roles:

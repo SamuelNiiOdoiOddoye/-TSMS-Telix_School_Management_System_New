@@ -35,8 +35,8 @@ Local JSON files
 - Student and teacher records.
 - Academic years, terms, classes, subjects, enrollments, and teacher assignments.
 - Academic records, assessment components, grading profiles, and scores.
-- Attendance records associated with the applicable enrollment.
-- Finance entries, payment balances/credits, expense tracking, and summaries.
+- Daily attendance records associated with the applicable enrollment (one student/date record; no subject-specific attendance).
+- Manual finance entries, payment balances/credits, expense tracking, and summaries. There is no bank/mobile-money statement import or extraction.
 - Dashboard, role-scoped reports, and CSV export.
 - Input validation, local operational logging, and exception diagnostics.
 
@@ -44,7 +44,7 @@ See the repository [README](../../README.md) and [V1 scope](../../Telix%20School
 
 ## Authentication and roles
 
-Current roles are `SUPER_ADMIN`, `ADMIN`, `TEACHER`, `FINANCE_OFFICER`, and `STUDENT`. Role capabilities are defined in `telix/authentication/roles.py`. Navigation visibility is a user-interface convenience; protected service methods enforce authorization. Student accounts require a linked student ID and are scoped to their own records.
+Current code roles are `SUPER_ADMIN`, `ADMIN`, `TEACHER`, `FINANCE_OFFICER`, and `STUDENT`. Role capabilities are defined in `telix/authentication/roles.py`. Navigation visibility is a user-interface convenience; protected service methods enforce authorization. Student accounts require a linked student ID and are scoped to their own records. This describes the code as it exists today, not the agreed target account model. The target model uses two primary application access categories—School Administrator and School Staff—with a separate official-position field and independently configured permissions. Student is excluded from the intended staff account model, but the code change to remove the current Student account role is explicitly deferred to a separate implementation task.
 
 This is local application authorization. It does not protect data from an operating-system user who can read or alter the JSON files or application source.
 
@@ -56,7 +56,11 @@ Protect the computer and data directory with operating-system access controls. U
 
 ## Diagnostics
 
-The application configures local operational logging and installs exception hooks for Python, threads, and Tkinter callbacks. When report creation succeeds, a diagnostic text file is saved locally in the configured `issue_log` directory and the user is shown its path. Diagnostics are not automatically uploaded or emailed. Review and sanitize a report before sharing it because exception text can contain context that should not leave the school.
+The application configures local operational logging to stderr and a local log file, and installs exception hooks for Python, threads, and Tkinter callbacks. Exception logging may include exception messages and tracebacks. When report creation succeeds, a diagnostic text file is saved locally in the configured `issue_log` directory and the user is shown its path. Logs and reports are not automatically uploaded or emailed. Review and sanitize both before sharing; they may contain exception text, paths, or other context that should remain private. Review and sanitize a report before sharing it because exception text can contain context that should not leave the school.
+
+## Explicitly deferred code change
+
+The intended account model excludes Student as an available school account category. Student records, enrollment, academic history, assessments, attendance, fees, payments, and reports remain essential domain data and are not being removed. The current STUDENT role, login path, account-management option, demo-account handling, and related tests remain present until a separately authorized code change is undertaken.
 
 ## Known limitations
 
@@ -65,7 +69,7 @@ The application configures local operational logging and installs exception hook
 - No encryption at rest in the application storage layer.
 - No school tenancy boundary or network isolation implementation.
 - No school VPN, central school server, device enrollment/revocation, offline authorization, or synchronization implementation.
-- No complete lifecycle audit timeline, accounting package, or academic-period fee allocation.
+- No subject-specific attendance, bank/mobile-money payment statement extraction, complete lifecycle audit timeline, accounting package, or academic-period fee allocation.
 - No production installer or deployment orchestration for the target school-local architecture.
 
 ## Quality and acceptance

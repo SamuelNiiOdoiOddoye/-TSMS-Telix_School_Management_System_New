@@ -1,58 +1,49 @@
-version: 1
+version: 2
 modules:
   - id: tab-context
     source: telix/ui/tabs/base.py
     source_line: 14
     kind: shared-runtime-context
-    used_by: [dashboard, student-records, teacher-records, academic-records, reports, finance]
-    fields:
-      - services
-      - feedback
-      - runner
-      - refresh_all
-      - navigate
+    used_by: [startup, dashboard, student-records, teacher-records, academic-setup, academic-records, assessments, attendance, reports, finance, user-management]
+    fields: [services, feedback, runner, refresh_all, navigate]
     migration_note: Replace desktop context dependencies with explicit request-scoped dependencies.
 
   - id: service-composition
     source: telix/services/container.py
     source_line: 14
     kind: shared-service-composition
-    used_by: [startup, dashboard, student-records, teacher-records, academic-records, reports, finance]
-    fields:
-      - build_services
-      - students
-      - teachers
-      - academics
-      - student_removal
-    migration_note: Preserve domain behavior while adding tenant-scoped service access.
+    used_by: [startup, dashboard, student-records, teacher-records, academic-setup, academic-records, assessments, attendance, reports, finance]
+    fields: [build_services, students, teachers, academics, student_removal]
+    migration_note: Preserve domain behaviour while adding tenant-scoped service access and database transactions.
+
+  - id: authentication-repository
+    source: telix/authentication/repository.py
+    source_line: 1
+    kind: local-account-persistence
+    used_by: [authentication, user-management]
+    fields: [account_lookup, account_persistence]
+    migration_note: Replace local account-file persistence with the approved school identity and permission model. Current Student role remains in code until a separate authorized change.
 
   - id: shared-validation
     source: telix/core/validators.py
     source_line: 1
     kind: shared-domain-validation
-    used_by: [student-records, teacher-records, academic-records]
-    fields:
-      - validate_date_of_birth
-      - validate_phone
-      - validate_email
-      - validate_amount
-      - validate_score
-    migration_note: Treat validators as candidate behavior; adapt field policy only with explicit requirements.
+    used_by: [student-records, teacher-records, academic-setup, academic-records, assessments]
+    fields: [validate_date_of_birth, validate_phone, validate_email, validate_amount, validate_score]
+    migration_note: Treat validators as candidate behaviour; adapt field policy only with explicit requirements.
 
   - id: finance-summary
     source: telix/finance/summary.py
     source_line: 11
     kind: shared-calculation
-    used_by: [dashboard, finance]
-    fields:
-      - calculate_financial_summary
+    used_by: [dashboard, finance, reports]
+    fields: [calculate_financial_summary]
     migration_note: Current calculation is a summary estimate, not ledger accounting.
 
   - id: currency-formatting
     source: telix/core/formatting.py
     source_line: 7
     kind: shared-formatting
-    used_by: [dashboard, finance]
-    fields:
-      - format_currency
+    used_by: [dashboard, finance, reports]
+    fields: [format_currency]
     migration_note: Preserve Decimal-aware display formatting while designing target locale and currency policy.

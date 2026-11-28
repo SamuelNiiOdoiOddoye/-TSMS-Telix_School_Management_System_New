@@ -1,4 +1,5 @@
-version: 1
+version: 2
+status: source inventory of the current desktop implementation; not a target service decomposition
 units:
   - id: startup
     name: Application startup and composition
@@ -10,14 +11,46 @@ units:
       - path: telix/ui/app.py
         line: 84
     triggers: [process_start]
-    depends_on: [dashboard, student-records, teacher-records, academic-records, reports, finance]
-    shared_refs:
-      - module: tab-context
-        fields: [services, feedback, runner, refresh_all, navigate]
-      - module: service-composition
-        fields: [build_services]
+    depends_on: [authentication, dashboard, student-records, teacher-records, academic-setup, academic-records, assessments, attendance, reports, finance, user-management]
+    shared_refs: [tab-context, service-composition]
     exported_signatures: []
     dynamic_entrypoints: []
+
+  - id: authentication
+    name: Local authentication, password verification, and sessions
+    source_anchors:
+      - path: telix/authentication/service.py
+        line: 1
+      - path: telix/authentication/passwords.py
+        line: 1
+      - path: telix/authentication/session.py
+        line: 1
+      - path: telix/authentication/roles.py
+        line: 1
+    triggers: [login, logout, session_lookup]
+    depends_on: [user-management]
+    shared_refs: [authentication-repository]
+    exported_signatures: []
+    dynamic_entrypoints: []
+    notes: Current fixed local roles include SUPER_ADMIN, ADMIN, TEACHER, FINANCE_OFFICER, STUDENT; target account model is different and documented separately.
+
+  - id: user-management
+    name: Local user and account management
+    source_anchors:
+      - path: telix/authentication/user_management.py
+        line: 1
+      - path: telix/ui/tabs/users.py
+        line: 1
+      - path: telix/bootstrap_admin.py
+        line: 1
+      - path: telix/bootstrap_demo_accounts.py
+        line: 1
+    triggers: [account_create, account_update, account_disable, bootstrap]
+    depends_on: [authentication]
+    shared_refs: [authentication-repository]
+    exported_signatures: []
+    dynamic_entrypoints: []
+    notes: Current code supports Student accounts; removal is deferred to a separate code-change task.
 
   - id: dashboard
     name: Dashboard tab
@@ -26,101 +59,120 @@ units:
         line: 26
     triggers: [tab_open, refresh]
     depends_on: [student-records, teacher-records, finance]
-    shared_refs:
-      - module: tab-context
-        fields: [services, navigate, refresh_all]
-      - module: service-composition
-        fields: [students, teachers]
-      - module: finance-summary
-        fields: [calculate_financial_summary]
-      - module: currency-formatting
-        fields: [format_currency]
+    shared_refs: [tab-context, service-composition, finance-summary, currency-formatting]
     exported_signatures: []
     dynamic_entrypoints: []
 
   - id: student-records
-    name: Student records tab
+    name: Student records and lifecycle
     source_anchors:
       - path: telix/ui/tabs/students.py
         line: 37
       - path: telix/services/student_removal.py
         line: 16
-    triggers: [tab_open, add, edit, delete, search, refresh]
-    depends_on: [academic-records]
-    shared_refs:
-      - module: tab-context
-        fields: [services, feedback, runner, refresh_all]
-      - module: service-composition
-        fields: [students, student_removal]
-      - module: shared-validation
-        fields: [validate_date_of_birth, validate_phone, validate_email, validate_amount]
+      - path: telix/students/service.py
+        line: 1
+    triggers: [tab_open, add, edit, delete, search, status_change, refresh]
+    depends_on: [academic-setup, academic-records, assessments, attendance, finance]
+    shared_refs: [tab-context, service-composition, shared-validation]
     exported_signatures: []
     dynamic_entrypoints: []
 
   - id: teacher-records
-    name: Teacher records tab
+    name: Teacher records
     source_anchors:
       - path: telix/ui/tabs/teachers.py
         line: 36
+      - path: telix/teachers/service.py
+        line: 1
     triggers: [tab_open, add, edit, delete, search, refresh]
-    depends_on: []
-    shared_refs:
-      - module: tab-context
-        fields: [services, feedback, runner, refresh_all]
-      - module: service-composition
-        fields: [teachers]
-      - module: shared-validation
-        fields: [validate_phone, validate_email, validate_amount]
+    depends_on: [academic-setup]
+    shared_refs: [tab-context, service-composition, shared-validation]
+    exported_signatures: []
+    dynamic_entrypoints: []
+
+  - id: academic-setup
+    name: Academic structure, enrollment, and teacher assignments
+    source_anchors:
+      - path: telix/ui/tabs/academic_setup.py
+        line: 1
+      - path: telix/academics/structure_service.py
+        line: 1
+      - path: telix/academics/structure_repository.py
+        line: 1
+    triggers: [catalog_create, catalog_update, enrollment_create, enrollment_transfer, enrollment_withdraw, teacher_assignment]
+    depends_on: [student-records, teacher-records]
+    shared_refs: [tab-context, service-composition, shared-validation]
     exported_signatures: []
     dynamic_entrypoints: []
 
   - id: academic-records
-    name: Academic records tab
+    name: Academic records
     source_anchors:
       - path: telix/ui/tabs/academics.py
         line: 27
-    triggers: [tab_open, add, edit, delete, search, refresh]
-    depends_on: [student-records]
-    shared_refs:
-      - module: tab-context
-        fields: [services, feedback, runner, refresh_all]
-      - module: service-composition
-        fields: [academics, students]
-      - module: shared-validation
-        fields: [validate_score]
+      - path: telix/academics/service.py
+        line: 1
+    triggers: [tab_open, score_add, score_update, score_delete, search, refresh]
+    depends_on: [student-records, academic-setup]
+    shared_refs: [tab-context, service-composition, shared-validation]
     exported_signatures: []
     dynamic_entrypoints: []
 
+  - id: assessments
+    name: Assessment components and grading
+    source_anchors:
+      - path: telix/ui/tabs/assessments.py
+        line: 1
+      - path: telix/academics/assessment_service.py
+        line: 1
+      - path: telix/academics/assessment_repository.py
+        line: 1
+    triggers: [grading_profile_create, component_score_add, grade_calculate, report_view]
+    depends_on: [student-records, academic-setup]
+    shared_refs: [tab-context, service-composition, shared-validation]
+    exported_signatures: []
+    dynamic_entrypoints: []
+
+  - id: attendance
+    name: General daily attendance
+    source_anchors:
+      - path: telix/ui/tabs/attendance.py
+        line: 1
+      - path: telix/attendance/service.py
+        line: 1
+      - path: telix/attendance/rules.py
+        line: 1
+    triggers: [attendance_create, attendance_update, attendance_delete, attendance_filter, summary_refresh]
+    depends_on: [student-records, academic-setup]
+    shared_refs: [tab-context, service-composition]
+    exported_signatures: []
+    dynamic_entrypoints: []
+    notes: Current implementation is one student/date record; subject-specific attendance is a V1 requirement not yet implemented.
+
   - id: reports
-    name: Combined reports tab
+    name: Combined school reports and CSV export
     source_anchors:
       - path: telix/ui/tabs/reports.py
         line: 28
-    triggers: [tab_open, class_filter, refresh]
-    depends_on: [student-records, teacher-records, academic-records]
-    shared_refs:
-      - module: tab-context
-        fields: [services]
-      - module: service-composition
-        fields: [students, teachers, academics]
+      - path: telix/reports/
+        line: 1
+    triggers: [tab_open, filter, export_csv, refresh]
+    depends_on: [student-records, teacher-records, academic-records, assessments, attendance, finance]
+    shared_refs: [tab-context, service-composition]
     exported_signatures: []
     dynamic_entrypoints: []
 
   - id: finance
-    name: Finance summary tab
+    name: Manual payments, expenses, and finance summaries
     source_anchors:
       - path: telix/ui/tabs/finance.py
         line: 20
-    triggers: [tab_open, refresh]
+      - path: telix/finance/
+        line: 1
+    triggers: [payment_create, expense_create, record_update, record_delete, summary_refresh]
     depends_on: [student-records, teacher-records]
-    shared_refs:
-      - module: tab-context
-        fields: [services]
-      - module: service-composition
-        fields: [students, teachers]
-      - module: finance-summary
-        fields: [calculate_financial_summary]
-      - module: currency-formatting
-        fields: [format_currency]
+    shared_refs: [tab-context, service-composition, finance-summary, currency-formatting]
     exported_signatures: []
     dynamic_entrypoints: []
+    notes: Current payments are manually entered; statement extraction/import is a V1 requirement not yet implemented.

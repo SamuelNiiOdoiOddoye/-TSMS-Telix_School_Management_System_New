@@ -143,10 +143,10 @@ Use synthetic records for development and acceptance testing. Do not deploy with
 
 **Implemented:** the application configures local operational logging and installs exception hooks for unhandled Python exceptions, thread exceptions, and Tkinter callback exceptions. When report creation succeeds, a diagnostic text file is saved under the configured application-data `issue_log` directory and the UI displays its saved path.
 
-Reports are not automatically uploaded or emailed. Diagnostic text can include exception details and file paths. Before sharing a report:
+Reports are not automatically uploaded or emailed. The configured operational log file can also contain exception messages and tracebacks; diagnostic text can include exception details and file paths. Before sharing a report:
 
 1. Open and review it locally.
-2. Remove or redact personal information, school details, credentials, secrets, and unnecessary paths.
+2. Remove or redact personal information, school details, credentials, secrets, exception text that reveals sensitive values, and unnecessary paths.
 3. Share only the sanitized technical information through an approved support channel.
 
 Never attach the school's JSON data files, passwords, private keys, or full data backups. If a report cannot be created, record the operating system, Python version, reproduction steps, expected behaviour, actual behaviour, and sanitized terminal traceback.

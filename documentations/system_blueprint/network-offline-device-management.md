@@ -26,6 +26,22 @@ Offline authorization requirements:
 
 Offline mode must not be interpreted as unrestricted access to a full copy of every school record.
 
+## 2A. Connectivity states and local re-authorization
+
+The target design distinguishes two different outages:
+
+### Internet unavailable, school LAN available
+
+If the laptop can still reach the school's local server over the school LAN, it validates its device authorization against that server. Loss of internet access alone must not trigger an emergency extension, because the school-local authority remains reachable. Essential school workflows should continue according to the school's local availability policy.
+
+### Laptop isolated from the school server as well
+
+If the laptop cannot reach the school-local server (for example, it is temporarily away from the school network or the local server/network is unavailable), it may continue only within its previously issued, device-bound offline authorization. When that authorization expires, the platform should provide a controlled **local emergency re-authorization** route for genuine connectivity-isolation cases.
+
+The recommended emergency mechanism is provisioned during deployment and should be cryptographically signed, device-bound, time-limited, replay-protected, and auditable. It must identify the authorizing administrator, affected device, issue time, reason, permitted scope, and new expiry. Sensitive operations should support an additional approval requirement, configurable by the school—for example, approval by a second authorized administrator. The exact default extension duration, maximum repeated uses, and approval policy are deployment-configurable values, not hard-coded universal constants. The mechanism must not become an unlimited offline bypass.
+
+When the device reconnects to the school server, it must validate the authorization, submit its emergency re-authorization record and relevant audit events, and reconcile any queued changes under the approved synchronization rules. A local extension cannot prevent the school from revoking the device once the authorization service can reach it; while the device remains isolated, the bounded expiry remains an unavoidable enforcement limit and must be explained in the threat model.
+
 ## 3. Device lifecycle
 
 The target platform should support device registration, school assignment, identity verification, secure credential provisioning, school approval, policy assignment, status tracking, suspension, revocation, replacement, recovery, and secure decommissioning.
