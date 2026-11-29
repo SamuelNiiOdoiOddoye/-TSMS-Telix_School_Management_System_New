@@ -8,7 +8,7 @@ from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.test import TransactionTestCase
 
-from accounts.models import ACCESS_ADMIN, PermissionProfile, User
+from accounts.models import ACCESS_ADMIN, Permission, PermissionProfile, User
 from tenancy.context import set_current_tenant
 from tenancy.models import School
 from tests.factories import create_profile
@@ -197,6 +197,67 @@ class PostgresTenantRLSTests(TransactionTestCase):
                             ],
                         )
             self.assertEqual(self_approval_error.exception.__cause__.sqlstate, "23514")
+
+    def test_direct_sql_cannot_bypass_delegation_approval_authority(self) -> None:
+        from accounts.models import ACCESS_STAFF
+
+        with transaction.atomic():
+            set_current_tenant(self.school_a_id)
+            staff_profile = PermissionProfile.objects.create(
+                school=self.school_a,
+                name="No approval authority",
+                access_category=ACCESS_STAFF,
+            )
+            staff_profile.permission_catalog.clear()
+            Permission.objects.get_or_create(code="school.view", defaults={"label": "View school"})
+            staff = User.objects.create_user(
+                "staff-no-authority@tenant-a.test",
+                "Postgres-only-Staff-908!",
+                school=self.school_a,
+                access_category=ACCESS_STAFF,
+                official_position="teacher",
+                permission_profile=staff_profile,
+            )
+            delegate = User.objects.create_user(
+                "staff-delegate@tenant-a.test",
+                "Postgres-only-Delegate-908!",
+                school=self.school_a,
+                access_category=ACCESS_STAFF,
+                official_position="teacher",
+                permission_profile=staff_profile,
+            )
+            delegation_id = uuid.uuid4()
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    """
+                    INSERT INTO accounts_permissiondelegation
+                    (id, scope_type, scope_id, valid_from, expires_at, revoked_at,
+                     approval_status, approved_at, created_at, approved_by_id,
+                     delegate_id, delegator_id, permission_id, school_id)
+                    VALUES
+                    (%s, 'school', NULL, now(), now() + interval '1 hour', NULL,
+                     'pending', NULL, now(), NULL, %s, %s, 'school.view', %s)
+                    """,
+                    [
+                        delegation_id,
+                        delegate.pk,
+                        self.user_a.pk,
+                        self.school_a_id,
+                    ],
+                )
+                with self.assertRaises(DatabaseError) as approval_error:
+                    with transaction.atomic():
+                        cursor.execute(
+                            """
+                            UPDATE accounts_permissiondelegation
+                            SET approval_status='approved',
+                                approved_by_id=%s,
+                                approved_at=now()
+                            WHERE id=%s
+                            """,
+                            [staff.pk, delegation_id],
+                        )
+            self.assertEqual(approval_error.exception.__cause__.sqlstate, "23514")
 
     def test_database_rejects_invalid_individual_permission_scope(self) -> None:
         with transaction.atomic():

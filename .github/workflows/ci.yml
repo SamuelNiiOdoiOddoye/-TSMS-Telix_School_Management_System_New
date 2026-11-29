@@ -206,6 +206,16 @@ jobs:
           docker compose exec -T backend python manage.py verify_rls
           curl --fail --retry 10 --retry-delay 2 http://127.0.0.1:8080/api/v1/health/
 
+      - name: Bootstrap synthetic school and verify authentication
+        run: |
+          docker compose exec -T \
+            -e TELIX_BOOTSTRAP_ADMIN_PASSWORD=Compose-Q7!Synthetic-908 \
+            backend python manage.py bootstrap_school_admin \
+              --school-name "Compose Acceptance School" \
+              --school-slug "compose-acceptance-school" \
+              --school-id "46fbd0d5-fd9c-4457-aee0-955191aa4a1f" \
+              --email "admin@compose.test"
+
       - name: Stop Docker Compose services
         if: always()
         run: docker compose down --volumes

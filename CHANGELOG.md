@@ -26,10 +26,18 @@ Every change to this project is recorded here, newest first. Format: [Keep a Cha
   constraint independent of effect.
 - Migration 0007 adds live-authority constraints and corrects the permission
   catalogue assignment RLS expression to include tenant context.
+- Migration 0009 adds database-enforced delegation approval authority.
+  Direct SQL and ORM updates cannot approve a delegation unless the approver is
+  active, same-school, independent, and possesses effective `accounts.manage`
+  authority within the delegated scope.
+- `verify_rls` now recursively inspects PostgreSQL role memberships and rejects
+  indirect privileged membership paths.
+- Runtime RLS tests now include UPDATE and DELETE cases for the protected
+  catalog and school tables, with cross-tenant INSERT assertions.
 
 #### Testing and Infrastructure
 
-- Live PostgreSQL 18: migrations 0001-0008 passed using `telix_migrator`;
+- Live PostgreSQL 18: migrations 0001-0009 passed using `telix_migrator`;
   `verify_rls` passed using `telix_app`; 4 direct runtime-role RLS tests passed
   using `telix_app`.
 - PostgreSQL integration suite: 27 tests executed, 26 passed and 1

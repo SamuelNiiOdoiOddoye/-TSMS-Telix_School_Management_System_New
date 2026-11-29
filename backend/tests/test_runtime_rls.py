@@ -112,6 +112,11 @@ class RuntimeRoleRLSTests(unittest.TestCase):
     def test_cross_tenant_update_delete_and_insert_are_denied_for_protected_tables(self) -> None:
         operations = (
             (
+                "tenancy_school",
+                "UPDATE tenancy_school SET name='Forged' WHERE id=%s",
+                "DELETE FROM tenancy_school WHERE id=%s",
+            ),
+            (
                 "accounts_permissionprofile",
                 "UPDATE accounts_permissionprofile SET name='Forged' WHERE school_id=%s",
                 "DELETE FROM accounts_permissionprofile WHERE school_id=%s",

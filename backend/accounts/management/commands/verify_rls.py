@@ -83,11 +83,21 @@ class Command(BaseCommand):
                 )
             cursor.execute(
                 """
-                SELECT granted.rolname, granted.rolsuper, granted.rolbypassrls
-                FROM pg_auth_members membership
-                JOIN pg_roles member ON member.oid = membership.member
-                JOIN pg_roles granted ON granted.oid = membership.roleid
-                WHERE member.rolname = current_user
+                WITH RECURSIVE role_membership(role_oid, role_name, rolsuper, rolbypassrls) AS (
+                    SELECT role.oid, role.rolname, role.rolsuper, role.rolbypassrls
+                    FROM pg_roles role
+                    WHERE role.rolname = current_user
+                    UNION
+                    SELECT granted.oid, granted.rolname, granted.rolsuper, granted.rolbypassrls
+                    FROM pg_auth_members membership
+                    JOIN pg_roles member ON member.oid = membership.member
+                    JOIN pg_roles granted ON granted.oid = membership.roleid
+                    JOIN role_membership membership_root
+                      ON membership_root.role_oid = membership.member
+                )
+                SELECT role_name, rolsuper, rolbypassrls
+                FROM role_membership
+                WHERE role_name <> current_user
                 """
             )
             memberships = cursor.fetchall()

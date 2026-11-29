@@ -205,6 +205,13 @@ The protected-table catalogue is:
 `accounts_permissionprofile_permission_catalog`. `verify_rls` compares the
 complete set, forced RLS state, exact policy expressions and runtime privileges.
 
+Delegation approval is enforced twice: the application approval method checks
+the actor's effective authority, and PostgreSQL migration 0009 rechecks the
+active approver, school, independence and effective `accounts.manage` permission
+on direct inserts and updates. The trigger also rejects invalid scopes and
+self/delegate approval bypasses. Role membership verification is recursive,
+so indirect membership in superuser or `BYPASSRLS` roles is rejected.
+
 ## Documentation references
 
 - [Django 5.2 installation and Python support](https://docs.djangoproject.com/en/5.2/intro/install/)
