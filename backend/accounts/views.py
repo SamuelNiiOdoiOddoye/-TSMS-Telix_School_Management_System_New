@@ -38,9 +38,10 @@ class TenantAPIView(AtomicAPIView):
     """Authenticate first, then bind the trusted user's school to PostgreSQL RLS."""
 
     def initial(self, request, *args, **kwargs):
-        super().initial(request, *args, **kwargs)
+        self.perform_authentication(request)
         if request.user.is_authenticated:
             set_current_tenant(request.user.school_id)
+        super().initial(request, *args, **kwargs)
 
 
 class HealthView(AtomicAPIView):

@@ -3,6 +3,7 @@
 import uuid
 from unittest import skipIf
 
+from django.apps import apps
 from django.db import DatabaseError, connection, transaction
 from django.core.management import call_command
 from django.core.management.base import CommandError
@@ -81,6 +82,9 @@ class PostgresTenantRLSTests(TransactionTestCase):
             "accounts_permissiondelegation",
             "accounts_permissionprofile_permission_catalog",
         }
+        expected.update(
+            model._meta.db_table for model in apps.get_app_config("schoolops").get_models()
+        )
         with connection.cursor() as cursor:
             cursor.execute(
                 """
@@ -94,6 +98,92 @@ class PostgresTenantRLSTests(TransactionTestCase):
             state = {row[0]: (row[1], row[2]) for row in cursor.fetchall()}
         self.assertEqual(set(state), expected)
         self.assertTrue(all(enabled and forced for enabled, forced in state.values()))
+
+    def test_schoolops_policies_scope_every_table_to_the_current_tenant(self) -> None:
+        expected = {
+            model._meta.db_table for model in apps.get_app_config("schoolops").get_models()
+        }
+        with connection.cursor() as cursor:
+            cursor.execute(
+                """
+                SELECT tablename, policyname, qual, with_check
+                FROM pg_policies
+                WHERE schemaname = current_schema()
+                  AND tablename = ANY(%s)
+                """,
+                [list(expected)],
+            )
+            policies = cursor.fetchall()
+        self.assertEqual({row[0] for row in policies}, expected)
+        self.assertEqual(len(policies), len(expected))
+        for _table, name, using, with_check in policies:
+            self.assertEqual(name, "tenant_isolation")
+            for expression in (using, with_check):
+                compact = "".join(expression.lower().split())
+                self.assertIn("school_id::text", compact)
+                self.assertIn("current_setting('app.tenant_id'", compact)
+
+    def test_schoolops_rows_are_isolated_by_tenant(self) -> None:
+        from schoolops.models import Branch
+
+        with transaction.atomic():
+            set_current_tenant(self.school_a_id)
+            branch_a = Branch.objects.create(school=self.school_a, name="A", code="A")
+            set_current_tenant(self.school_b_id)
+            branch_b = Branch.objects.create(school=self.school_b, name="B", code="B")
+            self.assertEqual(
+                list(Branch.objects.values_list("pk", flat=True)),
+                [branch_b.pk],
+            )
+            set_current_tenant(self.school_a_id)
+            self.assertEqual(
+                list(Branch.objects.values_list("pk", flat=True)),
+                [branch_a.pk],
+            )
+
+    def test_schoolops_composite_foreign_key_rejects_cross_school_relations(self) -> None:
+        from schoolops.models import Branch, Department
+
+        with transaction.atomic():
+            set_current_tenant(self.school_a_id)
+            branch_a = Branch.objects.create(school=self.school_a, name="A", code="A")
+            set_current_tenant(self.school_b_id)
+            branch_b = Branch.objects.create(school=self.school_b, name="B", code="B")
+            set_current_tenant(self.school_a_id)
+            Department.objects.create(
+                school=self.school_a,
+                branch=branch_a,
+                name="Valid",
+                code="VALID",
+            )
+            with self.assertRaises(DatabaseError) as error:
+                with transaction.atomic():
+                    Department.objects.create(
+                        school=self.school_a,
+                        branch=branch_b,
+                        name="Invalid",
+                        code="INVALID",
+                    )
+            self.assertEqual(error.exception.__cause__.sqlstate, "23503")
+
+    def test_audit_records_reject_direct_updates_and_deletes(self) -> None:
+        from schoolops.models import AuditRecord
+
+        with transaction.atomic():
+            set_current_tenant(self.school_a_id)
+            record = AuditRecord.objects.create(
+                school=self.school_a,
+                actor=self.user_a,
+                event_type="test.created",
+                object_type="test.record",
+            )
+            for operation in (
+                lambda: AuditRecord.objects.filter(pk=record.pk).update(event_type="forged"),
+                lambda: AuditRecord.objects.filter(pk=record.pk).delete(),
+            ):
+                with self.assertRaises(DatabaseError):
+                    with transaction.atomic():
+                        operation()
 
     def test_missing_context_fails_closed_and_tenant_reads_are_isolated(self) -> None:
         with transaction.atomic():

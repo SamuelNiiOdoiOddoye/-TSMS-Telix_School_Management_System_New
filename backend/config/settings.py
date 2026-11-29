@@ -39,6 +39,7 @@ INSTALLED_APPS = [
     "rest_framework",
     "tenancy",
     "accounts",
+    "schoolops",
 ]
 
 MIDDLEWARE = [

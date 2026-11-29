@@ -13,11 +13,15 @@ baseline for the school-local web foundation; it does not approve optional
 Redis/Celery or a mobile client.
 
 This milestone implements school identity, a custom school-scoped user,
-session authentication, permission profiles, initial API endpoints, PostgreSQL
-row-level security, frontend sign-in/workspace scaffolding, and local container
-packaging. Student, teacher, academic, attendance, finance, import, audit,
-device, VPN, offline authorization, backup, and synchronization workflows
-remain for later requirements and migration phases.
+session authentication, permission profiles, tenant-owned V1 school operations
+APIs, PostgreSQL row-level security, frontend sign-in/workspace scaffolding,
+and local container packaging. The operational API includes school
+configuration, branches/departments, staff/employment, students/admissions and
+status history, academics/enrollment, attendance, assessments/results, finance
+and statements, secure document metadata, append-only audit events, device and
+offline authorization metadata, and backup metadata. It does not import legacy
+JSON data, store or serve document bytes, run backups, or implement V2
+student/parent authentication or offline synchronization.
 
 ## Components and API contract
 
@@ -26,6 +30,7 @@ remain for later requirements and migration phases.
 | Django project and settings | `backend/config/` | API startup, environment configuration, PostgreSQL selection |
 | Tenant registry and request scope | `backend/tenancy/` | School identity, fail-closed RLS context, session-aware transaction |
 | Identity and authorization | `backend/accounts/` | Custom user, credential backend, permission profiles, API permissions |
+| School operations | `backend/schoolops/` | Tenant-owned V1 models, workflows, serializers, and permission-checked APIs |
 | Web application | `frontend/` | React/TypeScript sign-in and school workspace shell, Tailwind styles |
 | Local deployment | `docker-compose.yml`, `infrastructure/postgres/` | Isolated PostgreSQL roles, migrations, API and reverse proxy |
 
@@ -40,6 +45,27 @@ Versioned routes under `/api/v1/`:
 | `GET` | `/auth/me/` | Authenticated; returns the caller's school-bound identity and permissions |
 | `GET` | `/school/current/` | Authenticated; returns only the caller's school identity |
 | `GET` | `/permission-profiles/` | Requires the explicit `accounts.manage` permission |
+
+School operations are mounted under `/api/v1/`. Resource collections use
+`GET`, `POST`, `PUT`, and `PATCH` unless identified as read-only:
+
+| Domain | Resource paths |
+|---|---|
+| Configuration | `/school-configurations/`, `/branches/`, `/departments/` |
+| Staff | `/staff/`, `/employment-history/` (read-only history) |
+| Students | `/students/`, `/admissions/`, `/student-status-history/` (read-only history); `POST /admissions/{id}/accept/` creates the student and records the status transition |
+| Academics | `/academic-years/`, `/terms/`, `/classes/`, `/subjects/`, `/teaching-assignments/`, `/enrollments/` |
+| Attendance | `/attendance/`, `/subject-attendance/` |
+| Assessments | `/assessments/`, `/assessment-results/` |
+| Finance | `/fee-structures/`, `/student-charges/`, `/payments/`, `/payment-allocations/`, `/refunds/`, `/refund-allocations/`, and `GET /finance/statements/?student_id={uuid}` |
+| Metadata and operations | `/documents/` (metadata only), `/audit-records/` (read-only), `/devices/`, `/offline-authorizations/` (read-only list plus revoke action), `/offline-authorizations/issue/`, `/backups/` (read-only metadata) |
+
+Each API requires an explicit domain permission: `{domain}.view` for reads
+and `{domain}.manage` for writes. `bootstrap_school_admin` grants the initial
+administrator the V1 domain permissions; staff profiles remain least
+privileged. Deletes are not exposed by the resource APIs. Payment allocations
+and refunds are transactional, and statements report both allocated amounts
+and unallocated account credit.
 
 Email uniqueness is scoped to a school. Login's school UUID chooses a credential
 namespace; it does not grant access. The database RLS policy constrains the
@@ -68,9 +94,14 @@ The database migration user is not an application login identity.
 ## PostgreSQL row-level security
 
 The `accounts.0002_enable_tenant_rls` migration enables and forces RLS on
-`tenancy_school`, `accounts_permissionprofile`, and `accounts_user`. Each policy
-has both a `USING` predicate and a `WITH CHECK` predicate. Missing context sees
-zero rows; a cross-school insert or school reassignment is rejected.
+`tenancy_school`, `accounts_permissionprofile`, and `accounts_user`.
+`schoolops.0002_tenant_rls_integrity` enables and forces RLS on every
+school-operations table, installs a tenant policy, and adds same-school
+composite foreign keys for tenant-owned relationships. Each policy has both a
+`USING` predicate and a `WITH CHECK` predicate. Missing context sees zero rows;
+a cross-school insert or school reassignment is rejected. PostgreSQL and
+SQLite migrations also reject audit-record updates/deletes; SQLite does not
+provide tenant RLS.
 
 For each PostgreSQL request, middleware starts an atomic transaction and sets
 `app.tenant_id` with parameterized `set_config(..., true)`. The tenant comes
@@ -95,9 +126,11 @@ SECURITY` covers the migration owner; PostgreSQL superusers and roles with
 serving requests and refuses to start if a tenant table, forced policy, or safe
 runtime role is missing.
 
-The PostgreSQL test suite checks catalog state, default-deny behavior, isolation
-between schools, blocked cross-tenant inserts/updates, and runtime-role
-privileges. SQLite deliberately skips those tests and does not prove RLS.
+The PostgreSQL test suite checks catalog state for every tenant table,
+default-deny behavior, isolation between schools, same-school foreign keys,
+append-only audit enforcement, blocked cross-tenant inserts/updates, and
+runtime-role privileges. SQLite deliberately skips those RLS tests and does
+not prove tenant isolation.
 
 ## Local setup
 
@@ -198,12 +231,13 @@ cannot be re-delegated. Responsibility and direct profiles must match the
 account category; PostgreSQL triggers reject incompatible relationships even
 when Django model validation is bypassed.
 
-The protected-table catalogue is:
+The protected-table catalogue includes:
 `tenancy_school`, `accounts_permissionprofile`, `accounts_user`,
 `accounts_individualpermission`, `accounts_userresponsibility`,
 `accounts_permissiondelegation`, and
-`accounts_permissionprofile_permission_catalog`. `verify_rls` compares the
-complete set, forced RLS state, exact policy expressions and runtime privileges.
+`accounts_permissionprofile_permission_catalog`, plus every model table
+registered by `schoolops`. `verify_rls` compares the complete set, forced RLS
+state, exact policy expressions and runtime privileges.
 
 Delegation approval is enforced twice: the application approval method checks
 the actor's effective authority, and PostgreSQL migration 0009 rechecks the
@@ -221,10 +255,16 @@ so indirect membership in superuser or `BYPASSRLS` roles is rejected.
 ## Known gaps and release boundary
 
 - The custom account bootstrap and read-only permission-profile endpoint are
-  foundation controls; no user-management UI or school business CRUD is included.
-- Fine-grained class/subject/record scopes, device identity, MFA, audit events,
-  VPN, offline authorization, backup/restore, data import, and incident response
-  require their own approved designs and validation.
+  foundation controls; no user-management UI is included.
+- Document bytes remain in a private storage service; this API stores only
+  owner/checksum/storage metadata and never returns storage keys.
+- Backup records describe runs performed by a trusted external backup runner;
+  no backup, restore, or artifact-download operation is exposed here.
+- Offline authorizations store token hashes, are short-lived and limited to
+  approved scopes. V1 does not implement client synchronization or V2
+  student/parent authentication.
+- VPN, MFA, data import, and incident response require separate designs and
+  validation.
 - `SECRET_KEY`, role passwords, database credentials, allowed hosts, and trusted
   origins are deployment inputs. Never commit `.env` or use the example values.
 - Production acceptance still requires live PostgreSQL verification, HTTPS,

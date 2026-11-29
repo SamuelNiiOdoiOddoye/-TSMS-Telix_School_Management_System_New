@@ -2,6 +2,7 @@
 
 import re
 
+from django.apps import apps
 from django.core.management.base import BaseCommand, CommandError
 from django.db import connection
 
@@ -14,6 +15,10 @@ EXPECTED_TABLES = (
     "accounts_permissiondelegation",
     "accounts_permissionprofile_permission_catalog",
 )
+SCHOOL_OPS_TABLES = tuple(
+    model._meta.db_table for model in apps.get_app_config("schoolops").get_models()
+)
+EXPECTED_TABLES += SCHOOL_OPS_TABLES
 TENANT_COLUMNS = {
     "tenancy_school": "id",
     "accounts_permissionprofile": "school_id",
@@ -22,6 +27,7 @@ TENANT_COLUMNS = {
     "accounts_userresponsibility": "school_id",
     "accounts_permissiondelegation": "school_id",
 }
+TENANT_COLUMNS.update({table: "school_id" for table in SCHOOL_OPS_TABLES})
 PERMISSION_ASSIGNMENT_EXPRESSION = """
 EXISTS (
     SELECT 1

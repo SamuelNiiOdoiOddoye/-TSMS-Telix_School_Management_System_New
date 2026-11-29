@@ -9,6 +9,7 @@ from django.core.management.base import CommandError
 from django.test import TestCase
 
 from accounts.models import User
+from accounts.permissions import effective_permissions
 from tenancy.models import School
 
 
@@ -32,6 +33,23 @@ class BootstrapAdminTests(TestCase):
             self.call_bootstrap(school_id=school_id)
         self.assertEqual(School.objects.count(), 1)
         self.assertEqual(User.objects.count(), 1)
+        admin = User.objects.get()
+        self.assertTrue(
+            {
+                "school.manage",
+                "staff.manage",
+                "students.manage",
+                "admissions.manage",
+                "academics.view",
+                "attendance.view",
+                "assessments.manage",
+                "finance.manage",
+                "documents.manage",
+                "audit.view",
+                "devices.manage",
+                "backups.view",
+            } <= effective_permissions(admin)
+        )
 
     @patch.dict(os.environ, {"TELIX_BOOTSTRAP_ADMIN_PASSWORD": "weak"})
     def test_weak_password_rolls_back_all_created_records(self) -> None:
