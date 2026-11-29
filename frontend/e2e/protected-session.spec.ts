@@ -1,9 +1,9 @@
 import { test, expect } from "@playwright/test";
 
-test("unauthenticated user is kept at the protected sign-in state", async ({ page }) => {
-  await page.goto("/");
+test("unauthenticated user is kept at sign-in when opening a protected route", async ({ page }) => {
+  await page.goto("/students");
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "School workspace" })).not.toBeVisible();
+  await expect(page.getByRole("heading", { name: "Welcome, Test" })).not.toBeVisible();
 });
 
 test("backend unavailable leaves the sign-in state and reports a visible error", async ({ page }) => {
@@ -16,4 +16,7 @@ test("backend unavailable leaves the sign-in state and reports a visible error",
   );
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  await expect(page.getByRole("alert")).toHaveText(
+    "We couldn't check your session. You can still try signing in.",
+  );
 });

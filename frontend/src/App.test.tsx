@@ -16,7 +16,7 @@ const admin = {
   permissions: ["accounts.manage", "school.view"],
 };
 
-describe("sign-in foundation", () => {
+describe("school workspace", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
   });
@@ -40,7 +40,7 @@ describe("sign-in foundation", () => {
     expect(screen.getByLabelText("School ID")).toBeRequired();
   });
 
-  it("authenticates, displays school scope, and clears the password field", async () => {
+  it("authenticates, opens the dashboard, and clears the password field", async () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(
@@ -73,10 +73,40 @@ describe("sign-in foundation", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
 
-    expect(await screen.findByRole("heading", { name: "School workspace" })).toBeInTheDocument();
-    expect(screen.getByText(admin.school)).toBeInTheDocument();
-    expect(screen.getByText("School Administrator")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Welcome, Ama" })).toBeInTheDocument();
     expect(screen.queryByLabelText("Password")).not.toBeInTheDocument();
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3));
+  });
+
+  it("navigates to school records and shows an empty state from the real API", async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const path = String(input);
+      if (path.includes("/auth/me/")) {
+        return new Response(JSON.stringify({ user: admin }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+      if (path.includes("/school/current/")) {
+        return new Response(JSON.stringify({ id: admin.school, name: "Ama School", slug: "ama-school" }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+      return new Response(JSON.stringify([]), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    render(<App />);
+
+    fireEvent.click((await screen.findAllByRole("button", { name: "School & branches" }))[0]);
+    expect(await screen.findByRole("heading", { name: "School & branches" })).toBeInTheDocument();
+    expect(await screen.findByText("No branches to show yet.")).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/v1/school/current/",
+      expect.objectContaining({ credentials: "include" }),
+    );
   });
 });

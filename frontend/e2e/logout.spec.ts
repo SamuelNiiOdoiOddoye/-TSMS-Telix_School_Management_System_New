@@ -6,7 +6,7 @@ test("signing out revokes the browser session", async ({ page }) => {
   await page.getByLabel("Email").fill("admin@milestone.test");
   await page.getByLabel("Password").fill("Redwood-Q7!Asynchronous");
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("heading", { name: "School workspace" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Welcome, Test" })).toBeVisible();
 
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
