@@ -7,7 +7,14 @@ ACCOUNT_MANAGE = "accounts.manage"
 SCHOOL_VIEW = "school.view"
 
 
-def effective_permissions(user, *, scope_type: str = "school", scope_id=None, now=None):
+def effective_permissions(
+    user,
+    *,
+    scope_type: str = "school",
+    scope_id=None,
+    now=None,
+    allow_delegations: bool = True,
+):
     """Resolve profile, individual and active-delegation permissions; denies win."""
     from datetime import date
 
@@ -18,20 +25,29 @@ def effective_permissions(user, *, scope_type: str = "school", scope_id=None, no
 
     allowed = set()
     profile = getattr(user, "permission_profile", None)
-    if profile and profile.school_id == user.school_id:
+    if (
+        profile
+        and profile.school_id == user.school_id
+        and profile.access_category == user.access_category
+    ):
         allowed.update(profile.permission_catalog.values_list("code", flat=True))
 
     current = now or timezone.now()
     current_date = current.date() if hasattr(current, "date") else date.today()
-    responsibilities = user.responsibilities.select_related("profile").filter(
-        school_id=user.school_id,
-        valid_from__lte=current_date,
-    ).filter(Q(valid_until__isnull=True) | Q(valid_until__gte=current_date))
+    responsibilities = (
+        user.responsibilities.select_related("profile")
+        .filter(
+            school_id=user.school_id,
+            valid_from__lte=current_date,
+        )
+        .filter(Q(valid_until__isnull=True) | Q(valid_until__gte=current_date))
+    )
     for responsibility in responsibilities:
         assigned_profile = responsibility.profile
         if (
             not assigned_profile
             or assigned_profile.school_id != user.school_id
+            or assigned_profile.access_category != user.access_category
             or not _scope_applies(
                 responsibility.scope_type,
                 responsibility.scope_id,
@@ -51,16 +67,42 @@ def effective_permissions(user, *, scope_type: str = "school", scope_id=None, no
         elif override.effect == "grant":
             allowed.add(override.permission_id)
 
-    for delegation in user.delegations_received.select_related("permission").filter(
-        school_id=user.school_id,
-        approval_status="approved",
-        valid_from__lte=current,
-        expires_at__gt=current,
-        revoked_at__isnull=True,
-    ):
-        if not _scope_applies(delegation.scope_type, delegation.scope_id, scope_type, scope_id):
-            continue
-        allowed.add(delegation.permission_id)
+    if allow_delegations:
+        for delegation in user.delegations_received.select_related(
+            "permission", "delegator"
+        ).filter(
+            school_id=user.school_id,
+            approval_status="approved",
+            valid_from__lte=current,
+            expires_at__gt=current,
+            revoked_at__isnull=True,
+        ):
+            if not getattr(delegation.permission, "is_delegable", True):
+                continue
+            delegator = delegation.delegator
+            if (
+                not delegator
+                or not delegator.is_active
+                or not user.is_active
+                or delegator.school_id != user.school_id
+                or not _scope_applies(
+                    delegation.scope_type,
+                    delegation.scope_id,
+                    scope_type,
+                    scope_id,
+                )
+            ):
+                continue
+            delegator_permissions = effective_permissions(
+                delegator,
+                scope_type=delegation.scope_type,
+                scope_id=delegation.scope_id,
+                now=current,
+                allow_delegations=False,
+            )
+            if delegation.permission_id not in delegator_permissions:
+                continue
+            allowed.add(delegation.permission_id)
 
     allowed.difference_update(denied)
     return frozenset(code for code in allowed if isinstance(code, str) and code)

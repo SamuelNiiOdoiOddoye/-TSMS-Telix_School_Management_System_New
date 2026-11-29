@@ -46,7 +46,9 @@ def migrate_profile_assignments(apps, schema_editor):
             profile.permission_catalog.set(assigned)
     finally:
         if schema_editor.connection.vendor == "postgresql":
-            schema_editor.execute("ALTER TABLE accounts_permissionprofile ENABLE ROW LEVEL SECURITY")
+            schema_editor.execute(
+                "ALTER TABLE accounts_permissionprofile ENABLE ROW LEVEL SECURITY"
+            )
             schema_editor.execute("ALTER TABLE accounts_permissionprofile FORCE ROW LEVEL SECURITY")
 
 
@@ -63,7 +65,9 @@ def restore_profile_assignments(apps, schema_editor):
             profile.save(using=database, update_fields=["permissions"])
     finally:
         if schema_editor.connection.vendor == "postgresql":
-            schema_editor.execute("ALTER TABLE accounts_permissionprofile ENABLE ROW LEVEL SECURITY")
+            schema_editor.execute(
+                "ALTER TABLE accounts_permissionprofile ENABLE ROW LEVEL SECURITY"
+            )
             schema_editor.execute("ALTER TABLE accounts_permissionprofile FORCE ROW LEVEL SECURITY")
 
 
@@ -85,7 +89,11 @@ class Migration(migrations.Migration):
             model_name="permissiondelegation",
             name="approval_status",
             field=models.CharField(
-                choices=[("pending", "Pending"), ("approved", "Approved"), ("rejected", "Rejected")],
+                choices=[
+                    ("pending", "Pending"),
+                    ("approved", "Approved"),
+                    ("rejected", "Rejected"),
+                ],
                 default="pending",
                 max_length=12,
             ),

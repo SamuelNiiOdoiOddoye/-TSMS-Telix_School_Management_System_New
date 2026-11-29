@@ -262,3 +262,102 @@ class UserModelTests(TestCase):
         )
         self.assertNotIn("reports.export", effective_permissions(delegate))
         self.assertNotIn("finance.view", effective_permissions(delegate))
+
+    def test_live_delegator_loss_revokes_active_delegation(self) -> None:
+        permission = Permission.objects.get(code="finance.manage")
+        delegator_profile = create_profile(
+            self.school, name="Finance Delegator", permissions=["finance.manage"]
+        )
+        delegator = create_user(
+            self.school,
+            delegator_profile,
+            email="finance-delegator@example.test",
+        )
+        delegate = create_user(
+            self.school,
+            create_profile(self.school, name="Finance Delegate", permissions=[]),
+            email="finance-delegate@example.test",
+        )
+        now = timezone.now()
+        PermissionDelegation.objects.create(
+            school=self.school,
+            delegator=delegator,
+            delegate=delegate,
+            permission=permission,
+            approval_status=PermissionDelegation.APPROVAL_APPROVED,
+            approved_by=delegator,
+            approved_at=now,
+            valid_from=now - timedelta(minutes=1),
+            expires_at=now + timedelta(hours=1),
+        )
+        self.assertIn("finance.manage", effective_permissions(delegate))
+
+        IndividualPermission.objects.create(
+            school=self.school,
+            user=delegator,
+            permission=permission,
+            effect=IndividualPermission.DENY,
+        )
+        self.assertNotIn("finance.manage", effective_permissions(delegate))
+
+    def test_inactive_delegator_and_scope_excess_do_not_delegate(self) -> None:
+        permission = Permission.objects.get(code="students.view")
+        delegator_profile = create_profile(
+            self.school,
+            name="Scoped Delegator",
+            permissions=["students.view"],
+        )
+        delegator = create_user(
+            self.school,
+            delegator_profile,
+            email="scoped-delegator@example.test",
+        )
+        delegate = create_user(
+            self.school,
+            create_profile(self.school, name="Scoped Delegate", permissions=[]),
+            email="scoped-delegate@example.test",
+        )
+        now = timezone.now()
+        delegation = PermissionDelegation.objects.create(
+            school=self.school,
+            delegator=delegator,
+            delegate=delegate,
+            permission=permission,
+            scope_type="class",
+            scope_id=uuid.uuid4(),
+            approval_status=PermissionDelegation.APPROVAL_APPROVED,
+            approved_by=delegator,
+            approved_at=now,
+            valid_from=now - timedelta(minutes=1),
+            expires_at=now + timedelta(hours=1),
+        )
+        self.assertIn(
+            "students.view",
+            effective_permissions(
+                delegate,
+                scope_type=delegation.scope_type,
+                scope_id=delegation.scope_id,
+            ),
+        )
+        delegator.is_active = False
+        delegator.save(update_fields=["is_active"])
+        self.assertNotIn("students.view", effective_permissions(delegate))
+
+    def test_responsibility_profile_category_must_match_user_category(self) -> None:
+        staff_profile = create_profile(
+            self.school,
+            name="Staff responsibility",
+            category=ACCESS_STAFF,
+            permissions=["school.view"],
+        )
+        admin = create_user(self.school, self.admin_profile)
+        responsibility = UserResponsibility(
+            school=self.school,
+            user=admin,
+            position="teacher",
+            scope_type="school",
+            valid_from=timezone.localdate(),
+            profile=staff_profile,
+        )
+        with self.assertRaises(ValidationError):
+            responsibility.full_clean()

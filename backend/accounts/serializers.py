@@ -32,9 +32,7 @@ class PasswordChangeSerializer(serializers.Serializer):
                 {"current_password": "Current password is incorrect."}
             )
         if attrs["new_password"] != attrs["confirm_new_password"]:
-            raise serializers.ValidationError(
-                {"confirm_new_password": "Passwords do not match."}
-            )
+            raise serializers.ValidationError({"confirm_new_password": "Passwords do not match."})
         try:
             validate_password(attrs["new_password"], user)
         except ValidationError as exc:

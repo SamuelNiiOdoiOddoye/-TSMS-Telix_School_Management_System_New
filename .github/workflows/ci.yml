@@ -80,7 +80,7 @@ jobs:
         run: |
           PGPASSWORD=integration-only psql -h localhost -U postgres -d postgres \
             -v ON_ERROR_STOP=1 \
-            -c "CREATE ROLE telix_migrator LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS PASSWORD 'integration-only'; \
+            -c "CREATE ROLE telix_migrator LOGIN NOSUPERUSER CREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS PASSWORD 'integration-only'; \
                 CREATE ROLE telix_app LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS PASSWORD 'runtime-only';"
           PGPASSWORD=integration-only psql -h localhost -U postgres -d postgres \
             -v ON_ERROR_STOP=1 \

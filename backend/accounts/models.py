@@ -60,6 +60,7 @@ class Permission(models.Model):
     code = models.CharField(max_length=100, primary_key=True)
     label = models.CharField(max_length=180)
     description = models.TextField(blank=True)
+    is_delegable = models.BooleanField(default=True)
 
     def __str__(self) -> str:
         return self.code
@@ -220,7 +221,7 @@ class IndividualPermission(models.Model):
     class Meta:
         constraints = [
             models.UniqueConstraint(
-                fields=["school", "user", "permission", "effect", "scope_type", "scope_id"],
+                fields=["school", "user", "permission", "scope_type", "scope_id"],
                 name="uniq_permission_override",
                 nulls_distinct=False,
             )
@@ -266,8 +267,33 @@ class UserResponsibility(models.Model):
                 fields=["school", "user", "position", "scope_type", "scope_id"],
                 name="uniq_user_responsibility",
                 nulls_distinct=False,
-            )
+            ),
+            models.CheckConstraint(
+                condition=models.Q(valid_until__isnull=True)
+                | models.Q(valid_until__gte=models.F("valid_from")),
+                name="chk_responsibility_valid_range",
+            ),
         ]
+
+    def clean(self) -> None:
+        super().clean()
+        if self.school_id != self.user.school_id:
+            raise ValidationError({"school": "Responsibility must belong to the user's school."})
+        if self.profile_id:
+            if self.profile.school_id != self.school_id:
+                raise ValidationError(
+                    {"profile": "Responsibility profile must belong to this school."}
+                )
+            if self.profile.access_category != self.user.access_category:
+                raise ValidationError(
+                    {"profile": "Responsibility profile category must match the user's category."}
+                )
+        if self.scope_type != SCOPE_SCHOOL and self.scope_id is None:
+            raise ValidationError(
+                {"scope_id": "A scoped responsibility requires a scope identifier."}
+            )
+        if self.valid_until and self.valid_until < self.valid_from:
+            raise ValidationError({"valid_until": "Responsibility end must not precede its start."})
 
 
 class PermissionDelegation(models.Model):
@@ -339,10 +365,14 @@ class PermissionDelegation(models.Model):
         super().clean()
         if self.delegator.school_id != self.school_id or self.delegate.school_id != self.school_id:
             raise ValidationError({"school": "Delegation users must belong to the same school."})
+        if not self.delegator.is_active or not self.delegate.is_active:
+            raise ValidationError({"delegator": "Both delegation accounts must be active."})
         if self.scope_type != SCOPE_SCHOOL and self.scope_id is None:
             raise ValidationError(
                 {"scope_id": "A delegated permission requires a scope identifier."}
             )
+        if not self.permission.is_delegable:
+            raise ValidationError({"permission": "This permission cannot be delegated."})
         if self.approved_by_id and self.approved_by.school_id != self.school_id:
             raise ValidationError({"approved_by": "Approver must belong to this school."})
 
@@ -358,7 +388,7 @@ class PermissionDelegation(models.Model):
             not actor.is_active
             or actor.school_id != self.school_id
             or actor.pk in {self.delegator_id, self.delegate_id}
-            or ACCOUNT_MANAGE not in effective_permissions(actor)
+            or ACCOUNT_MANAGE not in effective_permissions(actor, allow_delegations=False)
         ):
             raise ValidationError({"approved_by": "Actor is not authorized to approve delegation."})
         if self.permission_id not in effective_permissions(
@@ -387,7 +417,7 @@ class PermissionDelegation(models.Model):
             not actor.is_active
             or actor.school_id != self.school_id
             or actor.pk in {self.delegator_id, self.delegate_id}
-            or ACCOUNT_MANAGE not in effective_permissions(actor)
+            or ACCOUNT_MANAGE not in effective_permissions(actor, allow_delegations=False)
         ):
             raise ValidationError({"approved_by": "Actor is not authorized to reject delegation."})
         self.approval_status = self.APPROVAL_REJECTED

@@ -62,7 +62,17 @@ class RuntimeRoleRLSTests(unittest.TestCase):
                     ],
                 )
                 rows = cursor.fetchall()
-                self.assertEqual(len(rows), 6)
+                expected_tables = {
+                    "tenancy_school",
+                    "accounts_permissionprofile",
+                    "accounts_user",
+                    "accounts_individualpermission",
+                    "accounts_userresponsibility",
+                    "accounts_permissiondelegation",
+                    "accounts_permissionprofile_permission_catalog",
+                }
+                actual_tables = {row[0] for row in rows}
+                self.assertEqual(actual_tables, expected_tables)
                 for _table, owner, rls, forced in rows:
                     self.assertNotEqual(owner, "telix_app")
                     self.assertTrue(rls)
@@ -148,9 +158,7 @@ class RuntimeRoleRLSTests(unittest.TestCase):
                         "SELECT permissionprofile_id FROM "
                         "accounts_permissionprofile_permission_catalog"
                     )
-                    self.assertEqual(
-                        {row[0] for row in cursor.fetchall()}, {self.profile_a}
-                    )
+                    self.assertEqual({row[0] for row in cursor.fetchall()}, {self.profile_a})
 
                 with self.connect() as forged_connection:
                     self.set_tenant(forged_connection, self.school_a)

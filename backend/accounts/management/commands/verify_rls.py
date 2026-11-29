@@ -25,9 +25,11 @@ TENANT_COLUMNS = {
 PERMISSION_ASSIGNMENT_EXPRESSION = """
 EXISTS (
     SELECT 1
-    FROM accounts_permissionprofile
-    WHERE accounts_permissionprofile.id =
+    FROM accounts_permissionprofile profile
+    WHERE profile.id =
           accounts_permissionprofile_permission_catalog.permissionprofile_id
+      AND profile.school_id::text =
+          NULLIF(current_setting('app.tenant_id', true), '')
 )
 """
 
@@ -36,6 +38,12 @@ def _normalize_expression(expression: str | None) -> str:
     if expression is None:
         return ""
     expression = re.sub(r"::(?:text|pg_catalog\.text)\b", "", expression, flags=re.IGNORECASE)
+    expression = re.sub(
+        r"current_setting\('app\.tenant_id'::text,true\)",
+        "current_setting('app.tenant_id',true)",
+        expression,
+    )
+    expression = re.sub(r"''::text", "''", expression)
     return re.sub(r'[\s()"`]', "", expression).lower()
 
 
@@ -62,12 +70,16 @@ class Command(BaseCommand):
                     f"(connected as {identity[0] if identity else 'unknown'})."
                 )
             cursor.execute(
-                "SELECT rolsuper, rolbypassrls FROM pg_roles WHERE rolname = current_user"
+                """
+                SELECT rolsuper, rolbypassrls, rolinherit
+                FROM pg_roles
+                WHERE rolname = current_user
+                """
             )
             role = cursor.fetchone()
-            if role is None or role[0] or role[1]:
+            if role is None or role[0] or role[1] or role[2]:
                 raise CommandError(
-                    "The runtime database role must be non-superuser and NOBYPASSRLS."
+                    "The runtime database role must be non-superuser, NOBYPASSRLS, and NOINHERIT."
                 )
 
             cursor.execute(
@@ -98,6 +110,18 @@ class Command(BaseCommand):
                 [list(EXPECTED_TABLES)],
             )
             table_privileges = {row[0]: row[1:] for row in cursor.fetchall()}
+            cursor.execute(
+                """
+                SELECT c.relname,
+                       has_sequence_privilege(current_user, c.oid, 'USAGE'),
+                       has_sequence_privilege(current_user, c.oid, 'SELECT')
+                FROM pg_class c
+                JOIN pg_namespace n ON n.oid = c.relnamespace
+                WHERE n.nspname = current_schema()
+                  AND c.relkind = 'S'
+                """
+            )
+            sequence_privileges = cursor.fetchall()
             cursor.execute(
                 """
                 SELECT tablename, policyname, permissive, roles, cmd, qual, with_check
@@ -156,5 +180,13 @@ class Command(BaseCommand):
             raise CommandError(
                 "Runtime role lacks required tenant-table privileges: "
                 f"{', '.join(sorted(missing_privileges))}"
+            )
+        missing_sequences = [
+            name for name, usage, select in sequence_privileges if not usage or not select
+        ]
+        if missing_sequences:
+            raise CommandError(
+                "Runtime role lacks required sequence privileges: "
+                f"{', '.join(sorted(missing_sequences))}"
             )
         self.stdout.write(self.style.SUCCESS("PostgreSQL RLS verified for all tenant tables."))

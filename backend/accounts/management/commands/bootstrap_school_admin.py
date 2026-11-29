@@ -77,9 +77,7 @@ class Command(BaseCommand):
                 )
                 admin_profile.permission_catalog.set(
                     [
-                        Permission.objects.get_or_create(
-                            code=code, defaults={"label": code}
-                        )[0]
+                        Permission.objects.get_or_create(code=code, defaults={"label": code})[0]
                         for code in admin_permissions
                     ]
                 )

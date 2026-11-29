@@ -8,10 +8,7 @@ CONSTRAINTS = (
         "ALTER TABLE accounts_permissionprofile ADD CONSTRAINT uq_profile_school_pk "
         "UNIQUE (school_id, id)",
     ),
-    (
-        "ALTER TABLE accounts_user ADD CONSTRAINT uq_user_school_pk "
-        "UNIQUE (school_id, id)",
-    ),
+    ("ALTER TABLE accounts_user ADD CONSTRAINT uq_user_school_pk UNIQUE (school_id, id)",),
     (
         "ALTER TABLE accounts_user ADD CONSTRAINT fk_user_profile_same_school "
         "FOREIGN KEY (school_id, permission_profile_id) "
