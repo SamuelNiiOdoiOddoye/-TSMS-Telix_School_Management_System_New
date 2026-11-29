@@ -1,0 +1,9 @@
+[
+  {
+    "term_id": "SYN-TERM-001",
+    "academic_year_id": "SYN-YEAR-001",
+    "name": "Synthetic Term",
+    "start_date": "2025-01-01",
+    "end_date": "2025-06-30"
+  }
+]

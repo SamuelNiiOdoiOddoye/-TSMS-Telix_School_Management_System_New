@@ -1,0 +1,16 @@
+[
+  {
+    "enrollment_id": "SYN-ENR-001",
+    "student_id": "SYN-STU-001",
+    "class_id": "SYN-CLASS-001",
+    "academic_year_id": "SYN-YEAR-001",
+    "start_date": "2025-01-01"
+  },
+  {
+    "enrollment_id": "SYN-ENR-002",
+    "student_id": "SYN-STU-001",
+    "class_id": "SYN-CLASS-001",
+    "academic_year_id": "SYN-YEAR-001",
+    "start_date": "2025-01-01"
+  }
+]

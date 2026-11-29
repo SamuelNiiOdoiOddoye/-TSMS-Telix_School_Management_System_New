@@ -1,0 +1,9 @@
+[
+  {
+    "student_id": "SYN-STU-001",
+    "name": "Synthetic Student",
+    "date_of_birth": "2012-01-02",
+    "class_name": "SYN-CLASS-001",
+    "status": "Active"
+  }
+]
