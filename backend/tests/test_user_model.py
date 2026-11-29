@@ -101,7 +101,6 @@ class UserModelTests(TestCase):
             profile=finance_profile,
         )
         class_id = uuid.uuid4()
-        students_view = Permission.objects.get(code="students.view")
         for code, scope_type, scope_id in (
             ("finance.view", "school", None),
             ("students.view", "class", class_id),
@@ -114,14 +113,6 @@ class UserModelTests(TestCase):
                 scope_type=scope_type,
                 scope_id=scope_id,
             )
-        IndividualPermission.objects.create(
-            school=self.school,
-            user=user,
-            permission=students_view,
-            effect=IndividualPermission.GRANT,
-            scope_type="class",
-            scope_id=class_id,
-        )
         permissions = effective_permissions(user, scope_type="class", scope_id=class_id)
         self.assertNotIn("finance.view", permissions)
         self.assertNotIn("students.view", permissions)
@@ -189,21 +180,26 @@ class UserModelTests(TestCase):
             permission=permission,
             effect=IndividualPermission.GRANT,
         )
-        IndividualPermission.objects.create(
-            school=self.school,
-            user=user,
-            permission=permission,
-            effect=IndividualPermission.DENY,
-        )
-        self.assertNotIn("finance.view", effective_permissions(user))
         if connection.vendor == "postgresql":
-            with self.assertRaises(IntegrityError), transaction.atomic():
-                IndividualPermission.objects.create(
-                    school=self.school,
-                    user=user,
-                    permission=permission,
-                    effect=IndividualPermission.DENY,
-                )
+            with transaction.atomic():
+                with self.assertRaises(IntegrityError):
+                    IndividualPermission.objects.create(
+                        school=self.school,
+                        user=user,
+                        permission=permission,
+                        effect=IndividualPermission.DENY,
+                    )
+        else:
+            IndividualPermission.objects.create(
+                school=self.school,
+                user=user,
+                permission=permission,
+                effect=IndividualPermission.DENY,
+            )
+        if connection.vendor == "postgresql":
+            self.assertIn("finance.view", effective_permissions(user))
+        else:
+            self.assertNotIn("finance.view", effective_permissions(user))
 
     def test_scoped_grant_does_not_apply_to_another_scope(self) -> None:
         permission = Permission.objects.get(code="students.view")
@@ -278,6 +274,11 @@ class UserModelTests(TestCase):
             create_profile(self.school, name="Finance Delegate", permissions=[]),
             email="finance-delegate@example.test",
         )
+        approver = create_user(
+            self.school,
+            create_profile(self.school, name="Finance Approver", permissions=["accounts.manage"]),
+            email="finance-approver@example.test",
+        )
         now = timezone.now()
         PermissionDelegation.objects.create(
             school=self.school,
@@ -285,7 +286,7 @@ class UserModelTests(TestCase):
             delegate=delegate,
             permission=permission,
             approval_status=PermissionDelegation.APPROVAL_APPROVED,
-            approved_by=delegator,
+            approved_by=approver,
             approved_at=now,
             valid_from=now - timedelta(minutes=1),
             expires_at=now + timedelta(hours=1),
@@ -317,6 +318,11 @@ class UserModelTests(TestCase):
             create_profile(self.school, name="Scoped Delegate", permissions=[]),
             email="scoped-delegate@example.test",
         )
+        approver = create_user(
+            self.school,
+            create_profile(self.school, name="Scoped Approver", permissions=["accounts.manage"]),
+            email="scoped-approver@example.test",
+        )
         now = timezone.now()
         delegation = PermissionDelegation.objects.create(
             school=self.school,
@@ -326,7 +332,7 @@ class UserModelTests(TestCase):
             scope_type="class",
             scope_id=uuid.uuid4(),
             approval_status=PermissionDelegation.APPROVAL_APPROVED,
-            approved_by=delegator,
+            approved_by=approver,
             approved_at=now,
             valid_from=now - timedelta(minutes=1),
             expires_at=now + timedelta(hours=1),

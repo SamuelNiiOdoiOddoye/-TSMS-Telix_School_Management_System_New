@@ -1,4 +1,5 @@
 from django.test import TestCase, override_settings
+from django.core.cache import cache
 from rest_framework.test import APIClient
 import uuid
 
@@ -126,8 +127,31 @@ class AuthApiTests(TestCase):
         self.admin.refresh_from_db()
         self.assertTrue(self.admin.check_password("Changed-Q7!Asynchronous-Password"))
 
+    def test_deactivated_user_session_is_invalidated(self) -> None:
+        self.assertEqual(self.login().status_code, 200)
+        self.admin.is_active = False
+        self.admin.save(update_fields=["is_active"])
+        self.assertEqual(self.client.get("/api/v1/auth/me/").status_code, 403)
+
+    def test_session_expiry_is_configured_for_inactivity_and_logout_clears_it(self) -> None:
+        self.assertEqual(self.login().status_code, 200)
+        session = self.client.session
+        self.assertEqual(session.get_expiry_age(), 25 * 60)
+        token = self.csrf_token()
+        self.assertEqual(
+            self.client.post(
+                "/api/v1/auth/logout/",
+                {},
+                format="json",
+                HTTP_X_CSRFTOKEN=token,
+            ).status_code,
+            204,
+        )
+        self.assertNotIn("_auth_user_id", self.client.session)
+
     def test_wrong_password_and_wrong_school_have_the_same_response(self) -> None:
         bad_password = self.login(password="incorrect")
+        cache.clear()
         wrong_school = self.login(school_id=uuid.uuid4())
         self.assertEqual(bad_password.status_code, 401)
         self.assertEqual(wrong_school.status_code, 401)

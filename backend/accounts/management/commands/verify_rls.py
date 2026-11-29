@@ -81,6 +81,27 @@ class Command(BaseCommand):
                 raise CommandError(
                     "The runtime database role must be non-superuser, NOBYPASSRLS, and NOINHERIT."
                 )
+            cursor.execute(
+                """
+                SELECT granted.rolname, granted.rolsuper, granted.rolbypassrls
+                FROM pg_auth_members membership
+                JOIN pg_roles member ON member.oid = membership.member
+                JOIN pg_roles granted ON granted.oid = membership.roleid
+                WHERE member.rolname = current_user
+                """
+            )
+            memberships = cursor.fetchall()
+            if memberships:
+                privileged = [
+                    name
+                    for name, superuser, bypass in memberships
+                    if superuser or bypass or name in {"telix_migrator", "postgres"}
+                ]
+                if privileged:
+                    raise CommandError(
+                        "The runtime role is a member of privileged roles: "
+                        f"{', '.join(sorted(privileged))}"
+                    )
 
             cursor.execute(
                 """

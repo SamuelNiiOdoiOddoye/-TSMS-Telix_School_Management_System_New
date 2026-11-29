@@ -224,7 +224,26 @@ class IndividualPermission(models.Model):
                 fields=["school", "user", "permission", "scope_type", "scope_id"],
                 name="uniq_permission_override",
                 nulls_distinct=False,
-            )
+            ),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(scope_type="school", scope_id__isnull=True)
+                    | (
+                        ~models.Q(scope_type="school")
+                        & models.Q(
+                            scope_type__in=[
+                                "branch",
+                                "department",
+                                "class",
+                                "subject",
+                                "other",
+                            ],
+                            scope_id__isnull=False,
+                        )
+                    )
+                ),
+                name="chk_individual_permission_scope",
+            ),
         ]
 
     def clean(self) -> None:
@@ -358,6 +377,25 @@ class PermissionDelegation(models.Model):
             models.CheckConstraint(
                 condition=~models.Q(delegator=models.F("delegate")),
                 name="chk_delegation_distinct_users",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(scope_type="school", scope_id__isnull=True)
+                    | (
+                        ~models.Q(scope_type="school")
+                        & models.Q(
+                            scope_type__in=[
+                                "branch",
+                                "department",
+                                "class",
+                                "subject",
+                                "other",
+                            ],
+                            scope_id__isnull=False,
+                        )
+                    )
+                ),
+                name="chk_permission_delegation_scope",
             ),
         ]
 

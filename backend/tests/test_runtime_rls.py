@@ -42,6 +42,17 @@ class RuntimeRoleRLSTests(unittest.TestCase):
                 self.assertFalse(bypass)
                 cursor.execute(
                     """
+                    SELECT granted.rolname
+                    FROM pg_auth_members membership
+                    JOIN pg_roles member ON member.oid = membership.member
+                    JOIN pg_roles granted ON granted.oid = membership.roleid
+                    WHERE member.rolname = current_user
+                    """
+                )
+                memberships = [row[0] for row in cursor.fetchall()]
+                self.assertEqual(memberships, [])
+                cursor.execute(
+                    """
                     SELECT c.relname, pg_get_userbyid(c.relowner),
                            c.relrowsecurity, c.relforcerowsecurity
                     FROM pg_class c
@@ -97,6 +108,73 @@ class RuntimeRoleRLSTests(unittest.TestCase):
                     )
                     cursor.execute("SELECT count(*) FROM tenancy_school")
                     self.assertEqual(cursor.fetchone()[0], 0)
+
+    def test_cross_tenant_update_delete_and_insert_are_denied_for_protected_tables(self) -> None:
+        operations = (
+            (
+                "accounts_permissionprofile",
+                "UPDATE accounts_permissionprofile SET name='Forged' WHERE school_id=%s",
+                "DELETE FROM accounts_permissionprofile WHERE school_id=%s",
+            ),
+            (
+                "accounts_user",
+                "UPDATE accounts_user SET first_name='Forged' WHERE school_id=%s",
+                "DELETE FROM accounts_user WHERE school_id=%s",
+            ),
+            (
+                "accounts_individualpermission",
+                "UPDATE accounts_individualpermission SET effect='deny' WHERE school_id=%s",
+                "DELETE FROM accounts_individualpermission WHERE school_id=%s",
+            ),
+            (
+                "accounts_userresponsibility",
+                "UPDATE accounts_userresponsibility SET position='forged' WHERE school_id=%s",
+                "DELETE FROM accounts_userresponsibility WHERE school_id=%s",
+            ),
+            (
+                "accounts_permissiondelegation",
+                "UPDATE accounts_permissiondelegation SET revoked_at=now() WHERE school_id=%s",
+                "DELETE FROM accounts_permissiondelegation WHERE school_id=%s",
+            ),
+            (
+                "accounts_permissionprofile_permission_catalog",
+                "UPDATE accounts_permissionprofile_permission_catalog SET permission_id='system.manage' "
+                "WHERE permissionprofile_id IN "
+                "(SELECT id FROM accounts_permissionprofile WHERE school_id=%s)",
+                "DELETE FROM accounts_permissionprofile_permission_catalog "
+                "WHERE permissionprofile_id IN "
+                "(SELECT id FROM accounts_permissionprofile WHERE school_id=%s)",
+            ),
+        )
+        with self.connect() as connection:
+            self.set_tenant(connection, self.school_a)
+            with connection.cursor() as cursor:
+                for table_name, update_sql, delete_sql in operations:
+                    cursor.execute(update_sql, [self.school_b])
+                    self.assertEqual(cursor.rowcount, 0)
+                    cursor.execute(delete_sql, [self.school_b])
+                    self.assertEqual(cursor.rowcount, 0)
+            with self.connect() as insert_connection:
+                self.set_tenant(insert_connection, self.school_a)
+                try:
+                    with insert_connection.transaction():
+                        with insert_connection.cursor() as cursor:
+                            cursor.execute(
+                                "INSERT INTO accounts_individualpermission "
+                                "(id, effect, scope_type, scope_id, created_at, permission_id, "
+                                "school_id, user_id) "
+                                "VALUES (%s, %s, %s, NULL, now(), %s, %s, %s)",
+                                [
+                                    uuid.uuid4(),
+                                    "deny",
+                                    "school",
+                                    "school.view",
+                                    self.school_b,
+                                    uuid.uuid4(),
+                                ],
+                            )
+                except psycopg.errors.InsufficientPrivilege as exc:
+                    self.assertEqual(exc.sqlstate, "42501")
 
     def test_cross_tenant_reads_and_writes_are_rejected(self) -> None:
         with self.connect() as connection:

@@ -146,3 +146,72 @@ class PostgresTenantRLSTests(TransactionTestCase):
         self.assertIsNotNone(role)
         self.assertFalse(role[0])
         self.assertFalse(role[1])
+
+    def test_database_rejects_delegation_self_approval_and_invalid_scope(self) -> None:
+        with transaction.atomic():
+            set_current_tenant(self.school_a_id)
+            with self.assertRaises(DatabaseError) as scope_error:
+                with transaction.atomic():
+                    with connection.cursor() as cursor:
+                        cursor.execute(
+                            """
+                            INSERT INTO accounts_permissiondelegation
+                            (id, scope_type, scope_id, valid_from, expires_at, revoked_at,
+                             approval_status, approved_at, created_at, approved_by_id,
+                             delegate_id, delegator_id, permission_id, school_id)
+                            VALUES
+                            (%s, 'class', NULL, now(), now() + interval '1 hour', NULL,
+                             'approved', now(), now(), %s, %s, %s, 'school.view', %s)
+                            """,
+                            [
+                                uuid.uuid4(),
+                                self.user_a.pk,
+                                self.user_b.pk,
+                                self.user_a.pk,
+                                self.school_a_id,
+                            ],
+                        )
+            self.assertEqual(scope_error.exception.__cause__.sqlstate, "23514")
+
+        with transaction.atomic():
+            set_current_tenant(self.school_a_id)
+            with self.assertRaises(DatabaseError) as self_approval_error:
+                with transaction.atomic():
+                    with connection.cursor() as cursor:
+                        cursor.execute(
+                            """
+                            INSERT INTO accounts_permissiondelegation
+                            (id, scope_type, scope_id, valid_from, expires_at, revoked_at,
+                             approval_status, approved_at, created_at, approved_by_id,
+                             delegate_id, delegator_id, permission_id, school_id)
+                            VALUES
+                            (%s, 'school', NULL, now(), now() + interval '1 hour', NULL,
+                             'approved', now(), now(), %s, %s, %s, 'school.view', %s)
+                            """,
+                            [
+                                uuid.uuid4(),
+                                self.user_a.pk,
+                                self.user_b.pk,
+                                self.user_a.pk,
+                                self.school_a_id,
+                            ],
+                        )
+            self.assertEqual(self_approval_error.exception.__cause__.sqlstate, "23514")
+
+    def test_database_rejects_invalid_individual_permission_scope(self) -> None:
+        with transaction.atomic():
+            set_current_tenant(self.school_a_id)
+            with self.assertRaises(DatabaseError) as scope_error:
+                with transaction.atomic():
+                    with connection.cursor() as cursor:
+                        cursor.execute(
+                            """
+                            INSERT INTO accounts_individualpermission
+                            (id, effect, scope_type, scope_id, created_at,
+                             permission_id, school_id, user_id)
+                            VALUES (%s, 'deny', 'class', NULL, now(),
+                                    'school.view', %s, %s)
+                            """,
+                            [uuid.uuid4(), self.school_a_id, self.user_a.pk],
+                        )
+            self.assertEqual(scope_error.exception.__cause__.sqlstate, "23514")

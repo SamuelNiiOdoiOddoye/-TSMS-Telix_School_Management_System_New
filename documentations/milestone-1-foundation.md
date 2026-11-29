@@ -172,9 +172,9 @@ SQLite is only for development and application tests; it is not RLS evidence.
 
 ## Permission and password remediation
 
-Permission codes are retained in JSON for compatibility, with a new
-`Permission` catalogue and profile relationship for the migration path. The
-foundation also contains explicit user grants/denials, school/class/subject/
+The relational `Permission` catalogue is authoritative. Migration 0005
+migrates existing profile assignments and removes the legacy JSON permission
+field. The foundation also contains explicit user grants/denials, school/class/subject/
 branch/department scopes, responsibilities, and temporary/revocable delegation.
 Effective-permission resolution starts deny-by-default, combines profile and
 catalogue permissions, applies explicit denials, checks exact scope, and adds

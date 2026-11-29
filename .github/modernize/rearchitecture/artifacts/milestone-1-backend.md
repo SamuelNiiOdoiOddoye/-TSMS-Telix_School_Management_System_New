@@ -72,7 +72,7 @@ fallback tests. The disposable cluster was stopped and deleted after the run.
 
 - The migration role was `telix_migrator`; schema migrations were applied with
   that role, while live runtime tests connected directly as `telix_app`.
-- Live PostgreSQL 18 runtime-role tests: 3 passed. They verified role identity,
+- Live PostgreSQL 18 runtime-role tests: 4 passed. They verified role identity,
   non-superuser/NOBYPASSRLS attributes, non-owner table state, missing and invalid
   tenant context, same-school visibility, cross-school read isolation and
   cross-school write rejection. `verify_rls` also passed with `telix_app`.

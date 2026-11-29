@@ -29,9 +29,13 @@ Every change to this project is recorded here, newest first. Format: [Keep a Cha
 
 #### Testing and Infrastructure
 
-- Live PostgreSQL 18: migrations 0001-0007 passed using `telix_migrator`;
-  `verify_rls` passed using `telix_app`; 3 direct runtime-role RLS tests passed
+- Live PostgreSQL 18: migrations 0001-0008 passed using `telix_migrator`;
+  `verify_rls` passed using `telix_app`; 4 direct runtime-role RLS tests passed
   using `telix_app`.
+- PostgreSQL integration suite: 27 tests executed, 26 passed and 1
+  environment-specific SQLite fallback test skipped under PostgreSQL.
+- Added database triggers for delegation self-approval prevention, scope
+  validity, and account/responsibility profile compatibility.
 - Legacy suite: 147 tests passed.
 - Django suite: 36 tests found, 29 passed and 7 PostgreSQL-only tests skipped
   under SQLite.
