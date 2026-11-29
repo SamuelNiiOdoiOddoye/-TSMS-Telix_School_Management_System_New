@@ -50,7 +50,7 @@ Every change to this project is recorded here, newest first. Format: [Keep a Cha
 - Frontend unit tests: 2 passed. Playwright: 5 passed. Production build passed.
 - Docker Compose execution remains externally blocked because Docker is not
   available in this environment.
-- Final remediated hosted run `46250676171` failed before steps in quality,
+- Final remediated hosted run `46250796941` failed before steps in quality,
   PostgreSQL RLS, web-foundation and Docker-smoke jobs; no hosted test result
   is claimed.
 - GitHub-hosted CI remains blocked until an account/runner execution exposes
