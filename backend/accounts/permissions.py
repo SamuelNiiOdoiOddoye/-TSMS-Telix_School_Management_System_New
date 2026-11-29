@@ -1,6 +1,7 @@
 """School permission codes used by API boundaries, not position labels."""
 
 from rest_framework.permissions import BasePermission
+from django.db.models import Q
 
 ACCOUNT_MANAGE = "accounts.manage"
 SCHOOL_VIEW = "school.view"
@@ -8,42 +9,67 @@ SCHOOL_VIEW = "school.view"
 
 def effective_permissions(user, *, scope_type: str = "school", scope_id=None, now=None):
     """Resolve profile, individual and active-delegation permissions; denies win."""
+    from datetime import date
+
     from django.utils import timezone
 
     if not user or not getattr(user, "is_authenticated", False):
         return frozenset()
 
+    allowed = set()
     profile = getattr(user, "permission_profile", None)
-    allowed = (
-        set(profile.permissions or []) if profile and profile.school_id == user.school_id else set()
-    )
-    if profile:
+    if profile and profile.school_id == user.school_id:
         allowed.update(profile.permission_catalog.values_list("code", flat=True))
 
-    for override in user.permission_overrides.select_related("permission").all():
-        if override.scope_type != scope_type:
+    current = now or timezone.now()
+    current_date = current.date() if hasattr(current, "date") else date.today()
+    responsibilities = user.responsibilities.select_related("profile").filter(
+        school_id=user.school_id,
+        valid_from__lte=current_date,
+    ).filter(Q(valid_until__isnull=True) | Q(valid_until__gte=current_date))
+    for responsibility in responsibilities:
+        assigned_profile = responsibility.profile
+        if (
+            not assigned_profile
+            or assigned_profile.school_id != user.school_id
+            or not _scope_applies(
+                responsibility.scope_type,
+                responsibility.scope_id,
+                scope_type,
+                scope_id,
+            )
+        ):
             continue
-        if scope_type != "school" and str(override.scope_id) != str(scope_id):
+        allowed.update(assigned_profile.permission_catalog.values_list("code", flat=True))
+
+    denied = set()
+    for override in user.permission_overrides.select_related("permission").all():
+        if not _scope_applies(override.scope_type, override.scope_id, scope_type, scope_id):
             continue
         if override.effect == "deny":
-            allowed.discard(override.permission_id)
+            denied.add(override.permission_id)
         elif override.effect == "grant":
             allowed.add(override.permission_id)
 
-    current = now or timezone.now()
     for delegation in user.delegations_received.select_related("permission").filter(
         school_id=user.school_id,
+        approval_status="approved",
         valid_from__lte=current,
         expires_at__gt=current,
         revoked_at__isnull=True,
     ):
-        if delegation.scope_type != scope_type:
-            continue
-        if scope_type != "school" and str(delegation.scope_id) != str(scope_id):
+        if not _scope_applies(delegation.scope_type, delegation.scope_id, scope_type, scope_id):
             continue
         allowed.add(delegation.permission_id)
 
+    allowed.difference_update(denied)
     return frozenset(code for code in allowed if isinstance(code, str) and code)
+
+
+def _scope_applies(assigned_type: str, assigned_id, requested_type: str, requested_id) -> bool:
+    if assigned_type == "school":
+        return True
+    return assigned_type == requested_type and str(assigned_id) == str(requested_id)
 
 
 class HasSchoolPermission(BasePermission):

@@ -70,7 +70,6 @@ class PermissionProfile(models.Model):
     school = models.ForeignKey("tenancy.School", on_delete=models.CASCADE, related_name="profiles")
     name = models.CharField(max_length=100)
     access_category = models.CharField(max_length=32, choices=ACCESS_CATEGORIES)
-    permissions = models.JSONField(default=list)
     permission_catalog = models.ManyToManyField(
         Permission,
         blank=True,
@@ -83,13 +82,6 @@ class PermissionProfile(models.Model):
         constraints = [
             models.UniqueConstraint(fields=["school", "name"], name="uniq_profile_name_per_school")
         ]
-
-    def clean(self) -> None:
-        super().clean()
-        if not isinstance(self.permissions, list) or not all(
-            isinstance(code, str) and code for code in self.permissions
-        ):
-            raise ValidationError({"permissions": "Permissions must be a list of non-empty codes."})
 
     def __str__(self) -> str:
         return f"{self.name} ({self.school_id})"
@@ -230,6 +222,7 @@ class IndividualPermission(models.Model):
             models.UniqueConstraint(
                 fields=["school", "user", "permission", "effect", "scope_type", "scope_id"],
                 name="uniq_permission_override",
+                nulls_distinct=False,
             )
         ]
 
@@ -272,6 +265,7 @@ class UserResponsibility(models.Model):
             models.UniqueConstraint(
                 fields=["school", "user", "position", "scope_type", "scope_id"],
                 name="uniq_user_responsibility",
+                nulls_distinct=False,
             )
         ]
 
@@ -293,6 +287,17 @@ class PermissionDelegation(models.Model):
     valid_from = models.DateTimeField()
     expires_at = models.DateTimeField()
     revoked_at = models.DateTimeField(null=True, blank=True)
+    APPROVAL_PENDING = "pending"
+    APPROVAL_APPROVED = "approved"
+    APPROVAL_REJECTED = "rejected"
+    APPROVAL_CHOICES = (
+        (APPROVAL_PENDING, "Pending"),
+        (APPROVAL_APPROVED, "Approved"),
+        (APPROVAL_REJECTED, "Rejected"),
+    )
+    approval_status = models.CharField(
+        max_length=12, choices=APPROVAL_CHOICES, default=APPROVAL_PENDING
+    )
     approved_by = models.ForeignKey(
         User,
         null=True,
@@ -300,6 +305,7 @@ class PermissionDelegation(models.Model):
         on_delete=models.PROTECT,
         related_name="delegations_approved",
     )
+    approved_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -307,7 +313,26 @@ class PermissionDelegation(models.Model):
             models.CheckConstraint(
                 condition=models.Q(expires_at__gt=models.F("valid_from")),
                 name="chk_delegation_expiry_after_start",
-            )
+            ),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(
+                        approval_status="pending",
+                        approved_by__isnull=True,
+                        approved_at__isnull=True,
+                    )
+                    | models.Q(
+                        approval_status__in=["approved", "rejected"],
+                        approved_by__isnull=False,
+                        approved_at__isnull=False,
+                    )
+                ),
+                name="chk_delegation_approval_state",
+            ),
+            models.CheckConstraint(
+                condition=~models.Q(delegator=models.F("delegate")),
+                name="chk_delegation_distinct_users",
+            ),
         ]
 
     def clean(self) -> None:
@@ -318,3 +343,55 @@ class PermissionDelegation(models.Model):
             raise ValidationError(
                 {"scope_id": "A delegated permission requires a scope identifier."}
             )
+        if self.approved_by_id and self.approved_by.school_id != self.school_id:
+            raise ValidationError({"approved_by": "Approver must belong to this school."})
+
+    def approve(self, actor: User) -> None:
+        """Approve only by a separate same-school user with delegation authority."""
+        from django.utils import timezone
+
+        from accounts.permissions import ACCOUNT_MANAGE, effective_permissions
+
+        if self.approval_status != self.APPROVAL_PENDING:
+            raise ValidationError({"approval_status": "Only pending delegations can be approved."})
+        if (
+            not actor.is_active
+            or actor.school_id != self.school_id
+            or actor.pk in {self.delegator_id, self.delegate_id}
+            or ACCOUNT_MANAGE not in effective_permissions(actor)
+        ):
+            raise ValidationError({"approved_by": "Actor is not authorized to approve delegation."})
+        if self.permission_id not in effective_permissions(
+            self.delegator,
+            scope_type=self.scope_type,
+            scope_id=self.scope_id,
+        ):
+            raise ValidationError(
+                {"delegator": "Delegator must hold the permission being delegated."}
+            )
+        self.approval_status = self.APPROVAL_APPROVED
+        self.approved_by = actor
+        self.approved_at = timezone.now()
+        self.full_clean()
+        self.save(update_fields=["approval_status", "approved_by", "approved_at"])
+
+    def reject(self, actor: User) -> None:
+        """Reject a pending delegation only by a separate authorized school user."""
+        from django.utils import timezone
+
+        from accounts.permissions import ACCOUNT_MANAGE, effective_permissions
+
+        if self.approval_status != self.APPROVAL_PENDING:
+            raise ValidationError({"approval_status": "Only pending delegations can be rejected."})
+        if (
+            not actor.is_active
+            or actor.school_id != self.school_id
+            or actor.pk in {self.delegator_id, self.delegate_id}
+            or ACCOUNT_MANAGE not in effective_permissions(actor)
+        ):
+            raise ValidationError({"approved_by": "Actor is not authorized to reject delegation."})
+        self.approval_status = self.APPROVAL_REJECTED
+        self.approved_by = actor
+        self.approved_at = timezone.now()
+        self.full_clean()
+        self.save(update_fields=["approval_status", "approved_by", "approved_at"])

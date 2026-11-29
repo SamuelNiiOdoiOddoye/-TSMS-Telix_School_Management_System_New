@@ -11,7 +11,7 @@ from django.core.exceptions import ValidationError
 from django.core.management.base import BaseCommand, CommandError
 from django.db import IntegrityError, transaction
 
-from accounts.models import ACCESS_ADMIN, ACCESS_STAFF, PermissionProfile, User
+from accounts.models import ACCESS_ADMIN, ACCESS_STAFF, Permission, PermissionProfile, User
 from tenancy.context import set_current_tenant
 from tenancy.models import School
 
@@ -58,29 +58,40 @@ class Command(BaseCommand):
                 )
                 school.full_clean()
                 school.save()
+                admin_permissions = [
+                    "accounts.manage",
+                    "school.view",
+                    "students.view",
+                    "students.manage",
+                    "academics.manage",
+                    "attendance.manage",
+                    "finance.view",
+                    "finance.manage",
+                    "reports.export",
+                    "system.manage",
+                ]
                 admin_profile = PermissionProfile.objects.create(
                     school=school,
                     name="School Administrator",
                     access_category=ACCESS_ADMIN,
-                    permissions=[
-                        "accounts.manage",
-                        "school.view",
-                        "students.view",
-                        "students.manage",
-                        "academics.manage",
-                        "attendance.manage",
-                        "finance.view",
-                        "finance.manage",
-                        "reports.export",
-                        "system.manage",
-                    ],
                 )
-                PermissionProfile.objects.create(
+                admin_profile.permission_catalog.set(
+                    [
+                        Permission.objects.get_or_create(
+                            code=code, defaults={"label": code}
+                        )[0]
+                        for code in admin_permissions
+                    ]
+                )
+                staff_profile = PermissionProfile.objects.create(
                     school=school,
                     name="School Staff",
                     access_category=ACCESS_STAFF,
-                    permissions=["school.view"],
                 )
+                school_view, _ = Permission.objects.get_or_create(
+                    code="school.view", defaults={"label": "View school"}
+                )
+                staff_profile.permission_catalog.add(school_view)
                 User.objects.create_user(
                     email=User.objects.normalize_email_address(options["email"]),
                     school=school,

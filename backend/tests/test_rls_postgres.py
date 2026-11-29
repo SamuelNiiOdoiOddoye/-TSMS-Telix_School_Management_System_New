@@ -11,6 +11,7 @@ from django.test import TransactionTestCase
 from accounts.models import ACCESS_ADMIN, PermissionProfile, User
 from tenancy.context import set_current_tenant
 from tenancy.models import School
+from tests.factories import create_profile
 
 
 class VerifyRLSCommandTests(TransactionTestCase):
@@ -37,10 +38,9 @@ class PostgresTenantRLSTests(TransactionTestCase):
                 name="Tenant A",
                 slug=f"tenant-a-{self.school_a_id.hex[:8]}",
             )
-            self.profile_a = PermissionProfile.objects.create(
-                school=self.school_a,
+            self.profile_a = create_profile(
+                self.school_a,
                 name="A profile",
-                access_category=ACCESS_ADMIN,
                 permissions=["accounts.manage"],
             )
             self.user_a = User.objects.create_user(
@@ -57,10 +57,9 @@ class PostgresTenantRLSTests(TransactionTestCase):
                 name="Tenant B",
                 slug=f"tenant-b-{self.school_b_id.hex[:8]}",
             )
-            self.profile_b = PermissionProfile.objects.create(
-                school=self.school_b,
+            self.profile_b = create_profile(
+                self.school_b,
                 name="B profile",
-                access_category=ACCESS_ADMIN,
                 permissions=["accounts.manage"],
             )
             self.user_b = User.objects.create_user(
@@ -80,6 +79,7 @@ class PostgresTenantRLSTests(TransactionTestCase):
             "accounts_individualpermission",
             "accounts_userresponsibility",
             "accounts_permissiondelegation",
+            "accounts_permissionprofile_permission_catalog",
         }
         with connection.cursor() as cursor:
             cursor.execute(
@@ -127,7 +127,6 @@ class PostgresTenantRLSTests(TransactionTestCase):
                         school=self.school_b,
                         name="Forged tenant profile",
                         access_category=ACCESS_ADMIN,
-                        permissions=[],
                     )
             self.assertEqual(insert_error.exception.__cause__.sqlstate, "42501")
 

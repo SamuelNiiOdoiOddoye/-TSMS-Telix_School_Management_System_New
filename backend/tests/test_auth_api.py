@@ -72,6 +72,7 @@ class AuthApiTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["user"]["email"], self.admin.email)
         self.assertEqual(response.json()["user"]["school"], str(self.school.pk))
+        self.assertIn("accounts.manage", response.json()["user"]["permissions"])
         self.assertNotIn("password", response.json()["user"])
         self.assertNotIn("last_login", response.json()["user"])
 
@@ -87,6 +88,43 @@ class AuthApiTests(TestCase):
         )
         self.assertEqual(logout.status_code, 204)
         self.assertEqual(self.client.get("/api/v1/auth/me/").status_code, 403)
+
+    def test_authenticated_user_permissions_include_current_assignments(self) -> None:
+        self.assertEqual(self.login(email=self.staff.email).status_code, 200)
+        user = self.client.get("/api/v1/auth/me/").json()["user"]
+        self.assertEqual(user["permissions"], ["school.view"])
+
+    def test_password_change_rotates_current_session_and_invalidates_other_sessions(self) -> None:
+        self.assertEqual(self.login().status_code, 200)
+        other_client = APIClient(enforce_csrf_checks=True)
+        other_csrf = other_client.get("/api/v1/auth/csrf/").json()["csrfToken"]
+        other_login = other_client.post(
+            "/api/v1/auth/login/",
+            {
+                "school_id": str(self.school.pk),
+                "email": self.admin.email,
+                "password": "School-safe-Password-908!",
+            },
+            format="json",
+            HTTP_X_CSRFTOKEN=other_csrf,
+        )
+        self.assertEqual(other_login.status_code, 200)
+
+        response = self.client.post(
+            "/api/v1/auth/password/",
+            {
+                "current_password": "School-safe-Password-908!",
+                "new_password": "Changed-Q7!Asynchronous-Password",
+                "confirm_new_password": "Changed-Q7!Asynchronous-Password",
+            },
+            format="json",
+            HTTP_X_CSRFTOKEN=self.csrf_token(),
+        )
+        self.assertEqual(response.status_code, 204)
+        self.assertEqual(self.client.get("/api/v1/auth/me/").status_code, 200)
+        self.assertEqual(other_client.get("/api/v1/auth/me/").status_code, 403)
+        self.admin.refresh_from_db()
+        self.assertTrue(self.admin.check_password("Changed-Q7!Asynchronous-Password"))
 
     def test_wrong_password_and_wrong_school_have_the_same_response(self) -> None:
         bad_password = self.login(password="incorrect")

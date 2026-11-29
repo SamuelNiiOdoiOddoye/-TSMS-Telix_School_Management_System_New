@@ -4,6 +4,7 @@ from django.conf import settings
 from django.utils import timezone
 import uuid
 from datetime import timedelta
+from django.db import IntegrityError, connection, transaction
 
 from accounts.models import (
     ACCESS_ADMIN,
@@ -11,6 +12,7 @@ from accounts.models import (
     IndividualPermission,
     Permission,
     PermissionDelegation,
+    UserResponsibility,
     User,
 )
 from accounts.permissions import effective_permissions
@@ -81,6 +83,127 @@ class UserModelTests(TestCase):
             scope_type="school",
         )
         self.assertNotIn("school.view", effective_permissions(user))
+
+    def test_denies_override_individual_grants_and_responsibility_profiles(self) -> None:
+        user = create_user(
+            self.school,
+            create_profile(self.school, name="No baseline", permissions=[]),
+        )
+        finance_profile = create_profile(
+            self.school, name="Finance responsibility", permissions=["finance.view"]
+        )
+        UserResponsibility.objects.create(
+            school=self.school,
+            user=user,
+            position="finance_officer",
+            scope_type="school",
+            valid_from=timezone.localdate(),
+            profile=finance_profile,
+        )
+        class_id = uuid.uuid4()
+        students_view = Permission.objects.get(code="students.view")
+        for code, scope_type, scope_id in (
+            ("finance.view", "school", None),
+            ("students.view", "class", class_id),
+        ):
+            IndividualPermission.objects.create(
+                school=self.school,
+                user=user,
+                permission=Permission.objects.get(code=code),
+                effect=IndividualPermission.DENY,
+                scope_type=scope_type,
+                scope_id=scope_id,
+            )
+        IndividualPermission.objects.create(
+            school=self.school,
+            user=user,
+            permission=students_view,
+            effect=IndividualPermission.GRANT,
+            scope_type="class",
+            scope_id=class_id,
+        )
+        permissions = effective_permissions(user, scope_type="class", scope_id=class_id)
+        self.assertNotIn("finance.view", permissions)
+        self.assertNotIn("students.view", permissions)
+
+    def test_approved_delegation_requires_authorized_separate_approver(self) -> None:
+        permission = Permission.objects.get(code="reports.export")
+        delegator_profile = create_profile(
+            self.school,
+            name="Delegator",
+            permissions=["accounts.manage", "reports.export"],
+        )
+        delegator = create_user(self.school, delegator_profile)
+        delegate = create_user(
+            self.school,
+            create_profile(self.school, name="Delegate", permissions=[]),
+            email="delegate-approval@example.test",
+        )
+        approver = create_user(
+            self.school,
+            create_profile(
+                self.school,
+                name="Approver",
+                permissions=["accounts.manage"],
+            ),
+            email="approver@example.test",
+        )
+        now = timezone.now()
+        delegation = PermissionDelegation.objects.create(
+            school=self.school,
+            delegator=delegator,
+            delegate=delegate,
+            permission=permission,
+            valid_from=now - timedelta(minutes=1),
+            expires_at=now + timedelta(hours=1),
+        )
+        self.assertNotIn("reports.export", effective_permissions(delegate))
+        with self.assertRaises(ValidationError):
+            delegation.approve(delegator)
+        delegation.approve(approver)
+        self.assertIn("reports.export", effective_permissions(delegate))
+        IndividualPermission.objects.create(
+            school=self.school,
+            user=delegate,
+            permission=permission,
+            effect=IndividualPermission.DENY,
+        )
+        self.assertNotIn("reports.export", effective_permissions(delegate))
+        rejected = PermissionDelegation.objects.create(
+            school=self.school,
+            delegator=delegator,
+            delegate=delegate,
+            permission=Permission.objects.get(code="finance.view"),
+            valid_from=now,
+            expires_at=now + timedelta(hours=1),
+        )
+        rejected.reject(approver)
+        self.assertNotIn("finance.view", effective_permissions(delegate))
+
+    def test_school_wide_grant_and_deny_can_coexist_without_duplicate_effects(self) -> None:
+        user = create_user(self.school, self.admin_profile)
+        permission = Permission.objects.get(code="finance.view")
+        IndividualPermission.objects.create(
+            school=self.school,
+            user=user,
+            permission=permission,
+            effect=IndividualPermission.GRANT,
+        )
+        IndividualPermission.objects.create(
+            school=self.school,
+            user=user,
+            permission=permission,
+            effect=IndividualPermission.DENY,
+        )
+        self.assertNotIn("finance.view", effective_permissions(user))
+        if connection.vendor == "postgresql":
+            with self.assertRaises(IntegrityError), transaction.atomic():
+                IndividualPermission.objects.create(
+                    school=self.school,
+                    user=user,
+                    permission=permission,
+                    effect=IndividualPermission.DENY,
+                )
 
     def test_scoped_grant_does_not_apply_to_another_scope(self) -> None:
         permission = Permission.objects.get(code="students.view")

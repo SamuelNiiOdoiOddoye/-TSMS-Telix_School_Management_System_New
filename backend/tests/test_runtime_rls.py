@@ -57,6 +57,7 @@ class RuntimeRoleRLSTests(unittest.TestCase):
                             "accounts_individualpermission",
                             "accounts_userresponsibility",
                             "accounts_permissiondelegation",
+                            "accounts_permissionprofile_permission_catalog",
                         ]
                     ],
                 )
@@ -99,15 +100,19 @@ class RuntimeRoleRLSTests(unittest.TestCase):
                     )
                     cursor.execute(
                         "INSERT INTO accounts_permissionprofile "
-                        "(id, name, access_category, permissions, created_at, school_id) "
-                        "VALUES (%s, %s, %s, %s, now(), %s)",
+                        "(id, name, access_category, created_at, school_id) "
+                        "VALUES (%s, %s, %s, now(), %s)",
                         [
                             self.profile_a,
                             "Runtime A",
                             "school_administrator",
-                            '["school.view"]',
                             self.school_a,
                         ],
+                    )
+                    cursor.execute(
+                        "INSERT INTO accounts_permissionprofile_permission_catalog "
+                        "(permissionprofile_id, permission_id) VALUES (%s, %s)",
+                        [self.profile_a, "school.view"],
                     )
             with connection.transaction():
                 self.set_tenant(connection, self.school_b)
@@ -118,15 +123,19 @@ class RuntimeRoleRLSTests(unittest.TestCase):
                     )
                     cursor.execute(
                         "INSERT INTO accounts_permissionprofile "
-                        "(id, name, access_category, permissions, created_at, school_id) "
-                        "VALUES (%s, %s, %s, %s, now(), %s)",
+                        "(id, name, access_category, created_at, school_id) "
+                        "VALUES (%s, %s, %s, now(), %s)",
                         [
                             self.profile_b,
                             "Runtime B",
                             "school_administrator",
-                            '["school.view"]',
                             self.school_b,
                         ],
+                    )
+                    cursor.execute(
+                        "INSERT INTO accounts_permissionprofile_permission_catalog "
+                        "(permissionprofile_id, permission_id) VALUES (%s, %s)",
+                        [self.profile_b, "school.view"],
                     )
 
             with connection.transaction():
@@ -135,6 +144,13 @@ class RuntimeRoleRLSTests(unittest.TestCase):
                     cursor.execute("SELECT id FROM tenancy_school")
                     ids = {row[0] for row in cursor.fetchall()}
                     self.assertEqual(ids, {self.school_a})
+                    cursor.execute(
+                        "SELECT permissionprofile_id FROM "
+                        "accounts_permissionprofile_permission_catalog"
+                    )
+                    self.assertEqual(
+                        {row[0] for row in cursor.fetchall()}, {self.profile_a}
+                    )
 
                 with self.connect() as forged_connection:
                     self.set_tenant(forged_connection, self.school_a)
@@ -143,13 +159,12 @@ class RuntimeRoleRLSTests(unittest.TestCase):
                             with forged_connection.cursor() as forged_cursor:
                                 forged_cursor.execute(
                                     "INSERT INTO accounts_permissionprofile "
-                                    "(id, name, access_category, permissions, created_at, school_id) "
-                                    "VALUES (%s, %s, %s, %s, now(), %s)",
+                                    "(id, name, access_category, created_at, school_id) "
+                                    "VALUES (%s, %s, %s, now(), %s)",
                                     [
                                         uuid.uuid4(),
                                         "Forged",
                                         "school_administrator",
-                                        "[]",
                                         self.school_b,
                                     ],
                                 )
@@ -157,6 +172,21 @@ class RuntimeRoleRLSTests(unittest.TestCase):
                         self.assertEqual(exc.sqlstate, "42501")
                     else:
                         self.fail("Cross-tenant insert unexpectedly succeeded.")
+
+                with self.connect() as forged_assignment:
+                    self.set_tenant(forged_assignment, self.school_a)
+                    try:
+                        with forged_assignment.transaction():
+                            with forged_assignment.cursor() as forged_cursor:
+                                forged_cursor.execute(
+                                    "INSERT INTO accounts_permissionprofile_permission_catalog "
+                                    "(permissionprofile_id, permission_id) VALUES (%s, %s)",
+                                    [self.profile_b, "school.view"],
+                                )
+                    except psycopg.errors.InsufficientPrivilege as exc:
+                        self.assertEqual(exc.sqlstate, "42501")
+                    else:
+                        self.fail("Cross-tenant permission assignment unexpectedly succeeded.")
 
                 with self.connect() as update_connection:
                     self.set_tenant(update_connection, self.school_a)

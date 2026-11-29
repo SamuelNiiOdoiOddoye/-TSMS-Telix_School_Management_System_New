@@ -56,7 +56,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:17-alpine
+        image: postgres:18-alpine
         env:
           POSTGRES_PASSWORD: integration-only
           POSTGRES_DB: postgres
@@ -81,8 +81,10 @@ jobs:
           PGPASSWORD=integration-only psql -h localhost -U postgres -d postgres \
             -v ON_ERROR_STOP=1 \
             -c "CREATE ROLE telix_migrator LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS PASSWORD 'integration-only'; \
-                CREATE ROLE telix_app LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS PASSWORD 'runtime-only'; \
-                CREATE DATABASE telix OWNER telix_migrator;"
+                CREATE ROLE telix_app LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS PASSWORD 'runtime-only';"
+          PGPASSWORD=integration-only psql -h localhost -U postgres -d postgres \
+            -v ON_ERROR_STOP=1 \
+            -c "CREATE DATABASE telix OWNER telix_migrator;"
           PGPASSWORD=integration-only psql -h localhost -U postgres -d telix \
             -v ON_ERROR_STOP=1 \
             -c "GRANT CONNECT ON DATABASE telix TO telix_app; \
@@ -181,3 +183,29 @@ jobs:
       - name: Run browser flows against the Django API
         run: npm run test:e2e
         working-directory: frontend
+
+  docker-smoke:
+    runs-on: ubuntu-latest
+    env:
+      POSTGRES_BOOTSTRAP_PASSWORD: ci-bootstrap-only
+      TELIX_MIGRATOR_PASSWORD: ci-migrator-only
+      TELIX_APP_PASSWORD: ci-runtime-only
+      DJANGO_SECRET_KEY: ci-only-not-a-secret
+      DJANGO_DEBUG: "1"
+      DJANGO_COOKIE_SECURE: "0"
+      DJANGO_SECURE_SSL_REDIRECT: "0"
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Build and start the Docker Compose application
+        run: docker compose up --build --wait --wait-timeout 300
+
+      - name: Verify the runtime role and application health
+        run: |
+          docker compose exec -T backend python manage.py verify_rls
+          curl --fail --retry 10 --retry-delay 2 http://127.0.0.1:8080/api/v1/health/
+
+      - name: Stop Docker Compose services
+        if: always()
+        run: docker compose down --volumes

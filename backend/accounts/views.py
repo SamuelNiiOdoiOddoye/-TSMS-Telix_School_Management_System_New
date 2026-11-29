@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from django.contrib.auth import authenticate, login, logout
+from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
 from django.db import DatabaseError, connection, transaction
 from django.http import HttpRequest
 from django.middleware.csrf import get_token
@@ -19,6 +19,7 @@ from accounts.permissions import ACCOUNT_MANAGE, SCHOOL_VIEW, HasSchoolPermissio
 from accounts.serializers import (
     AuthenticatedUserSerializer,
     LoginSerializer,
+    PasswordChangeSerializer,
     PermissionProfileSerializer,
 )
 from tenancy.context import set_current_tenant
@@ -109,6 +110,19 @@ class LoginView(AtomicAPIView):
 class LogoutView(TenantAPIView):
     def post(self, request: HttpRequest) -> Response:
         logout(request)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class PasswordChangeView(TenantAPIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request: HttpRequest) -> Response:
+        serializer = PasswordChangeSerializer(data=request.data, context={"request": request})
+        if not serializer.is_valid():
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        request.user.set_validated_password(serializer.validated_data["new_password"])
+        request.user.save(update_fields=["password"])
+        update_session_auth_hash(request, request.user)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 

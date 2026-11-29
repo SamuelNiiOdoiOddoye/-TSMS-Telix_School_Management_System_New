@@ -1,5 +1,7 @@
 """Refuse to start the application unless PostgreSQL tenant RLS is enforced."""
 
+import re
+
 from django.core.management.base import BaseCommand, CommandError
 from django.db import connection
 
@@ -10,7 +12,37 @@ EXPECTED_TABLES = (
     "accounts_individualpermission",
     "accounts_userresponsibility",
     "accounts_permissiondelegation",
+    "accounts_permissionprofile_permission_catalog",
 )
+TENANT_COLUMNS = {
+    "tenancy_school": "id",
+    "accounts_permissionprofile": "school_id",
+    "accounts_user": "school_id",
+    "accounts_individualpermission": "school_id",
+    "accounts_userresponsibility": "school_id",
+    "accounts_permissiondelegation": "school_id",
+}
+PERMISSION_ASSIGNMENT_EXPRESSION = """
+EXISTS (
+    SELECT 1
+    FROM accounts_permissionprofile
+    WHERE accounts_permissionprofile.id =
+          accounts_permissionprofile_permission_catalog.permissionprofile_id
+)
+"""
+
+
+def _normalize_expression(expression: str | None) -> str:
+    if expression is None:
+        return ""
+    expression = re.sub(r"::(?:text|pg_catalog\.text)\b", "", expression, flags=re.IGNORECASE)
+    return re.sub(r'[\s()"`]', "", expression).lower()
+
+
+def _expected_expression(column: str) -> str:
+    return _normalize_expression(
+        f"{column}::text = NULLIF(current_setting('app.tenant_id', true), '')"
+    )
 
 
 class Command(BaseCommand):
@@ -68,16 +100,14 @@ class Command(BaseCommand):
             table_privileges = {row[0]: row[1:] for row in cursor.fetchall()}
             cursor.execute(
                 """
-                SELECT tablename
+                SELECT tablename, policyname, permissive, roles, cmd, qual, with_check
                 FROM pg_policies
                 WHERE schemaname = current_schema()
-                  AND policyname = 'tenant_isolation'
-                  AND qual IS NOT NULL
-                  AND with_check IS NOT NULL
-                  AND cmd = 'ALL'
-                """
+                  AND tablename = ANY(%s)
+                """,
+                [list(EXPECTED_TABLES)],
             )
-            policy_tables = {row[0] for row in cursor.fetchall()}
+            policies = cursor.fetchall()
 
         missing = sorted(set(EXPECTED_TABLES) - table_state.keys())
         if missing:
@@ -90,9 +120,35 @@ class Command(BaseCommand):
                 "RLS must be enabled and forced, with a separate non-owning app role; "
                 f"invalid tables: {', '.join(sorted(unenforced))}"
             )
-        no_policy = sorted(set(EXPECTED_TABLES) - policy_tables)
-        if no_policy:
-            raise CommandError(f"Tenant policies are missing: {', '.join(no_policy)}")
+        policies_by_table = {}
+        for policy in policies:
+            policies_by_table.setdefault(policy[0], []).append(policy[1:])
+        invalid_policies = []
+        for table_name in EXPECTED_TABLES:
+            table_policies = policies_by_table.get(table_name, [])
+            if len(table_policies) != 1:
+                invalid_policies.append(table_name)
+                continue
+            name, permissive, roles, command, using, with_check = table_policies[0]
+            expected = (
+                _normalize_expression(PERMISSION_ASSIGNMENT_EXPRESSION)
+                if table_name == "accounts_permissionprofile_permission_catalog"
+                else _expected_expression(TENANT_COLUMNS[table_name])
+            )
+            if (
+                name != "tenant_isolation"
+                or permissive != "PERMISSIVE"
+                or [role.lower() for role in roles] != ["public"]
+                or command != "ALL"
+                or _normalize_expression(using) != expected
+                or _normalize_expression(with_check) != expected
+            ):
+                invalid_policies.append(table_name)
+        if invalid_policies:
+            raise CommandError(
+                "Tenant RLS policies are missing, broadened, or supplemented by additional "
+                f"policies: {', '.join(sorted(invalid_policies))}"
+            )
         missing_privileges = [
             name for name, privileges in table_privileges.items() if not all(privileges)
         ]
