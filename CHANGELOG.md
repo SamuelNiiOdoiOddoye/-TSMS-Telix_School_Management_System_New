@@ -6,6 +6,41 @@ Every change to this project is recorded here, newest first. Format: [Keep a Cha
 
 ## [Unreleased]
 
+### Milestone 1 Final Remediation - 2026-11-29
+
+#### Security and Authorization
+
+- Corrected the protected-table runtime assertion to compare an explicit
+  seven-table set with the live PostgreSQL catalogue instead of asserting a
+  stale row count.
+- Strengthened `verify_rls` to inspect exact tenant policy expressions and
+  reject missing or additional policies.
+- Effective permissions now subtract explicit denials after profile,
+  responsibility, grant and delegation sources. Delegations require approval
+  and live delegator authority; inactive, denied, out-of-scope and expired
+  delegator authority no longer grants access.
+- Responsibility profiles must match the user's account category and school;
+  PostgreSQL triggers enforce direct and responsibility profile category
+  compatibility.
+- Conflicting individual grant/deny records are prevented by a database unique
+  constraint independent of effect.
+- Migration 0007 adds live-authority constraints and corrects the permission
+  catalogue assignment RLS expression to include tenant context.
+
+#### Testing and Infrastructure
+
+- Live PostgreSQL 18: migrations 0001-0007 passed using `telix_migrator`;
+  `verify_rls` passed using `telix_app`; 3 direct runtime-role RLS tests passed
+  using `telix_app`.
+- Legacy suite: 147 tests passed.
+- Django suite: 36 tests found, 29 passed and 7 PostgreSQL-only tests skipped
+  under SQLite.
+- Frontend unit tests: 2 passed. Playwright: 5 passed. Production build passed.
+- Docker Compose execution remains externally blocked because Docker is not
+  available in this environment.
+- GitHub-hosted CI remains blocked until an account/runner execution exposes
+  real job steps and logs.
+
 ### Milestone 1 Audit Remediation - 2026-11-28
 
 #### Security

@@ -189,6 +189,22 @@ missing non-interactive password configuration.
 Session inactivity uses a 25-minute cookie and database-session expiration;
 session activity renews expiration. Logout invalidates the session.
 
+Effective permissions are resolved from the relational permission catalogue,
+compatible responsibility profiles, scoped individual grants and approved
+delegations. Explicit denials are subtracted last and therefore always win.
+A delegation only grants access when the delegator is active and live authority
+can establish the exact delegated permission and scope. Delegated permissions
+cannot be re-delegated. Responsibility and direct profiles must match the
+account category; PostgreSQL triggers reject incompatible relationships even
+when Django model validation is bypassed.
+
+The protected-table catalogue is:
+`tenancy_school`, `accounts_permissionprofile`, `accounts_user`,
+`accounts_individualpermission`, `accounts_userresponsibility`,
+`accounts_permissiondelegation`, and
+`accounts_permissionprofile_permission_catalog`. `verify_rls` compares the
+complete set, forced RLS state, exact policy expressions and runtime privileges.
+
 ## Documentation references
 
 - [Django 5.2 installation and Python support](https://docs.djangoproject.com/en/5.2/intro/install/)
