@@ -31,14 +31,21 @@ JSON-backed workflows remain intact.
   explicit finance approval before posting a payment.
 - `DeviceAuthorization` and `SyncChange` enforce bounded offline expiry,
   revocation, and explicit server/device conflict records.
+- Django `records` models now define tenant-owned students, teachers, subjects,
+  enrollments, payments, and attendance, with initial uniqueness constraints
+  and PostgreSQL RLS migration support.
+- Backend checks and migration-drift checks pass; 25 backend authentication/API
+  tests pass on SQLite. PostgreSQL RLS execution still requires the configured
+  non-owner PostgreSQL test environment.
 - Desktop suite: 146 passed, 1 skipped, 12 subtests passed.
 - Focused staging/storage suite: 8 passed.
 - Ruff checks passed for the new platform layer and its tests.
 
 ## Not yet implemented
 
-PostgreSQL-backed student, teacher, academic, attendance, and finance domain
-APIs; production JSON migration/conflict tooling; payment-provider adapters;
+PostgreSQL-backed domain APIs and frontend workflows; production JSON
+migration adapters that persist approved records into those models;
+payment-provider adapters;
 remote control-plane integration; encrypted backup key management; VPN and
 certificate provisioning; full offline queue persistence; and end-to-end web
 workflows still require dedicated milestones. The local services above are
