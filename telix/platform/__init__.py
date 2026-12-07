@@ -8,6 +8,7 @@ from telix.platform.devices import DeviceAuthorization, DeviceStatus
 from telix.platform.import_review import ImportCandidate, ImportReviewService, ImportStatus
 from telix.platform.deployment import DeploymentProfile
 from telix.platform.payments import PaymentEvent, PaymentWebhookError, PaymentWebhookVerifier
+from telix.platform.control_plane import ControlCommand, ControlCommandVerifier, ControlPlaneError
 
 __all__ = [
     "JsonStagingService",
@@ -29,4 +30,7 @@ __all__ = [
     "PaymentEvent",
     "PaymentWebhookError",
     "PaymentWebhookVerifier",
+    "ControlCommand",
+    "ControlCommandVerifier",
+    "ControlPlaneError",
 ]
