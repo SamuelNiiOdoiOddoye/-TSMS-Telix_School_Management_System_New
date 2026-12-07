@@ -71,7 +71,8 @@ JSON-backed workflows remain intact.
   into that provider-neutral payment contract; credentials and delivery remain
   deployment concerns.
 - Encrypted backup artifacts now use authenticated Fernet encryption, and the
-  offline synchronization queue persists pending/applied/conflict state.
+  offline synchronization queue persists pending/applied/conflict state with
+  idempotent enqueue and retained conflict context.
 - Verified control commands can now execute local license transitions and write
   corresponding audit events after tenant and signature validation.
 - `DeviceRegistry` now persists tenant-scoped enrollment, revocation, and
@@ -98,6 +99,6 @@ delivery;
 provider-specific payment adapters and persistent remote control-plane
 execution; external key escrow custody and durable key-ring persistence;
 provider settlement adapters; VPN and
-certificate provisioning; full offline queue persistence; and end-to-end web
+certificate provisioning; and end-to-end web
 workflows still require dedicated milestones. The local services above are
 tested foundations, not a completed hosted production platform.
