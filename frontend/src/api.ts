@@ -11,6 +11,14 @@ export interface AuthenticatedUser {
   permissions: string[];
 }
 
+export interface StudentRecord {
+  id: string;
+  external_id: string;
+  first_name: string;
+  last_name: string;
+  status: string;
+}
+
 interface ApiError {
   detail?: string;
 }
@@ -90,4 +98,8 @@ export async function signOut(): Promise<void> {
     { method: "POST", body: JSON.stringify({}) },
     csrfToken,
   );
+}
+
+export async function listStudents(): Promise<StudentRecord[]> {
+  return jsonRequest<StudentRecord[]>("/api/v1/records/students/");
 }

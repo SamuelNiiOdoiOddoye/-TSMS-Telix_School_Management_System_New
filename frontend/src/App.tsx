@@ -1,6 +1,6 @@
 import { FormEvent, useEffect, useState } from "react";
 
-import { AuthenticatedUser, getCurrentUser, signIn, signOut } from "./api";
+import { AuthenticatedUser, getCurrentUser, listStudents, signIn, signOut, StudentRecord } from "./api";
 
 const categoryLabels: Record<AuthenticatedUser["access_category"], string> = {
   school_administrator: "School Administrator",
@@ -15,6 +15,8 @@ export default function App() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [students, setStudents] = useState<StudentRecord[]>([]);
+  const [loadingStudents, setLoadingStudents] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -55,6 +57,18 @@ export default function App() {
       setUser(null);
     } catch {
       setError("Unable to end this session. Please try again.");
+    }
+  }
+
+  async function handleLoadStudents() {
+    setError("");
+    setLoadingStudents(true);
+    try {
+      setStudents(await listStudents());
+    } catch {
+      setError("Unable to load students for this school.");
+    } finally {
+      setLoadingStudents(false);
     }
   }
 
@@ -109,9 +123,21 @@ export default function App() {
             </div>
           </dl>
           <p className="mt-8 rounded-lg bg-slate-800 p-4 text-sm text-slate-300">
-            This milestone establishes secure identity and school scope. School workflows will be
-            added in later migration phases; the existing desktop application remains available.
+            School records are accessed through the authenticated, tenant-scoped school API.
           </p>
+          <section className="mt-6 border-t border-slate-700 pt-6" aria-labelledby="students-heading">
+            <div className="flex items-center justify-between gap-4">
+              <h2 id="students-heading" className="text-xl font-semibold">Students</h2>
+              <button className="rounded-lg border border-slate-600 px-3 py-2 text-sm font-semibold hover:bg-slate-800 disabled:opacity-60" onClick={handleLoadStudents} type="button" disabled={loadingStudents}>
+                {loadingStudents ? "Loading…" : "Load students"}
+              </button>
+            </div>
+            {students.length > 0 ? (
+              <ul className="mt-4 divide-y divide-slate-700" aria-label="Student records">
+                {students.map((student) => <li className="flex justify-between py-3" key={student.id}><span>{student.first_name} {student.last_name}</span><span className="text-sm text-slate-400">{student.external_id}</span></li>)}
+              </ul>
+            ) : <p className="mt-4 text-sm text-slate-400">Load the school’s student records when needed.</p>}
+          </section>
         </section>
       </main>
     );
