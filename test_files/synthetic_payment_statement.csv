@@ -1,0 +1,3 @@
+transaction_id,transaction_date,amount,reference,description
+DEMO-TX-001,2026-01-15,100.00,DEMO-RECEIPT-001,Synthetic tuition payment
+DEMO-TX-002,2026-01-16,75.50,DEMO-RECEIPT-002,Synthetic transport payment

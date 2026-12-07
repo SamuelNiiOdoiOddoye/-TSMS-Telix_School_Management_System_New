@@ -25,7 +25,7 @@ jobs:
           cache: pip
 
       - name: Install package and development tools
-        run: python -m pip install -e ".[dev]"
+        run: python -m pip install -e ".[dev,web]"
 
       - name: Check lint
         run: ruff check .
@@ -38,3 +38,184 @@ jobs:
 
       - name: Run tests
         run: python -m unittest discover -s tests -t .
+
+      - name: Check Django backend
+        run: python backend/manage.py check
+        env:
+          DJANGO_DEBUG: "1"
+          DJANGO_SECRET_KEY: ci-only-not-a-secret
+
+      - name: Run backend tests with SQLite (not an RLS verification)
+        run: python manage.py test tests -v 1
+        working-directory: backend
+        env:
+          DJANGO_DEBUG: "1"
+          DJANGO_SECRET_KEY: ci-only-not-a-secret
+
+  postgres-rls:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_PASSWORD: integration-only
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Create non-bypass migration/test role
+        run: |
+          PGPASSWORD=integration-only psql -h localhost -U postgres -d postgres \
+            -v ON_ERROR_STOP=1 \
+            -c "CREATE ROLE telix_migrator LOGIN NOSUPERUSER CREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS PASSWORD 'integration-only'; \
+                CREATE ROLE telix_app LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS PASSWORD 'runtime-only';"
+          PGPASSWORD=integration-only psql -h localhost -U postgres -d postgres \
+            -v ON_ERROR_STOP=1 \
+            -c "CREATE DATABASE telix OWNER telix_migrator;"
+          PGPASSWORD=integration-only psql -h localhost -U postgres -d telix \
+            -v ON_ERROR_STOP=1 \
+            -c "GRANT CONNECT ON DATABASE telix TO telix_app; \
+                GRANT USAGE ON SCHEMA public TO telix_app; \
+                REVOKE CREATE ON SCHEMA public FROM PUBLIC; \
+                ALTER DEFAULT PRIVILEGES FOR ROLE telix_migrator IN SCHEMA public \
+                  GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO telix_app; \
+                ALTER DEFAULT PRIVILEGES FOR ROLE telix_migrator IN SCHEMA public \
+                  GRANT USAGE, SELECT ON SEQUENCES TO telix_app;"
+
+      - name: Install package and web test dependencies
+        run: python -m pip install -e ".[dev,web]"
+
+      - name: Verify Django configuration and migrations
+        run: |
+          python manage.py migrate --noinput
+          python manage.py check
+          python manage.py makemigrations --check --dry-run
+        working-directory: backend
+        env:
+          DJANGO_SECRET_KEY: ci-only-not-a-secret
+          DB_ENGINE: postgresql
+          DB_NAME: telix
+          DB_USER: telix_migrator
+          DB_PASSWORD: integration-only
+          DB_HOST: localhost
+          DB_PORT: "5432"
+
+      - name: Run PostgreSQL RLS and API integration tests
+        run: python manage.py test tests -v 2
+        working-directory: backend
+        env:
+          DJANGO_SECRET_KEY: ci-only-not-a-secret
+          DB_ENGINE: postgresql
+          DB_NAME: telix
+          DB_USER: telix_migrator
+          DB_PASSWORD: integration-only
+          DB_HOST: localhost
+          DB_PORT: "5432"
+
+      - name: Run actual telix_app runtime-role RLS tests
+        run: python -m unittest tests.test_runtime_rls -v
+        working-directory: backend
+        env:
+          TELIX_RUNTIME_RLS_DSN: postgresql://telix_app:runtime-only@127.0.0.1:5432/telix
+
+      - name: Verify RLS with the deployed telix_app role
+        run: python manage.py verify_rls
+        working-directory: backend
+        env:
+          DJANGO_SECRET_KEY: ci-only-not-a-secret
+          DB_ENGINE: postgresql
+          DB_NAME: telix
+          DB_USER: telix_app
+          DB_PASSWORD: runtime-only
+          DB_HOST: localhost
+          DB_PORT: "5432"
+
+  web-foundation:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install Django backend dependencies
+        run: python -m pip install -e ".[web]"
+
+      - name: Install locked frontend dependencies
+        run: npm ci
+        working-directory: frontend
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+        working-directory: frontend
+
+      - name: Run frontend unit tests
+        run: npm test
+        working-directory: frontend
+
+      - name: Build frontend
+        run: npm run build
+        working-directory: frontend
+
+      - name: Run browser flows against the Django API
+        run: npm run test:e2e
+        working-directory: frontend
+
+  docker-smoke:
+    runs-on: ubuntu-latest
+    env:
+      POSTGRES_BOOTSTRAP_PASSWORD: ci-bootstrap-only
+      TELIX_MIGRATOR_PASSWORD: ci-migrator-only
+      TELIX_APP_PASSWORD: ci-runtime-only
+      DJANGO_SECRET_KEY: ci-only-not-a-secret
+      DJANGO_DEBUG: "1"
+      DJANGO_COOKIE_SECURE: "0"
+      DJANGO_SECURE_SSL_REDIRECT: "0"
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Build and start the Docker Compose application
+        run: docker compose up --build --wait --wait-timeout 300
+
+      - name: Verify the runtime role and application health
+        run: |
+          docker compose exec -T backend python manage.py verify_rls
+          curl --fail --retry 10 --retry-delay 2 http://127.0.0.1:8080/api/v1/health/
+
+      - name: Bootstrap synthetic school and verify authentication
+        run: |
+          docker compose exec -T \
+            -e TELIX_BOOTSTRAP_ADMIN_PASSWORD=Compose-Q7!Synthetic-908 \
+            backend python manage.py bootstrap_school_admin \
+              --school-name "Compose Acceptance School" \
+              --school-slug "compose-acceptance-school" \
+              --school-id "46fbd0d5-fd9c-4457-aee0-955191aa4a1f" \
+              --email "admin@compose.test"
+
+      - name: Stop Docker Compose services
+        if: always()
+        run: docker compose down --volumes

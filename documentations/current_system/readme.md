@@ -23,7 +23,7 @@ Local JSON files
 - `main.py`, `telix/__main__.py`: application entry points.
 - `telix/ui/`: login, application shell, tabs, widgets, feedback, and presentation.
 - `telix/authentication/`: local accounts, password hashing, sessions, roles, and user management.
-- `telix/students/`, `telix/teachers/`, `telix/academics/`, `telix/attendance/`, `telix/finance/`: domain and service logic.
+- `telix/students/`, `telix/teachers/`, `telix/academics/`, `telix/attendance/`, `telix/finance/`: domain and service logic, including the desktop subject-attendance and statement-review workflows.
 - `telix/services/`: service composition and cross-domain workflows.
 - `telix/storage/`: JSON persistence and per-file backup/replace behaviour.
 - `telix/reports/`: CSV export.
@@ -35,8 +35,8 @@ Local JSON files
 - Student and teacher records.
 - Academic years, terms, classes, subjects, enrollments, and teacher assignments.
 - Academic records, assessment components, grading profiles, and scores.
-- Daily attendance records associated with the applicable enrollment (one student/date record; no subject-specific attendance).
-- Manual finance entries, payment balances/credits, expense tracking, and summaries. There is no bank/mobile-money statement import or extraction.
+- Daily and subject/session attendance records with duplicate protection.
+- Manual finance entries, payment balances/credits, expense tracking, and summaries, plus review-first bank/mobile-money statement candidate extraction.
 - Dashboard, role-scoped reports, and CSV export.
 - Input validation, local operational logging, and exception diagnostics.
 
@@ -69,7 +69,7 @@ The intended account model excludes Student as an available school account categ
 - No encryption at rest in the application storage layer.
 - No school tenancy boundary or network isolation implementation.
 - No school VPN, central school server, device enrollment/revocation, offline authorization, or synchronization implementation.
-- No subject-specific attendance, bank/mobile-money payment statement extraction, complete lifecycle audit timeline, accounting package, or academic-period fee allocation.
+- No complete hosted lifecycle audit timeline in the legacy desktop client, accounting package, or academic-period fee allocation.
 - No production installer or deployment orchestration for the target school-local architecture.
 
 ## Quality and acceptance

@@ -14,14 +14,19 @@ The agreed direction includes a school-local server and school-specific data iso
 
 These are target requirements and are not present in the current desktop application.
 
-## V1 functional requirements still outstanding
+## V1 functional requirements status
 
-The current desktop implementation has daily attendance and manual payment entry. The following requirements remain part of the intended V1 functional scope but are **not implemented in the current code**:
+Subject-specific attendance is implemented in the desktop service layer through
+`SubjectAttendanceService`, with duplicate protection and tests. Statement
+extraction is implemented as a review-first workflow through
+`StatementImportService`; candidates remain pending until an authorized
+approval posts the payment. These local workflows are tested foundations and
+still require manual school acceptance and provider-specific production
+integration before being treated as a hosted release gate.
 
-- **Subject-specific attendance:** in addition to general/daily attendance, authorized users must be able to record and review a student's attendance for a particular subject/session. The final relationship to timetable/teacher assignments, duplicate key, and reporting rules require specification.
-- **Payment statement extraction:** allow an authorized finance workflow to process a bank or mobile-money statement and identify candidate incoming transactions. A safe proposed workflow is to show extracted candidates to an authorized finance officer for review, matching, correction, and approval before any transaction is posted to student balances. Automatic posting of unverified extraction results is not recommended. Supported statement formats, reconciliation keys, duplicate detection, exception handling, and audit requirements remain to be specified and approved.
-
-These are V1 requirements, not V2-only wishlist items. Until implemented and accepted, the current build must be described as daily attendance plus manual payment entry only.
+The remaining V1 gaps are operational deployment, provider integration,
+security review, and representative manual acceptance—not the existence of
+the two domain workflows themselves.
 
 ## V2 direction
 

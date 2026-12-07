@@ -25,6 +25,8 @@ from telix.ui.tabs.reports import ReportsTab
 from telix.ui.tabs.students import StudentsTab
 from telix.ui.tabs.teachers import TeachersTab
 from telix.ui.tabs.users import UserManagementTab
+from telix.ui.tabs.subject_attendance import SubjectAttendanceTab
+from telix.ui.tabs.statement_review import StatementReviewTab
 from telix.ui.theme import configure_style
 from telix.ui.window import apply_window_icon
 
@@ -40,6 +42,8 @@ TAB_CLASSES: tuple[type[BaseTab], ...] = (
     ReportsTab,
     FinanceTab,
     UserManagementTab,
+    SubjectAttendanceTab,
+    StatementReviewTab,
 )
 
 
@@ -118,6 +122,8 @@ class SchoolManagementSystem:
             "reports": {SUPER_ADMIN, ADMIN, TEACHER, FINANCE_OFFICER, STUDENT},
             "finance": {SUPER_ADMIN, ADMIN, FINANCE_OFFICER},
             "users": {SUPER_ADMIN, ADMIN},
+            "subject_attendance": {SUPER_ADMIN, ADMIN, TEACHER},
+            "statement_review": {SUPER_ADMIN, ADMIN, FINANCE_OFFICER},
         }
         for tab_class in TAB_CLASSES:
             if user.role not in visible_roles.get(tab_class.key, set()):
