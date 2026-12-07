@@ -14,7 +14,7 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
-from accounts.models import PermissionProfile
+from accounts.models import PermissionDelegation, PermissionProfile
 from accounts.permissions import ACCOUNT_MANAGE, SCHOOL_VIEW, HasSchoolPermission
 from accounts.serializers import (
     AuthenticatedUserSerializer,
@@ -22,6 +22,7 @@ from accounts.serializers import (
     PasswordChangeSerializer,
     PermissionProfileSerializer,
     UserCreateSerializer,
+    PermissionDelegationSerializer,
 )
 from tenancy.context import set_current_tenant
 from tenancy.models import School
@@ -161,3 +162,32 @@ class UserCreateView(TenantAPIView):
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
         return Response(AuthenticatedUserSerializer(user).data, status=status.HTTP_201_CREATED)
+
+
+class DelegationListCreateView(TenantAPIView):
+    permission_classes = [IsAuthenticated, HasSchoolPermission]
+    required_permission = ACCOUNT_MANAGE
+
+    def get(self, request: HttpRequest) -> Response:
+        rows = PermissionDelegation.objects.filter(school_id=request.user.school_id).order_by("-created_at")
+        return Response(PermissionDelegationSerializer(rows, many=True, context={"request": request}).data)
+
+    def post(self, request: HttpRequest) -> Response:
+        serializer = PermissionDelegationSerializer(data=request.data, context={"request": request})
+        serializer.is_valid(raise_exception=True)
+        return Response(serializer.data if (delegation := serializer.save()) else {}, status=status.HTTP_201_CREATED)
+
+
+class DelegationDecisionView(TenantAPIView):
+    permission_classes = [IsAuthenticated, HasSchoolPermission]
+    required_permission = ACCOUNT_MANAGE
+
+    def post(self, request: HttpRequest, pk, decision: str) -> Response:
+        delegation = PermissionDelegation.objects.get(pk=pk, school_id=request.user.school_id)
+        if decision == "approve":
+            delegation.approve(request.user)
+        elif decision == "reject":
+            delegation.reject(request.user)
+        else:
+            return Response({"detail": "Unsupported delegation decision."}, status=status.HTTP_400_BAD_REQUEST)
+        return Response(PermissionDelegationSerializer(delegation, context={"request": request}).data)

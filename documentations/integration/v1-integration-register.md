@@ -89,6 +89,9 @@ JSON-backed workflows remain intact.
 - The React workspace now exposes that account workflow to users with
   `accounts.manage`, including on-demand, category-matched permission-profile
   selection while keeping it hidden from other roles.
+- Tenant-scoped delegation endpoints now create pending requests and support
+  separate authorized approval or rejection through the existing governance
+  rules; self-approval remains prohibited.
 - Backup keys now support versioned rotation/retirement, and settlement
   reconciliation flags duplicate, unpaid, and already-posted provider events.
 - Backup key rings can be exported/imported only as encrypted escrow packages

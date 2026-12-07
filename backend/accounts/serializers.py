@@ -5,7 +5,7 @@ from rest_framework import serializers
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 
-from accounts.models import PermissionProfile, User
+from accounts.models import Permission, PermissionDelegation, PermissionProfile, User
 from accounts.permissions import effective_permissions
 
 
@@ -82,6 +82,32 @@ class UserCreateSerializer(serializers.Serializer):
     def create(self, validated_data):
         password = validated_data.pop("password")
         return User.objects.create_user(password=password, school=self.context["request"].user.school, **validated_data)
+
+
+class PermissionDelegationSerializer(serializers.ModelSerializer):
+    delegate = serializers.PrimaryKeyRelatedField(queryset=User.objects.all())
+    permission = serializers.SlugRelatedField(slug_field="code", queryset=Permission.objects.all())
+
+    class Meta:
+        model = PermissionDelegation
+        fields = ["id", "delegate", "permission", "scope_type", "scope_id", "valid_from", "expires_at", "approval_status", "revoked_at", "created_at"]
+        read_only_fields = ["id", "approval_status", "revoked_at", "created_at"]
+
+    def validate(self, attrs):
+        request = self.context["request"]
+        delegate = attrs["delegate"]
+        permission = attrs["permission"]
+        if delegate.school_id != request.user.school_id or delegate.pk == request.user.pk:
+            raise serializers.ValidationError({"delegate": "Delegate must be another active user in this school."})
+        if not delegate.is_active:
+            raise serializers.ValidationError({"delegate": "Delegate must be active."})
+        if not permission.is_delegable:
+            raise serializers.ValidationError({"permission": "This permission cannot be delegated."})
+        return attrs
+
+    def create(self, validated_data):
+        request = self.context["request"]
+        return PermissionDelegation.objects.create(school=request.user.school, delegator=request.user, **validated_data)
 
 
 class AuthenticatedUserSerializer(serializers.ModelSerializer):

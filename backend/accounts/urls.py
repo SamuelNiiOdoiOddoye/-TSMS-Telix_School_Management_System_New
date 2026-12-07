@@ -10,6 +10,8 @@ from accounts.views import (
     PasswordChangeView,
     PermissionProfileListView,
     UserCreateView,
+    DelegationListCreateView,
+    DelegationDecisionView,
 )
 
 urlpatterns = [
@@ -26,4 +28,6 @@ urlpatterns = [
         name="permission-profiles",
     ),
     path("users/", UserCreateView.as_view(), name="user-create"),
+    path("delegations/", DelegationListCreateView.as_view(), name="delegation-list-create"),
+    path("delegations/<uuid:pk>/<str:decision>/", DelegationDecisionView.as_view(), name="delegation-decision"),
 ]
