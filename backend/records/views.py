@@ -22,6 +22,14 @@ class SchoolRecordListCreateView(TenantAPIView, generics.ListCreateAPIView):
         return self.model.objects.filter(school_id=self.request.user.school_id)
 
 
+class SchoolRecordDetailView(TenantAPIView, generics.RetrieveUpdateDestroyAPIView):
+    permission_classes = [IsAuthenticated, HasSchoolPermission]
+    required_permission = SCHOOL_VIEW
+
+    def get_queryset(self):
+        return self.model.objects.filter(school_id=self.request.user.school_id)
+
+
 class StudentListCreateView(SchoolRecordListCreateView):
     model = Student
     serializer_class = StudentSerializer
@@ -48,5 +56,35 @@ class PaymentListCreateView(SchoolRecordListCreateView):
 
 
 class AttendanceListCreateView(SchoolRecordListCreateView):
+    model = Attendance
+    serializer_class = AttendanceSerializer
+
+
+class StudentDetailView(SchoolRecordDetailView):
+    model = Student
+    serializer_class = StudentSerializer
+
+
+class TeacherDetailView(SchoolRecordDetailView):
+    model = Teacher
+    serializer_class = TeacherSerializer
+
+
+class SubjectDetailView(SchoolRecordDetailView):
+    model = Subject
+    serializer_class = SubjectSerializer
+
+
+class EnrollmentDetailView(SchoolRecordDetailView):
+    model = Enrollment
+    serializer_class = EnrollmentSerializer
+
+
+class PaymentDetailView(SchoolRecordDetailView):
+    model = Payment
+    serializer_class = PaymentSerializer
+
+
+class AttendanceDetailView(SchoolRecordDetailView):
     model = Attendance
     serializer_class = AttendanceSerializer
