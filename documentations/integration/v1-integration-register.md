@@ -36,6 +36,8 @@ JSON-backed workflows remain intact.
   and PostgreSQL RLS migration support.
 - Academic years, terms, classes, assessments, and expenses now have tenant-
   owned models and RLS migrations as well.
+- CRUD API routes now cover those academic and finance entities alongside the
+  initial student, teacher, enrollment, payment, and attendance routes.
 - Backend checks and migration-drift checks pass; 25 backend authentication/API
   tests pass on SQLite. PostgreSQL RLS execution still requires the configured
   non-owner PostgreSQL test environment.
