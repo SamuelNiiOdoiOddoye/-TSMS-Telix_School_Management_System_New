@@ -25,14 +25,21 @@ JSON-backed workflows remain intact.
   and checksums, excluding unlisted files such as user credentials.
 - `BackupService` verifies tenant identity, checksums, and archive filenames
   before restoring an export.
+- `SubjectAttendanceService` supports subject/session/date attendance with
+  duplicate protection.
+- `StatementImportService` extracts CSV payment candidates and requires an
+  explicit finance approval before posting a payment.
+- `DeviceAuthorization` and `SyncChange` enforce bounded offline expiry,
+  revocation, and explicit server/device conflict records.
 - Desktop suite: 146 passed, 1 skipped, 12 subtests passed.
 - Focused staging/storage suite: 8 passed.
 - Ruff checks passed for the new platform layer and its tests.
 
 ## Not yet implemented
 
-Student, teacher, academic, attendance, device, offline
-authorization, synchronization, payment-provider adapters, and remote control
-plane integration still require dedicated milestones. The local licensing,
-audit, and safe-export primitives do not by themselves constitute a hosted
-payment or remote management service.
+PostgreSQL-backed student, teacher, academic, attendance, and finance domain
+APIs; production JSON migration/conflict tooling; payment-provider adapters;
+remote control-plane integration; encrypted backup key management; VPN and
+certificate provisioning; full offline queue persistence; and end-to-end web
+workflows still require dedicated milestones. The local services above are
+tested foundations, not a completed hosted production platform.
