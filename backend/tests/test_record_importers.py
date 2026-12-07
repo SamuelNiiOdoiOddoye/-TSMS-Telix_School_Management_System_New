@@ -1,7 +1,7 @@
 from django.test import TestCase
 
 from records.importers import ApprovedRecordImporter, ImportOutcome
-from records.models import Attendance, Enrollment, Payment, Student, Subject
+from records.models import Attendance, Enrollment, Payment, Student
 from tests.factories import create_school
 
 
