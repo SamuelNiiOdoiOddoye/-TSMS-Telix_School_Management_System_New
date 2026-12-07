@@ -40,6 +40,8 @@ JSON-backed workflows remain intact.
   initial student, teacher, enrollment, payment, and attendance routes.
 - Record API reads require `school.view`; mutations require the separate
   `records.manage` permission.
+- The React workspace now exposes on-demand collection browsing for all current
+  school record, academic, attendance, and finance API collections.
 - Backend checks and migration-drift checks pass; 25 backend authentication/API
   tests pass on SQLite. PostgreSQL RLS execution still requires the configured
   non-owner PostgreSQL test environment.
