@@ -35,6 +35,17 @@ class StaffHRService:
             or row.get("teacher_id", "").casefold() == teacher_id.strip().casefold()
         ]
 
+    def leave_balances(self, teacher_id: str = "") -> list[dict[str, Any]]:
+        self._authorization.require(TEACHERS_READ)
+        balances = []
+        for row in self._entitlements.load():
+            if teacher_id and row.get("teacher_id", "").casefold() != teacher_id.strip().casefold():
+                continue
+            total = int(row.get("annual_days", 0)) + int(row.get("carried_days", 0))
+            used = int(row.get("used_days", 0))
+            balances.append({**row, "available_days": total - used})
+        return balances
+
     def set_entitlement(self, values: Mapping[str, object]) -> dict[str, Any]:
         self._authorization.require(TEACHERS_WRITE)
         teacher_id = str(values.get("teacher_id", "")).strip().upper()
@@ -147,6 +158,23 @@ class StaffHRService:
             if not teacher_id
             or row.get("teacher_id", "").casefold() == teacher_id.strip().casefold()
         ]
+
+    def benefits_report(self, teacher_id: str = "") -> dict[str, Any]:
+        rows = self.list_benefits(teacher_id)
+        active = [row for row in rows if row.get("eligible") and row.get("status") == "active"]
+        return {
+            "teacher_id": teacher_id.strip().upper(),
+            "benefits": rows,
+            "active_count": len(active),
+            "employee_total": sum(
+                (self._amount(row.get("employee_amount", 0), "Benefit") for row in active),
+                Decimal("0"),
+            ),
+            "employer_total": sum(
+                (self._amount(row.get("employer_amount", 0), "Benefit") for row in active),
+                Decimal("0"),
+            ),
+        }
 
     def set_benefit(self, values: Mapping[str, object]) -> dict[str, Any]:
         self._authorization.require(TEACHERS_WRITE)

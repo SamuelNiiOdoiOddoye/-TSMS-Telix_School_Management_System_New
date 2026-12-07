@@ -34,6 +34,7 @@ def test_leave_entitlement_request_and_approval_consumes_balance(tmp_path):
     assert request["status"] == "pending"
     assert hr.decide_leave(request["leave_id"], "approved", SUPER_ADMIN)["status"] == "approved"
     assert hr._entitlements.load()[0]["used_days"] == 2
+    assert hr.leave_balances("T-1")[0]["available_days"] == 10
 
 
 def test_leave_cannot_exceed_available_entitlement(tmp_path):
@@ -62,3 +63,6 @@ def test_benefits_are_included_in_net_pay_and_employer_cost(tmp_path):
     assert payroll["gross_salary"] == Decimal("3000")
     assert payroll["net_pay"] == Decimal("2950")
     assert payroll["total_employer_cost"] == Decimal("3100")
+    report = hr.benefits_report("T-1")
+    assert report["active_count"] == 1
+    assert report["employer_total"] == Decimal("100")
