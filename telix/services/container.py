@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 
 from telix.attendance.repository import AttendanceRepository
 from telix.attendance.service import AttendanceService
+from telix.attendance.subject_service import SubjectAttendanceService
 from telix.authentication.roles import Authorization, SUPER_ADMIN
 from telix.authentication.repository import UserRepository
 from telix.authentication.service import AuthenticatedUser
@@ -16,12 +17,15 @@ from telix.academics.assessment_service import AssessmentService
 from telix.academics.service import AcademicRecordService
 from telix.academics.structure_service import AcademicStructureService
 from telix.finance.ledger_service import FinanceLedgerService
+from telix.finance.statements import StatementImportService
 from telix.finance.repository import FinanceRepository
 from telix.services.student_removal import StudentRemovalService
 from telix.students.service import StudentService
 from telix.teachers.assignment_repository import TeacherAssignmentRepository
 from telix.teachers.assignment_service import TeacherAssignmentService
 from telix.teachers.service import TeacherService
+from telix.config import SUBJECT_ATTENDANCE_FILE
+from telix.storage.json_store import JsonStore
 
 
 @dataclass(frozen=True)
@@ -37,6 +41,8 @@ class Services:
     teacher_assignments: TeacherAssignmentService
     authorization: Authorization = field(default_factory=lambda: Authorization(SUPER_ADMIN))
     user_management: UserManagementService | None = None
+    subject_attendance: SubjectAttendanceService | None = None
+    statements: StatementImportService | None = None
 
     def __post_init__(self) -> None:
         service_authorizations = (
@@ -98,6 +104,8 @@ def build_services(user: AuthenticatedUser | None = None) -> Services:
     return Services(
         authorization=authorization,
         user_management=user_management,
+        subject_attendance=SubjectAttendanceService(JsonStore(SUBJECT_ATTENDANCE_FILE), students.exists, authorization),
+        statements=StatementImportService(finance),
         students=students,
         teachers=teachers,
         academics=academics,
