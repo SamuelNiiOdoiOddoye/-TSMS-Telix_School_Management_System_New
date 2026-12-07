@@ -23,13 +23,15 @@ JSON-backed workflows remain intact.
 - `AuditLog` provides a tenant-scoped hash chain for local administrative events.
 - `SafeExportService` creates an allow-listed ZIP export with a tenant manifest
   and checksums, excluding unlisted files such as user credentials.
+- `BackupService` verifies tenant identity, checksums, and archive filenames
+  before restoring an export.
 - Desktop suite: 146 passed, 1 skipped, 12 subtests passed.
 - Focused staging/storage suite: 8 passed.
 - Ruff checks passed for the new platform layer and its tests.
 
 ## Not yet implemented
 
-Student, teacher, academic, attendance, device, backup/restore, offline
+Student, teacher, academic, attendance, device, offline
 authorization, synchronization, payment-provider adapters, and remote control
 plane integration still require dedicated milestones. The local licensing,
 audit, and safe-export primitives do not by themselves constitute a hosted
