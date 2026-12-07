@@ -49,6 +49,8 @@ JSON-backed workflows remain intact.
   offline synchronization queue persists pending/applied/conflict state.
 - Verified control commands can now execute local license transitions and write
   corresponding audit events after tenant and signature validation.
+- `DeviceRegistry` now persists tenant-scoped enrollment, revocation, and
+  replacement records for offline authorization.
 - Backup keys now support versioned rotation/retirement, and settlement
   reconciliation flags duplicate, unpaid, and already-posted provider events.
 - Backup key rings can be exported/imported only as encrypted escrow packages
