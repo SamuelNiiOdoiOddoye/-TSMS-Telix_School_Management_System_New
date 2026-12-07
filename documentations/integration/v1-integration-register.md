@@ -44,6 +44,8 @@ JSON-backed workflows remain intact.
   defaulting to `pending_review` before finance approval.
 - Approval is a separate idempotent endpoint requiring a student match; only
   that transition posts the authoritative payment record.
+- Backend audit events now use a tenant-scoped hash chain with PostgreSQL RLS
+  coverage and verification tests.
 - The React workspace now exposes on-demand collection browsing for all current
   school record, academic, attendance, and finance API collections.
 - Users with `records.manage` can create students directly from the web
