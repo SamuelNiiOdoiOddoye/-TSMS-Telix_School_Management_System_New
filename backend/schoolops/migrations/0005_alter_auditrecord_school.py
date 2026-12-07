@@ -5,16 +5,17 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('schoolops', '0004_alter_auditrecord_actor'),
-        ('tenancy', '0001_initial'),
+        ("schoolops", "0004_alter_auditrecord_actor"),
+        ("tenancy", "0001_initial"),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name='auditrecord',
-            name='school',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, to='tenancy.school'),
+            model_name="auditrecord",
+            name="school",
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.PROTECT, to="tenancy.school"
+            ),
         ),
     ]

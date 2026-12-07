@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import hashlib
+import re
 import secrets
 from datetime import timedelta
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from typing import Any
 
 from django.core.exceptions import ValidationError
@@ -14,6 +15,7 @@ from django.db.models import Sum
 from django.utils import timezone
 
 from tenancy.context import set_current_tenant
+from tenancy.models import School
 from schoolops.models import (
     Admission,
     AuditRecord,
@@ -28,6 +30,8 @@ from schoolops.models import (
     Student,
     StudentCharge,
     StudentStatusHistory,
+    StatementTransaction,
+    StatementUpload,
 )
 
 SECRET_AUDIT_FIELDS = {"token_hash", "storage_key", "backup_key", "public_key"}
@@ -49,6 +53,44 @@ def _json_value(value: Any) -> Any:
 
 def _money(value: Decimal) -> str:
     return str(value.quantize(Decimal("0.01")))
+
+
+def _normalized_text(value: str) -> str:
+    return " ".join(re.sub(r"[^A-Z0-9]+", " ", value.upper()).split())
+
+
+def _normalized_reference(value: str) -> str:
+    return re.sub(r"[^A-Z0-9]", "", value.upper())
+
+
+def _statement_amount(value: Any) -> Decimal:
+    if isinstance(value, bool):
+        raise ValidationError({"amount": "Amount must be a positive decimal value."})
+    try:
+        amount = Decimal(str(value))
+    except (InvalidOperation, ValueError, TypeError) as exc:
+        raise ValidationError({"amount": "Provide a valid decimal amount."}) from exc
+    try:
+        rounded = amount.quantize(Decimal("0.01"))
+    except InvalidOperation as exc:
+        raise ValidationError({"amount": "Amount is outside the supported range."}) from exc
+    if not amount.is_finite() or amount <= 0 or rounded != amount:
+        raise ValidationError({"amount": "Amount must be positive and have at most two decimals."})
+    return amount
+
+
+def _candidate_audit(candidate: StatementTransaction) -> dict[str, Any]:
+    return {
+        "statement_id": str(candidate.statement_id),
+        "status": candidate.status,
+        "amount": str(candidate.amount),
+        "currency": candidate.currency,
+        "source_reference": candidate.source_reference,
+        "matched_student_id": str(candidate.matched_student_id)
+        if candidate.matched_student_id
+        else None,
+        "payment_id": str(candidate.payment_id) if candidate.payment_id else None,
+    }
 
 
 def model_snapshot(instance) -> dict[str, Any]:
@@ -422,3 +464,363 @@ def record_backup(*, school_id, backup_key, started_at, status, **metadata) -> B
         },
     )
     return record
+
+
+@transaction.atomic
+def extract_statement_transactions(
+    *, school_id, actor, statement_id, transactions: list[dict[str, Any]]
+) -> list[StatementTransaction]:
+    statement = StatementUpload.objects.select_for_update().get(
+        pk=statement_id, school_id=school_id
+    )
+    School.objects.select_for_update().get(pk=school_id)
+    if statement.status != "uploaded":
+        raise ValidationError("This statement has already been extracted.")
+    if not transactions or len(transactions) > 5000:
+        raise ValidationError({"transactions": "Provide between 1 and 5000 statement rows."})
+
+    prepared = []
+    for index, row in enumerate(transactions):
+        if not isinstance(row, dict):
+            raise ValidationError({"transactions": f"Row {index + 1} must be an object."})
+        reference = str(row.get("reference", "")).strip()
+        if not reference or len(reference) > 100:
+            raise ValidationError(
+                {"transactions": f"Row {index + 1} requires a reference of at most 100 characters."}
+            )
+        description = str(row.get("description", "")).strip()
+        if len(description) > 500:
+            raise ValidationError(
+                {"transactions": f"Row {index + 1} description exceeds 500 characters."}
+            )
+        student_reference = str(row.get("student_reference", "")).strip()
+        if len(student_reference) > 100:
+            raise ValidationError(
+                {"transactions": f"Row {index + 1} student reference exceeds 100 characters."}
+            )
+        paid_at = row.get("paid_at")
+        if not hasattr(paid_at, "tzinfo") or timezone.is_naive(paid_at):
+            raise ValidationError(
+                {"transactions": f"Row {index + 1} paid_at must include a timezone."}
+            )
+        currency = str(row.get("currency", "")).upper()
+        if not re.fullmatch(r"[A-Z]{3}", currency):
+            raise ValidationError(
+                {"transactions": f"Row {index + 1} requires a three-letter currency."}
+            )
+        amount = _statement_amount(row.get("amount"))
+        normalized_reference = _normalized_reference(reference)
+        if not normalized_reference:
+            raise ValidationError(
+                {"transactions": f"Row {index + 1} reference must contain letters or digits."}
+            )
+        prepared.append(
+            {
+                "source_reference": reference,
+                "normalized_reference": normalized_reference,
+                "description": description,
+                "normalized_description": _normalized_text(description),
+                "student_reference": student_reference,
+                "amount": amount,
+                "currency": currency,
+                "paid_at": paid_at,
+            }
+        )
+
+    school_currency = (
+        SchoolConfiguration.objects.filter(school_id=school_id)
+        .values_list("currency", flat=True)
+        .first()
+        or "USD"
+    ).upper()
+    if any(row["currency"] != school_currency for row in prepared):
+        raise ValidationError(
+            {
+                "currency": (
+                    "Statement transactions must use the school's configured currency "
+                    f"({school_currency})."
+                )
+            }
+        )
+
+    # Compare normalized references, not untrusted source formatting, against existing receipts.
+    existing_references = {
+        _normalized_reference(reference)
+        for reference in FeePayment.objects.filter(school_id=school_id)
+        .exclude(external_reference="")
+        .values_list("external_reference", flat=True)
+    }
+    existing_references.update(
+        StatementTransaction.objects.filter(school_id=school_id)
+        .exclude(statement=statement)
+        .exclude(status="rejected")
+        .values_list("normalized_reference", flat=True)
+    )
+    statement.status = "extracted"
+    statement.save(update_fields=["status", "updated_at"])
+    students_by_reference: dict[str, list[Student]] = {}
+    for student in Student.objects.filter(school_id=school_id):
+        key = _normalized_reference(student.admission_number)
+        if key:
+            students_by_reference.setdefault(key, []).append(student)
+    created = []
+    seen: dict[str, StatementTransaction] = {}
+    for data in prepared:
+        reference_key = data["normalized_reference"]
+        duplicate = seen.get(reference_key)
+        if duplicate is None and reference_key in existing_references:
+            duplicate = StatementTransaction.objects.filter(
+                school_id=school_id, normalized_reference=reference_key
+            ).first()
+        matches = _student_matches_from_index(
+            students_by_reference,
+            data["student_reference"],
+            data["description"],
+        )
+        if duplicate or reference_key in existing_references:
+            candidate_status = "duplicate"
+        elif len(matches) > 1:
+            candidate_status = "ambiguous"
+        elif len(matches) == 1:
+            candidate_status = "matched"
+        else:
+            candidate_status = "unmatched"
+        candidate = StatementTransaction(
+            school_id=school_id,
+            statement=statement,
+            **data,
+            matched_student=matches[0]
+            if len(matches) == 1 and candidate_status == "matched"
+            else None,
+            status=candidate_status,
+            duplicate_of=duplicate,
+        )
+        candidate.full_clean()
+        candidate.save()
+        seen.setdefault(reference_key, candidate)
+        created.append(candidate)
+        record_audit(
+            school_id=school_id,
+            actor=actor,
+            event_type=f"finance.statement_transaction.{candidate_status}",
+            object_type=candidate._meta.label_lower,
+            object_id=candidate.pk,
+            after=_candidate_audit(candidate),
+        )
+
+    record_audit(
+        school_id=school_id,
+        actor=actor,
+        event_type="finance.statement.extracted",
+        object_type=statement._meta.label_lower,
+        object_id=statement.pk,
+        after={"status": statement.status, "transaction_count": len(created)},
+    )
+    return created
+
+
+def _student_matches_from_index(
+    students_by_reference: dict[str, list[Student]],
+    student_reference: str,
+    description: str,
+) -> list[Student]:
+    reference_key = _normalized_reference(student_reference)
+    if reference_key:
+        return students_by_reference.get(reference_key, [])
+    matches = {}
+    for token in _normalized_text(description).split():
+        for student in students_by_reference.get(token, []):
+            matches[student.pk] = student
+    return list(matches.values())
+
+
+@transaction.atomic
+def review_statement_transaction(
+    *,
+    school_id,
+    actor,
+    transaction_id,
+    student_id,
+    amount: Decimal | None = None,
+    paid_at=None,
+    source_reference: str | None = None,
+) -> StatementTransaction:
+    candidate = StatementTransaction.objects.select_for_update().get(
+        pk=transaction_id, school_id=school_id
+    )
+    School.objects.select_for_update().get(pk=school_id)
+    if candidate.status in {"duplicate", "approved", "posted", "rejected"}:
+        raise ValidationError("This transaction is not available for review.")
+    before = _candidate_audit(candidate)
+    if student_id in (None, ""):
+        candidate.matched_student = None
+        candidate.status = "unmatched"
+    else:
+        try:
+            candidate.matched_student = Student.objects.get(pk=student_id, school_id=school_id)
+        except (Student.DoesNotExist, ValueError, TypeError) as exc:
+            raise ValidationError({"student_id": "Student was not found in this school."}) from exc
+        candidate.status = "matched"
+    if amount is not None:
+        candidate.amount = _statement_amount(amount)
+    if paid_at is not None:
+        if timezone.is_naive(paid_at):
+            raise ValidationError({"paid_at": "Timestamp must include a timezone."})
+        candidate.paid_at = paid_at
+    if source_reference is not None:
+        normalized_reference = _normalized_reference(source_reference)
+        if not normalized_reference or len(source_reference) > 100:
+            raise ValidationError(
+                {"source_reference": "Provide a valid reference (max 100 chars)."}
+            )
+        duplicate_payment = any(
+            _normalized_reference(reference) == normalized_reference
+            for reference in FeePayment.objects.filter(school_id=school_id)
+            .exclude(external_reference="")
+            .values_list("external_reference", flat=True)
+        )
+        duplicate_candidate = (
+            StatementTransaction.objects.filter(
+                school_id=school_id, normalized_reference=normalized_reference
+            )
+            .exclude(pk=candidate.pk)
+            .exclude(status="rejected")
+            .exists()
+        )
+        if duplicate_payment or duplicate_candidate:
+            candidate.status = "duplicate"
+            candidate.matched_student = None
+            raise ValidationError(
+                {"source_reference": "Reference duplicates an existing transaction."}
+            )
+        candidate.source_reference = source_reference.strip()
+        candidate.normalized_reference = normalized_reference
+    candidate.reviewed_by = actor
+    candidate.reviewed_at = timezone.now()
+    candidate.full_clean()
+    candidate.save()
+    record_audit(
+        school_id=school_id,
+        actor=actor,
+        event_type="finance.statement_transaction.reviewed",
+        object_type=candidate._meta.label_lower,
+        object_id=candidate.pk,
+        before=before,
+        after=_candidate_audit(candidate),
+    )
+    return candidate
+
+
+@transaction.atomic
+def approve_statement_transaction(*, school_id, actor, transaction_id) -> StatementTransaction:
+    candidate = StatementTransaction.objects.select_for_update().get(
+        pk=transaction_id, school_id=school_id
+    )
+    School.objects.select_for_update().get(pk=school_id)
+    if candidate.status != "matched" or not candidate.matched_student_id:
+        raise ValidationError("Only a reviewed, matched transaction can be approved.")
+    if not candidate.reviewed_at:
+        raise ValidationError("Review the transaction before approval.")
+    before = _candidate_audit(candidate)
+    candidate.status = "approved"
+    candidate.approved_by = actor
+    candidate.approved_at = timezone.now()
+    candidate.full_clean()
+    candidate.save(update_fields=["status", "approved_by", "approved_at", "updated_at"])
+    record_audit(
+        school_id=school_id,
+        actor=actor,
+        event_type="finance.statement_transaction.approved",
+        object_type=candidate._meta.label_lower,
+        object_id=candidate.pk,
+        before=before,
+        after=_candidate_audit(candidate),
+    )
+    return candidate
+
+
+@transaction.atomic
+def post_statement_transaction(*, school_id, actor, transaction_id) -> StatementTransaction:
+    candidate = StatementTransaction.objects.select_for_update().get(
+        pk=transaction_id, school_id=school_id
+    )
+    School.objects.select_for_update().get(pk=school_id)
+    if candidate.status != "approved" or not candidate.approved_at:
+        raise ValidationError("Only an approved transaction can be posted.")
+    if candidate.payment_id:
+        raise ValidationError("This transaction has already been posted.")
+    school_currency = (
+        SchoolConfiguration.objects.filter(school_id=school_id)
+        .values_list("currency", flat=True)
+        .first()
+        or "USD"
+    ).upper()
+    if candidate.currency != school_currency:
+        raise ValidationError(
+            {"currency": "Transaction currency no longer matches the school's configured currency."}
+        )
+    before = _candidate_audit(candidate)
+    existing_references = {
+        _normalized_reference(reference)
+        for reference in FeePayment.objects.filter(school_id=school_id)
+        .exclude(external_reference="")
+        .values_list("external_reference", flat=True)
+    }
+    if candidate.normalized_reference in existing_references:
+        candidate.status = "duplicate"
+        candidate.matched_student = None
+        candidate.full_clean()
+        candidate.save(update_fields=["status", "matched_student", "updated_at"])
+        record_audit(
+            school_id=school_id,
+            actor=actor,
+            event_type="finance.statement_transaction.duplicate",
+            object_type=candidate._meta.label_lower,
+            object_id=candidate.pk,
+            before=before,
+            after=_candidate_audit(candidate),
+        )
+        return candidate
+    payment = FeePayment(
+        school_id=school_id,
+        student=candidate.matched_student,
+        receipt_number=f"STMT-{candidate.pk.hex[:24]}",
+        amount=candidate.amount,
+        paid_at=candidate.paid_at,
+        method="mobile_money"
+        if candidate.statement.provider == "mobile_money"
+        else "bank_transfer",
+        status="completed",
+        external_reference=candidate.source_reference,
+    )
+    payment.full_clean()
+    payment.save()
+    candidate.payment = payment
+    candidate.status = "posted"
+    candidate.posted_at = timezone.now()
+    candidate.full_clean()
+    candidate.save(update_fields=["payment", "status", "posted_at", "updated_at"])
+    record_audit(
+        school_id=school_id,
+        actor=actor,
+        event_type="finance.statement_transaction.posted",
+        object_type=candidate._meta.label_lower,
+        object_id=candidate.pk,
+        before=before,
+        after=_candidate_audit(candidate),
+    )
+    record_audit(
+        school_id=school_id,
+        actor=actor,
+        event_type="finance.payment.posted_from_statement",
+        object_type=payment._meta.label_lower,
+        object_id=payment.pk,
+        after={
+            "student_id": str(payment.student_id),
+            "amount": str(payment.amount),
+            "method": payment.method,
+            "external_reference": payment.external_reference,
+            "statement_transaction_id": str(candidate.pk),
+        },
+    )
+    return candidate

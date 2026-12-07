@@ -4,15 +4,23 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('schoolops', '0005_alter_auditrecord_school'),
-        ('tenancy', '0001_initial'),
+        ("schoolops", "0005_alter_auditrecord_school"),
+        ("tenancy", "0001_initial"),
     ]
 
     operations = [
         migrations.AddConstraint(
-            model_name='backuprecord',
-            constraint=models.CheckConstraint(condition=models.Q(models.Q(('completed_at__isnull', True), ('status', 'running')), models.Q(('completed_at__isnull', False), ('status__in', ('completed', 'failed'))), _connector='OR'), name='schoolops_backup_status_valid'),
+            model_name="backuprecord",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    models.Q(("completed_at__isnull", True), ("status", "running")),
+                    models.Q(
+                        ("completed_at__isnull", False), ("status__in", ("completed", "failed"))
+                    ),
+                    _connector="OR",
+                ),
+                name="schoolops_backup_status_valid",
+            ),
         ),
     ]

@@ -5,20 +5,29 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('schoolops', '0006_backuprecord_schoolops_backup_status_valid'),
-        ('tenancy', '0001_initial'),
+        ("schoolops", "0006_backuprecord_schoolops_backup_status_valid"),
+        ("tenancy", "0001_initial"),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name='backuprecord',
-            name='sha256',
-            field=models.CharField(blank=True, max_length=64, validators=[django.core.validators.RegexValidator(message='Checksum must be a SHA-256 hex digest.', regex='^[a-fA-F0-9]{64}$')]),
+            model_name="backuprecord",
+            name="sha256",
+            field=models.CharField(
+                blank=True,
+                max_length=64,
+                validators=[
+                    django.core.validators.RegexValidator(
+                        message="Checksum must be a SHA-256 hex digest.", regex="^[a-fA-F0-9]{64}$"
+                    )
+                ],
+            ),
         ),
         migrations.AddConstraint(
-            model_name='backuprecord',
-            constraint=models.UniqueConstraint(fields=('school', 'backup_key'), name='schoolops_backup_key_uniq'),
+            model_name="backuprecord",
+            constraint=models.UniqueConstraint(
+                fields=("school", "backup_key"), name="schoolops_backup_key_uniq"
+            ),
         ),
     ]

@@ -6,30 +6,46 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('schoolops', '0002_tenant_rls_integrity'),
-        ('tenancy', '0001_initial'),
+        ("schoolops", "0002_tenant_rls_integrity"),
+        ("tenancy", "0001_initial"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
     operations = [
         migrations.RemoveField(
-            model_name='schoolconfiguration',
-            name='settings',
+            model_name="schoolconfiguration",
+            name="settings",
         ),
         migrations.AlterField(
-            model_name='securedocument',
-            name='owner_type',
-            field=models.CharField(choices=[('student', 'Student'), ('staff_member', 'Staff member'), ('admission', 'Admission'), ('class_group', 'Class group')], max_length=20),
+            model_name="securedocument",
+            name="owner_type",
+            field=models.CharField(
+                choices=[
+                    ("student", "Student"),
+                    ("staff_member", "Staff member"),
+                    ("admission", "Admission"),
+                    ("class_group", "Class group"),
+                ],
+                max_length=20,
+            ),
         ),
         migrations.AlterField(
-            model_name='securedocument',
-            name='sha256',
-            field=models.CharField(max_length=64, validators=[django.core.validators.RegexValidator(message='Checksum must be a SHA-256 hex digest.', regex='^[a-fA-F0-9]{64}$')]),
+            model_name="securedocument",
+            name="sha256",
+            field=models.CharField(
+                max_length=64,
+                validators=[
+                    django.core.validators.RegexValidator(
+                        message="Checksum must be a SHA-256 hex digest.", regex="^[a-fA-F0-9]{64}$"
+                    )
+                ],
+            ),
         ),
         migrations.AddConstraint(
-            model_name='securedocument',
-            constraint=models.UniqueConstraint(fields=('school', 'storage_key'), name='schoolops_document_key_uniq'),
+            model_name="securedocument",
+            constraint=models.UniqueConstraint(
+                fields=("school", "storage_key"), name="schoolops_document_key_uniq"
+            ),
         ),
     ]

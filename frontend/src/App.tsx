@@ -4,12 +4,15 @@ import {
   ApiRequestError,
   ApiRecord,
   AuthenticatedUser,
+  createRecord,
+  deleteRecord,
   getCollection,
   getCurrentSchool,
   getCurrentUser,
   getStudentStatement,
   signIn,
   signOut,
+  updateRecord,
   waitForPendingReads,
 } from "./api";
 
@@ -203,6 +206,18 @@ function ResourcePanel({ definition, schoolId }: { definition: ResourceDefinitio
   const [records, setRecords] = useState<ApiRecord[]>([]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
+  const [showCreate, setShowCreate] = useState(false);
+  const [formValues, setFormValues] = useState<Record<string, string>>({});
+  const [editing, setEditing] = useState<ApiRecord | null>(null);
+  const [mutationError, setMutationError] = useState("");
+
+  async function loadRecords(signal?: AbortSignal) {
+    if (definition.school) {
+      const record = await getCurrentSchool(signal);
+      return [record];
+    }
+    return getCollection(definition.endpoint ?? "", signal);
+  }
 
   useEffect(() => {
     const controller = new AbortController();
@@ -211,10 +226,7 @@ function ResourcePanel({ definition, schoolId }: { definition: ResourceDefinitio
     window.addEventListener("telix:session-ending", stopLoading);
     setLoading(true);
     setError("");
-    const request = definition.school
-      ? getCurrentSchool(controller.signal).then((record) => [record])
-      : getCollection(definition.endpoint ?? "", controller.signal);
-    request
+    loadRecords(controller.signal)
       .then((result) => {
         if (active) setRecords(result);
       })
@@ -233,12 +245,121 @@ function ResourcePanel({ definition, schoolId }: { definition: ResourceDefinitio
     };
   }, [definition, schoolId]);
 
+  function payloadFromForm(record?: ApiRecord) {
+    const payload: Record<string, unknown> = {};
+    definition.fields.forEach(([field]) => {
+      const value = formValues[field] ?? (record ? String(record[field] ?? "") : "");
+      if (!value) return;
+      if (field === "is_active") {
+        payload[field] = value === "true" || value === "True" || value === "Yes";
+        return;
+      }
+      payload[field] = value;
+    });
+    return payload;
+  }
+
+  async function submitCreate(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!definition.endpoint) return;
+    setMutationError("");
+    try {
+      await createRecord(definition.endpoint, payloadFromForm());
+      setShowCreate(false);
+      setFormValues({});
+      setRecords(await loadRecords());
+    } catch (reason) {
+      setMutationError(reason instanceof Error ? reason.message : "Unable to create the record.");
+    }
+  }
+
+  async function submitEdit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!definition.endpoint || !editing?.id) return;
+    setMutationError("");
+    try {
+      await updateRecord(definition.endpoint, String(editing.id), payloadFromForm(editing));
+      setEditing(null);
+      setRecords(await loadRecords());
+    } catch (reason) {
+      setMutationError(reason instanceof Error ? reason.message : "Unable to update the record.");
+    }
+  }
+
+  async function removeRecord(record: ApiRecord) {
+    if (!definition.endpoint || !record.id) return;
+    if (!window.confirm("Delete this record?")) return;
+    setMutationError("");
+    try {
+      await deleteRecord(definition.endpoint, String(record.id));
+      setRecords(await loadRecords());
+    } catch (reason) {
+      setMutationError(reason instanceof Error ? reason.message : "Unable to delete the record.");
+    }
+  }
+
   return (
     <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
       <header className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
         <h2 className="font-semibold text-slate-900">{definition.label}</h2>
-        {!loading && !error && <span className="text-sm text-slate-500">{records.length} records</span>}
+        <div className="flex items-center gap-3">
+          {!loading && !error && <span className="text-sm text-slate-500">{records.length} records</span>}
+          {definition.endpoint && !definition.school && (
+            <button
+              className="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white"
+              onClick={() => {
+                setMutationError("");
+                setFormValues({});
+                setShowCreate((value) => !value);
+                setEditing(null);
+              }}
+              type="button"
+            >
+              {showCreate ? "Cancel" : "Add record"}
+            </button>
+          )}
+        </div>
       </header>
+      {mutationError && <p className="mx-5 mt-4 text-sm text-rose-700" role="alert">{mutationError}</p>}
+      {showCreate && (
+        <form className="grid gap-3 border-b border-slate-100 px-5 py-4 sm:grid-cols-2" onSubmit={submitCreate}>
+          {definition.fields
+            .filter(([field]) => field !== "id")
+            .map(([field, label]) => (
+              <label className="text-sm font-medium text-slate-700" key={field}>
+                {label}
+                <input
+                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  onChange={(event) => setFormValues((values) => ({ ...values, [field]: event.target.value }))}
+                  value={formValues[field] ?? ""}
+                />
+              </label>
+            ))}
+          <button className="w-fit rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white" type="submit">
+            Create
+          </button>
+        </form>
+      )}
+      {editing && (
+        <form className="grid gap-3 border-b border-slate-100 px-5 py-4 sm:grid-cols-2" onSubmit={submitEdit}>
+          {definition.fields
+            .filter(([field]) => field !== "id")
+            .map(([field, label]) => (
+              <label className="text-sm font-medium text-slate-700" key={field}>
+                {label}
+                <input
+                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  onChange={(event) => setFormValues((values) => ({ ...values, [field]: event.target.value }))}
+                  value={formValues[field] ?? ""}
+                />
+              </label>
+            ))}
+          <div className="flex gap-2">
+            <button className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white" type="submit">Save</button>
+            <button className="rounded-lg border border-slate-300 px-4 py-2 text-sm" onClick={() => { setEditing(null); setFormValues({}); }} type="button">Cancel</button>
+          </div>
+        </form>
+      )}
       {loading ? (
         <p className="px-5 py-8 text-sm text-slate-500" role="status">Loading {definition.label.toLowerCase()}…</p>
       ) : error ? (
@@ -249,7 +370,10 @@ function ResourcePanel({ definition, schoolId }: { definition: ResourceDefinitio
         <div className="overflow-x-auto">
           <table className="min-w-full text-left text-sm">
             <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
-              <tr>{definition.fields.map(([, label]) => <th className="whitespace-nowrap px-5 py-3 font-semibold" key={label}>{label}</th>)}</tr>
+              <tr>
+                {definition.fields.map(([, label]) => <th className="whitespace-nowrap px-5 py-3 font-semibold" key={label}>{label}</th>)}
+                {definition.endpoint && !definition.school && <th className="px-5 py-3 font-semibold">Actions</th>}
+              </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {records.map((record, index) => (
@@ -257,6 +381,33 @@ function ResourcePanel({ definition, schoolId }: { definition: ResourceDefinitio
                   {definition.fields.map(([field]) => (
                     <td className="max-w-64 px-5 py-3 text-slate-700" key={field}>{displayValue(record[field])}</td>
                   ))}
+                  {definition.endpoint && !definition.school && (
+                    <td className="whitespace-nowrap px-5 py-3">
+                      <button
+                        className="mr-3 text-sm font-semibold text-indigo-700"
+                        onClick={() => {
+                          const values: Record<string, string> = {};
+                          definition.fields.forEach(([field]) => {
+                            values[field] = String(record[field] ?? "");
+                          });
+                          setFormValues(values);
+                          setEditing(record);
+                          setShowCreate(false);
+                          setMutationError("");
+                        }}
+                        type="button"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        className="text-sm font-semibold text-rose-700"
+                        onClick={() => void removeRecord(record)}
+                        type="button"
+                      >
+                        Delete
+                      </button>
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>

@@ -17,15 +17,19 @@ from rest_framework.response import Response
 from accounts.views import TenantAPIView
 from schoolops import models
 from schoolops.permissions import HasDomainPermission
-from schoolops.serializers import SERIALIZERS
+from schoolops.serializers import SERIALIZERS, StatementReviewSerializer, StatementRowSerializer
 from schoolops.services import (
     accept_admission,
+    approve_statement_transaction,
     create_refund,
     allocate_payment,
     allocate_refund,
+    extract_statement_transactions,
     issue_offline_authorization,
     model_snapshot,
+    post_statement_transaction,
     record_audit,
+    review_statement_transaction,
     student_statement,
 )
 from tenancy.context import set_current_tenant
@@ -324,6 +328,94 @@ class StudentChargeViewSet(SchoolOpsViewSet):
 class FeePaymentViewSet(SchoolOpsViewSet):
     model = models.FeePayment
     permission_domain = "finance"
+
+
+class StatementUploadViewSet(SchoolOpsViewSet):
+    model = models.StatementUpload
+    permission_domain = "finance"
+    http_method_names = ["get", "post", "head", "options"]
+
+    def perform_create(self, serializer):
+        statement = serializer.save(
+            school_id=self.request.user.school_id,
+            uploaded_by=self.request.user,
+        )
+        self._audit(
+            "finance.statement.uploaded",
+            statement,
+            after=model_snapshot(statement),
+        )
+
+    @action(detail=True, methods=["post"])
+    def extract(self, request, pk=None):
+        statement = self.get_object()
+        if not isinstance(request.data, dict):
+            raise ValidationError({"detail": "Provide extracted transactions in an object."})
+        row_serializer = StatementRowSerializer(data=request.data.get("transactions"), many=True)
+        row_serializer.is_valid(raise_exception=True)
+        try:
+            candidates = extract_statement_transactions(
+                school_id=request.user.school_id,
+                actor=request.user,
+                statement_id=statement.pk,
+                transactions=row_serializer.validated_data,
+            )
+        except DjangoValidationError as exc:
+            raise ValidationError(getattr(exc, "message_dict", exc.messages)) from exc
+        return Response(
+            SERIALIZERS["StatementTransaction"](
+                candidates, many=True, context=self.get_serializer_context()
+            ).data,
+            status=status.HTTP_201_CREATED,
+        )
+
+
+class StatementTransactionViewSet(TenantReadOnlyViewSet):
+    model = models.StatementTransaction
+    permission_domain = "finance"
+    http_method_names = ["get", "post", "head", "options"]
+
+    @action(detail=True, methods=["post"])
+    def review(self, request, pk=None):
+        review_serializer = StatementReviewSerializer(data=request.data)
+        review_serializer.is_valid(raise_exception=True)
+        review_data = dict(review_serializer.validated_data)
+        student_id = review_data.pop("student_id", None)
+        try:
+            candidate = review_statement_transaction(
+                school_id=request.user.school_id,
+                actor=request.user,
+                transaction_id=self.get_object().pk,
+                student_id=student_id,
+                **review_data,
+            )
+        except DjangoValidationError as exc:
+            raise ValidationError(getattr(exc, "message_dict", exc.messages)) from exc
+        return Response(self.get_serializer(candidate).data)
+
+    @action(detail=True, methods=["post"])
+    def approve(self, request, pk=None):
+        try:
+            candidate = approve_statement_transaction(
+                school_id=request.user.school_id,
+                actor=request.user,
+                transaction_id=self.get_object().pk,
+            )
+        except DjangoValidationError as exc:
+            raise ValidationError(getattr(exc, "message_dict", exc.messages)) from exc
+        return Response(self.get_serializer(candidate).data)
+
+    @action(detail=True, methods=["post"])
+    def post(self, request, pk=None):
+        try:
+            candidate = post_statement_transaction(
+                school_id=request.user.school_id,
+                actor=request.user,
+                transaction_id=self.get_object().pk,
+            )
+        except DjangoValidationError as exc:
+            raise ValidationError(getattr(exc, "message_dict", exc.messages)) from exc
+        return Response(self.get_serializer(candidate).data)
 
 
 class PaymentAllocationViewSet(SchoolOpsViewSet):

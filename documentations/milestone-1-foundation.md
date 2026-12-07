@@ -57,7 +57,7 @@ School operations are mounted under `/api/v1/`. Resource collections use
 | Academics | `/academic-years/`, `/terms/`, `/classes/`, `/subjects/`, `/teaching-assignments/`, `/enrollments/` |
 | Attendance | `/attendance/`, `/subject-attendance/` |
 | Assessments | `/assessments/`, `/assessment-results/` |
-| Finance | `/fee-structures/`, `/student-charges/`, `/payments/`, `/payment-allocations/`, `/refunds/`, `/refund-allocations/`, and `GET /finance/statements/?student_id={uuid}` |
+| Finance | `/fee-structures/`, `/student-charges/`, `/payments/`, `/payment-allocations/`, `/refunds/`, `/refund-allocations/`, `GET /finance/statements/?student_id={uuid}`, and statement import/review/post routes below |
 | Metadata and operations | `/documents/` (metadata only), `/audit-records/` (read-only), `/devices/`, `/offline-authorizations/` (read-only list plus revoke action), `/offline-authorizations/issue/`, `/backups/` (read-only metadata) |
 
 Each API requires an explicit domain permission: `{domain}.view` for reads
@@ -66,6 +66,19 @@ administrator the V1 domain permissions; staff profiles remain least
 privileged. Deletes are not exposed by the resource APIs. Payment allocations
 and refunds are transactional, and statements report both allocated amounts
 and unallocated account credit.
+
+Bank/mobile-money statement imports use finance permissions and are metadata
+only: the private object bytes remain in private storage. Create an upload at
+`POST /finance/statement-uploads/`, then submit extracted rows to
+`POST /finance/statement-uploads/{id}/extract/`. Rows are normalized and
+classified as matched, unmatched, ambiguous, or duplicate. A reviewer uses
+`POST /finance/statement-transactions/{id}/review/` to confirm/correct a match,
+then explicitly approves it at `/approve/`; approval alone does not create a
+fee payment. A separate `/post/` action creates the `FeePayment` only for an
+approved candidate. Imports must use the school's configured currency because
+V1 fee payments do not carry a per-payment currency. The workflow never posts
+automatically, and each state transition is recorded in the append-only audit
+log.
 
 Email uniqueness is scoped to a school. Login's school UUID chooses a credential
 namespace; it does not grant access. The database RLS policy constrains the
@@ -95,9 +108,11 @@ The database migration user is not an application login identity.
 
 The `accounts.0002_enable_tenant_rls` migration enables and forces RLS on
 `tenancy_school`, `accounts_permissionprofile`, and `accounts_user`.
-`schoolops.0002_tenant_rls_integrity` enables and forces RLS on every
-school-operations table, installs a tenant policy, and adds same-school
-composite foreign keys for tenant-owned relationships. Each policy has both a
+`schoolops.0002_tenant_rls_integrity` enables and forces RLS on the
+school-operations tables present at that migration, installs a tenant policy,
+and adds same-school composite foreign keys for tenant-owned relationships.
+`schoolops.0009_statement_workflow_tenant_rls` extends those controls to
+statement uploads and candidate transactions added later. Each policy has both a
 `USING` predicate and a `WITH CHECK` predicate. Missing context sees zero rows;
 a cross-school insert or school reassignment is rejected. PostgreSQL and
 SQLite migrations also reject audit-record updates/deletes; SQLite does not

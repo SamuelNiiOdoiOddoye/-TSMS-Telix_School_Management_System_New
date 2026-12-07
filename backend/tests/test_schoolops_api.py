@@ -17,15 +17,18 @@ from schoolops.models import (
     Student,
     StudentCharge,
     SchoolConfiguration,
+    StatementTransaction,
 )
 from schoolops.services import validate_offline_authorization
 from schoolops.services import record_backup
+from tenancy.context import set_current_tenant
 from tests.factories import create_profile, create_school, create_user
 
 
 class SchoolOperationsApiTests(TestCase):
     def setUp(self):
         self.school = create_school()
+        set_current_tenant(self.school.pk)
         self.profile = create_profile(
             self.school,
             permissions=[
@@ -52,7 +55,9 @@ class SchoolOperationsApiTests(TestCase):
         self.client.force_authenticate(self.user)
 
     def test_branch_api_scopes_tenant_and_audits_changes(self):
+        set_current_tenant(self.school.pk)
         other_school = create_school(name="South School")
+        set_current_tenant(self.school.pk)
         Branch.objects.create(school=self.school, name="North", code="N")
         Branch.objects.create(school=other_school, name="South", code="S")
 
@@ -345,3 +350,310 @@ class SchoolOperationsApiTests(TestCase):
         self.assertEqual(response.json()[0]["status"], "completed")
         self.assertNotIn("backup_key", response.json()[0])
         self.assertEqual(self.client.post("/api/v1/backups/", {}, format="json").status_code, 403)
+
+
+class StatementWorkflowApiTests(TestCase):
+    def setUp(self):
+        self.school = create_school()
+        profile = create_profile(
+            self.school,
+            permissions=["finance.view", "finance.manage", "audit.view"],
+        )
+        self.user = create_user(self.school, profile)
+        self.client = APIClient()
+        self.client.force_authenticate(self.user)
+
+    def create_statement(self, **overrides):
+        payload = {
+            "provider": "bank",
+            "original_filename": "bank-statement.csv",
+            "storage_key": "private/statements/bank-1.csv",
+            "media_type": "text/csv",
+            "size_bytes": 2048,
+            "sha256": "c" * 64,
+        }
+        payload.update(overrides)
+        return self.client.post("/api/v1/finance/statement-uploads/", payload, format="json")
+
+    def test_candidate_requires_manual_review_approval_and_explicit_post(self):
+        SchoolConfiguration.objects.create(school=self.school, currency="KES")
+        student = Student.objects.create(
+            school=self.school,
+            admission_number="ST-300",
+            first_name="Sam",
+            last_name="Student",
+            status="active",
+        )
+        uploaded = self.create_statement()
+        self.assertEqual(uploaded.status_code, 201, uploaded.content)
+        self.assertNotIn("storage_key", uploaded.json())
+        statement_id = uploaded.json()["id"]
+
+        extracted = self.client.post(
+            f"/api/v1/finance/statement-uploads/{statement_id}/extract/",
+            {
+                "transactions": [
+                    {
+                        "reference": "BANK-001",
+                        "description": "School fee",
+                        "student_reference": "ST 300",
+                        "amount": "25.50",
+                        "currency": "KES",
+                        "paid_at": timezone.now().isoformat(),
+                    },
+                    {
+                        "reference": "BANK-002",
+                        "description": "Unidentified payer",
+                        "amount": "10.00",
+                        "currency": "KES",
+                        "paid_at": timezone.now().isoformat(),
+                    },
+                ]
+            },
+            format="json",
+        )
+        self.assertEqual(extracted.status_code, 201, extracted.content)
+        candidate, unmatched = extracted.json()
+        self.assertEqual(candidate["status"], "matched")
+        self.assertEqual(unmatched["status"], "unmatched")
+        self.assertEqual(FeePayment.objects.count(), 0)
+
+        candidate_id = candidate["id"]
+        candidate_url = f"/api/v1/finance/statement-transactions/{candidate_id}/"
+        self.assertEqual(
+            self.client.post(candidate_url + "approve/", {}, format="json").status_code, 400
+        )
+        reviewed = self.client.post(
+            candidate_url + "review/",
+            {"student_id": str(student.pk)},
+            format="json",
+        )
+        self.assertEqual(reviewed.status_code, 200, reviewed.content)
+        self.assertEqual(reviewed.json()["status"], "matched")
+        approved = self.client.post(candidate_url + "approve/", {}, format="json")
+        self.assertEqual(approved.status_code, 200, approved.content)
+        self.assertEqual(approved.json()["status"], "approved")
+        self.assertEqual(FeePayment.objects.count(), 0)
+
+        posted = self.client.post(candidate_url + "post/", {}, format="json")
+        self.assertEqual(posted.status_code, 200, posted.content)
+        self.assertEqual(posted.json()["status"], "posted")
+        payment = FeePayment.objects.get()
+        self.assertEqual(payment.student_id, student.pk)
+        self.assertEqual(payment.amount, Decimal("25.50"))
+        self.assertEqual(payment.method, "bank_transfer")
+        self.assertEqual(payment.external_reference, "BANK-001")
+        self.assertEqual(
+            self.client.post(candidate_url + "post/", {}, format="json").status_code, 400
+        )
+        self.assertEqual(FeePayment.objects.count(), 1)
+        self.assertTrue(
+            {
+                "finance.statement.uploaded",
+                "finance.statement.extracted",
+                "finance.statement_transaction.reviewed",
+                "finance.statement_transaction.approved",
+                "finance.statement_transaction.posted",
+                "finance.payment.posted_from_statement",
+            }
+            <= set(AuditRecord.objects.values_list("event_type", flat=True))
+        )
+
+    def test_extraction_marks_duplicate_unmatched_and_ambiguous_rows(self):
+        first = Student.objects.create(
+            school=self.school,
+            admission_number="ST-401",
+            first_name="Alex",
+            last_name="Same",
+        )
+        Student.objects.create(
+            school=self.school,
+            admission_number="ST401",
+            first_name="Alex",
+            last_name="Same",
+        )
+        Student.objects.create(
+            school=self.school,
+            admission_number="ST-403",
+            first_name="Jordan",
+            last_name="Student",
+        )
+        FeePayment.objects.create(
+            school=self.school,
+            student=first,
+            receipt_number="OLD-001",
+            amount=Decimal("3.00"),
+            paid_at=timezone.now(),
+            method="bank_transfer",
+            external_reference="EXIST-1",
+        )
+        uploaded = self.create_statement(
+            storage_key="private/statements/bank-2.csv",
+            sha256="d" * 64,
+        )
+        response = self.client.post(
+            f"/api/v1/finance/statement-uploads/{uploaded.json()['id']}/extract/",
+            {
+                "transactions": [
+                    {
+                        "reference": "DUP-1",
+                        "student_reference": "ST-403",
+                        "amount": "1.00",
+                        "currency": "USD",
+                        "paid_at": timezone.now().isoformat(),
+                    },
+                    {
+                        "reference": "dup1",
+                        "student_reference": "ST-403",
+                        "amount": "1.00",
+                        "currency": "USD",
+                        "paid_at": timezone.now().isoformat(),
+                    },
+                    {
+                        "reference": "EXIST-1",
+                        "student_reference": "ST-401",
+                        "amount": "1.00",
+                        "currency": "USD",
+                        "paid_at": timezone.now().isoformat(),
+                    },
+                    {
+                        "reference": "AMBIG-1",
+                        "student_reference": "ST401",
+                        "description": "School fees",
+                        "amount": "1.00",
+                        "currency": "USD",
+                        "paid_at": timezone.now().isoformat(),
+                    },
+                    {
+                        "reference": "NEW-1",
+                        "description": "Unknown payer",
+                        "amount": "1.00",
+                        "currency": "USD",
+                        "paid_at": timezone.now().isoformat(),
+                    },
+                ]
+            },
+            format="json",
+        )
+        self.assertEqual(response.status_code, 201, response.content)
+        statuses = [transaction["status"] for transaction in response.json()]
+        self.assertEqual(statuses, ["matched", "duplicate", "duplicate", "ambiguous", "unmatched"])
+        duplicate = StatementTransaction.objects.get(source_reference="dup1")
+        self.assertIsNotNone(duplicate.duplicate_of_id)
+        self.assertEqual(FeePayment.objects.count(), 1)
+
+    def test_post_rechecks_duplicate_references_before_creating_payment(self):
+        student = Student.objects.create(
+            school=self.school,
+            admission_number="ST-500",
+            first_name="Jordan",
+            last_name="Student",
+        )
+        uploaded = self.create_statement(
+            storage_key="private/statements/bank-3.csv",
+            sha256="f" * 64,
+        )
+        extracted = self.client.post(
+            f"/api/v1/finance/statement-uploads/{uploaded.json()['id']}/extract/",
+            {
+                "transactions": [
+                    {
+                        "reference": "LATE-1",
+                        "student_reference": "ST-500",
+                        "amount": "5.00",
+                        "currency": "USD",
+                        "paid_at": timezone.now().isoformat(),
+                    }
+                ]
+            },
+            format="json",
+        )
+        self.assertEqual(extracted.status_code, 201, extracted.content)
+        candidate_id = extracted.json()[0]["id"]
+        candidate_url = f"/api/v1/finance/statement-transactions/{candidate_id}/"
+        reviewed = self.client.post(
+            candidate_url + "review/",
+            {"student_id": str(student.pk)},
+            format="json",
+        )
+        self.assertEqual(reviewed.status_code, 200, reviewed.content)
+        approved = self.client.post(candidate_url + "approve/", {}, format="json")
+        self.assertEqual(approved.status_code, 200, approved.content)
+        FeePayment.objects.create(
+            school=self.school,
+            student=student,
+            receipt_number="LATE-OLD",
+            amount=Decimal("5.00"),
+            paid_at=timezone.now(),
+            method="bank_transfer",
+            external_reference="late1",
+        )
+
+        response = self.client.post(candidate_url + "post/", {}, format="json")
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(response.json()["status"], "duplicate")
+        self.assertEqual(FeePayment.objects.count(), 1)
+
+    def test_statement_metadata_validation_and_tenant_scoping(self):
+        invalid = self.create_statement(
+            storage_key="private/../outside.csv",
+            sha256="e" * 64,
+        )
+        self.assertEqual(invalid.status_code, 400)
+        uploaded = self.create_statement(storage_key="private/statements/strict.csv")
+        self.assertEqual(uploaded.status_code, 201, uploaded.content)
+        invalid_row = self.client.post(
+            f"/api/v1/finance/statement-uploads/{uploaded.json()['id']}/extract/",
+            {
+                "transactions": [
+                    {
+                        "reference": "STRICT-1",
+                        "amount": "1.234",
+                        "currency": "USD",
+                        "paid_at": "2026-11-29T11:00:00",
+                    }
+                ]
+            },
+            format="json",
+        )
+        self.assertEqual(invalid_row.status_code, 400)
+        currency_mismatch = self.client.post(
+            f"/api/v1/finance/statement-uploads/{uploaded.json()['id']}/extract/",
+            {
+                "transactions": [
+                    {
+                        "reference": "STRICT-2",
+                        "amount": "1.00",
+                        "currency": "KES",
+                        "paid_at": timezone.now().isoformat(),
+                    }
+                ]
+            },
+            format="json",
+        )
+        self.assertEqual(currency_mismatch.status_code, 400)
+        self.assertEqual(StatementTransaction.objects.count(), 0)
+        other_school = create_school(name="Other School")
+        other_profile = create_profile(
+            other_school,
+            permissions=["finance.view", "finance.manage"],
+        )
+        other_user = create_user(
+            other_school,
+            other_profile,
+            email="other@example.test",
+        )
+        other_client = APIClient()
+        other_client.force_authenticate(other_user)
+        self.assertEqual(other_client.get("/api/v1/finance/statement-uploads/").status_code, 200)
+        self.assertEqual(other_client.get("/api/v1/finance/statement-uploads/").json(), [])
+        self.assertEqual(
+            other_client.get(
+                f"/api/v1/finance/statement-uploads/{uploaded.json()['id']}/"
+            ).status_code,
+            404,
+        )
+        self.assertEqual(
+            other_client.get("/api/v1/finance/statement-transactions/").json(),
+            [],
+        )

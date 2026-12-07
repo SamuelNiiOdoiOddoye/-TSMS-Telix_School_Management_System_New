@@ -24,7 +24,13 @@ SOURCE_MAP: dict[str, dict[str, Any]] = {
             "date_of_birth": "date_of_birth",
             "status": "status (choice normalization required)",
         },
-        "manual_review": ["class_name -> Enrollment/ClassGroup", "gender", "address", "medical_info", "parent fields"],
+        "manual_review": [
+            "class_name -> Enrollment/ClassGroup",
+            "gender",
+            "address",
+            "medical_info",
+            "parent fields",
+        ],
         "duplicates": [["student_id"]],
         "relationships": [],
     },
@@ -42,7 +48,13 @@ SOURCE_MAP: dict[str, dict[str, Any]] = {
             "email": "email",
             "phone": "phone",
         },
-        "manual_review": ["salary", "class_name -> ClassGroup/TeachingAssignment", "gender", "medical_info", "emergency_contact"],
+        "manual_review": [
+            "salary",
+            "class_name -> ClassGroup/TeachingAssignment",
+            "gender",
+            "medical_info",
+            "emergency_contact",
+        ],
         "duplicates": [["teacher_id"]],
         "relationships": [],
     },
@@ -64,7 +76,9 @@ SOURCE_MAP: dict[str, dict[str, Any]] = {
             "term_id": "assessment.term (relationship lookup)",
             "score": "score",
         },
-        "manual_review": ["Create/link Assessment; legacy subject and term labels may need reconciliation"],
+        "manual_review": [
+            "Create/link Assessment; legacy subject and term labels may need reconciliation"
+        ],
         "duplicates": [["academic_id"]],
         "relationships": [
             ["student_id", "student_records.json", "student_id"],
@@ -78,7 +92,10 @@ SOURCE_MAP: dict[str, dict[str, Any]] = {
         "id": "class_id",
         "required": ["class_id"],
         "fields": {"name": "name"},
-        "manual_review": ["class_id needs a stable external-key strategy; code must be assigned", "academic year, branch, and class teacher must be resolved"],
+        "manual_review": [
+            "class_id needs a stable external-key strategy; code must be assigned",
+            "academic year, branch, and class teacher must be resolved",
+        ],
         "duplicates": [["class_id"]],
         "relationships": [],
     },
@@ -87,7 +104,9 @@ SOURCE_MAP: dict[str, dict[str, Any]] = {
         "id": "subject_id",
         "required": ["subject_id"],
         "fields": {"name": "name", "code": "code"},
-        "manual_review": ["subject_id needs a stable external-key strategy if it is not the subject code"],
+        "manual_review": [
+            "subject_id needs a stable external-key strategy if it is not the subject code"
+        ],
         "duplicates": [["subject_id"]],
         "relationships": [],
     },
@@ -125,7 +144,9 @@ SOURCE_MAP: dict[str, dict[str, Any]] = {
             "start_date": "enrolled_on",
             "status": "status (choice normalization required)",
         },
-        "manual_review": ["end_date has no direct target field; preserve enrollment history separately"],
+        "manual_review": [
+            "end_date has no direct target field; preserve enrollment history separately"
+        ],
         "duplicates": [["enrollment_id"], ["student_id", "academic_year_id"]],
         "relationships": [
             ["student_id", "student_records.json", "student_id"],
@@ -138,7 +159,9 @@ SOURCE_MAP: dict[str, dict[str, Any]] = {
         "id": "assignment_id",
         "required": ["assignment_id"],
         "fields": {},
-        "manual_review": ["Resolve staff and subject; target requires class_group and term not present in legacy assignment"],
+        "manual_review": [
+            "Resolve staff and subject; target requires class_group and term not present in legacy assignment"
+        ],
         "duplicates": [["assignment_id"]],
         "relationships": [
             ["teacher_id", "teacher_records.json", "teacher_id"],
@@ -149,14 +172,24 @@ SOURCE_MAP: dict[str, dict[str, Any]] = {
     "attendance_records.json": {
         "target": "schoolops.AttendanceRecord",
         "id": "attendance_id",
-        "required": ["attendance_id", "student_id", "class_id", "academic_year_id", "enrollment_id", "attendance_date", "status"],
+        "required": [
+            "attendance_id",
+            "student_id",
+            "class_id",
+            "academic_year_id",
+            "enrollment_id",
+            "attendance_date",
+            "status",
+        ],
         "fields": {
             "student_id": "student (relationship lookup)",
             "class_id": "class_group (relationship lookup)",
             "attendance_date": "attendance_date",
             "status": "status (choice normalization required)",
         },
-        "manual_review": ["Confirm status vocabulary and class/year consistency; legacy IDs are lookup keys, not Django UUID primary keys"],
+        "manual_review": [
+            "Confirm status vocabulary and class/year consistency; legacy IDs are lookup keys, not Django UUID primary keys"
+        ],
         "duplicates": [["attendance_id"], ["student_id", "class_id", "attendance_date"]],
         "relationships": [
             ["student_id", "student_records.json", "student_id"],
@@ -199,7 +232,9 @@ SOURCE_MAP: dict[str, dict[str, Any]] = {
             "score": "AssessmentResult.score",
             "component": "Assessment.name (grouping rule required)",
         },
-        "manual_review": ["Group score rows into Assessment records and assign class, assessment type, and maximum score"],
+        "manual_review": [
+            "Group score rows into Assessment records and assign class, assessment type, and maximum score"
+        ],
         "duplicates": [["assessment_id"]],
         "relationships": [
             ["student_id", "student_records.json", "student_id"],
@@ -222,7 +257,9 @@ SOURCE_MAP: dict[str, dict[str, Any]] = {
         "id": "user_id",
         "required": [],
         "fields": {},
-        "manual_review": ["Credentials, roles, and student links must not be copied without a security-approved migration"],
+        "manual_review": [
+            "Credentials, roles, and student links must not be copied without a security-approved migration"
+        ],
         "duplicates": [],
         "relationships": [["student_id", "student_records.json", "student_id"]],
     },
@@ -265,9 +302,7 @@ def _normalized_key(value: Any) -> str:
     return str(value).strip().casefold()
 
 
-def _analyze_collection(
-    filename: str, records: list[Any], spec: dict[str, Any]
-) -> dict[str, Any]:
+def _analyze_collection(filename: str, records: list[Any], spec: dict[str, Any]) -> dict[str, Any]:
     field_counts: Counter[str] = Counter()
     invalid_rows = 0
     valid_objects: list[dict[str, Any]] = []
@@ -282,10 +317,7 @@ def _analyze_collection(
     invalid_value_records = 0
     date_rules = DATE_RULES.get(filename, {})
     for row in valid_objects:
-        if any(
-            _record_value(row, field, spec) is None
-            for field in spec["required"]
-        ):
+        if any(_record_value(row, field, spec) is None for field in spec["required"]):
             missing_required += 1
         parsed_dates: dict[str, date] = {}
         invalid_value = False
@@ -325,9 +357,7 @@ def _analyze_collection(
         seen: set[tuple[str, ...]] = set()
         duplicated: set[tuple[str, ...]] = set()
         for row in valid_objects:
-            values = tuple(
-                _normalized_key(_record_value(row, key, spec)) for key in key_fields
-            )
+            values = tuple(_normalized_key(_record_value(row, key, spec)) for key in key_fields)
             if any(not value for value in values):
                 continue
             if values in seen:
@@ -335,9 +365,7 @@ def _analyze_collection(
             seen.add(values)
         duplicate_count += len(duplicated)
         if duplicated:
-            duplicate_groups.append(
-                {"fields": key_fields, "duplicate_key_count": len(duplicated)}
-            )
+            duplicate_groups.append({"fields": key_fields, "duplicate_key_count": len(duplicated)})
 
     return {
         "status": "valid" if invalid_rows == 0 else "invalid",
@@ -410,8 +438,7 @@ def _build_report(source_dir: Path) -> dict[str, Any]:
 
     relation_report: list[dict[str, Any]] = []
     collection_rows = {
-        filename: collection.pop("_records", [])
-        for filename, collection in collections.items()
+        filename: collection.pop("_records", []) for filename, collection in collections.items()
     }
     for filename, spec in SOURCE_MAP.items():
         rows = collection_rows[filename]
@@ -435,7 +462,9 @@ def _build_report(source_dir: Path) -> dict[str, Any]:
                     "target_field": target_id,
                     "reference_count": len(references),
                     "resolved_count": sum(reference in target_ids for reference in references),
-                    "unresolved_count": sum(reference not in target_ids for reference in references),
+                    "unresolved_count": sum(
+                        reference not in target_ids for reference in references
+                    ),
                 }
             )
 
@@ -469,18 +498,14 @@ def _build_report(source_dir: Path) -> dict[str, Any]:
             "invalid_collections": sum(
                 item["status"] in {"invalid", "unreadable"} for item in collections.values()
             ),
-            "invalid_records": sum(
-                item["invalid_record_count"] for item in collections.values()
-            ),
+            "invalid_records": sum(item["invalid_record_count"] for item in collections.values()),
             "records_missing_required_fields": sum(
                 item["missing_required_record_count"] for item in collections.values()
             ),
             "records_with_invalid_values": sum(
                 item["invalid_value_record_count"] for item in collections.values()
             ),
-            "unresolved_relationships": sum(
-                item["unresolved_count"] for item in relation_report
-            ),
+            "unresolved_relationships": sum(item["unresolved_count"] for item in relation_report),
         },
     }
 
@@ -528,9 +553,7 @@ class Command(BaseCommand):
                 for filename in SOURCE_MAP:
                     source_path = source_dir / filename
                     if source_path.exists() and output_path.samefile(source_path):
-                        raise CommandError(
-                            f"Refusing to overwrite a source file: {output_path}"
-                        )
+                        raise CommandError(f"Refusing to overwrite a source file: {output_path}")
 
         report = _build_report(source_dir)
         safe_report = json.dumps(report, indent=2, ensure_ascii=False) + "\n"
@@ -539,13 +562,13 @@ class Command(BaseCommand):
             report_path.write_text(safe_report, encoding="utf-8")
             summary = report["validation"]
             log_entry = (
-                f'{report["generated_at"]} mode=dry-run records_imported=0 database_writes=0 '
-                f'collections={len(report["source_inventory"])} '
-                f'duplicates={report["duplicate_detection"]["duplicate_key_count"]} '
-                f'unresolved_relationships={summary["unresolved_relationships"]} '
-                f'invalid_records={summary["invalid_records"]} '
-                f'invalid_values={summary["records_with_invalid_values"]} '
-                f'missing_required={summary["records_missing_required_fields"]}\n'
+                f"{report['generated_at']} mode=dry-run records_imported=0 database_writes=0 "
+                f"collections={len(report['source_inventory'])} "
+                f"duplicates={report['duplicate_detection']['duplicate_key_count']} "
+                f"unresolved_relationships={summary['unresolved_relationships']} "
+                f"invalid_records={summary['invalid_records']} "
+                f"invalid_values={summary['records_with_invalid_values']} "
+                f"missing_required={summary['records_missing_required_fields']}\n"
             )
             with log_path.open("a", encoding="utf-8") as log_file:
                 log_file.write(log_entry)

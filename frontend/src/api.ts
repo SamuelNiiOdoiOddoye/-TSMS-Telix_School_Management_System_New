@@ -142,6 +142,40 @@ export async function signOut(): Promise<void> {
   );
 }
 
+export async function createRecord(
+  endpoint: string,
+  payload: Record<string, unknown>,
+): Promise<ApiRecord> {
+  const csrfToken = await getCsrfToken();
+  return jsonRequest<ApiRecord>(
+    `/api/v1/${endpoint}/`,
+    { method: "POST", body: JSON.stringify(payload) },
+    csrfToken,
+  );
+}
+
+export async function updateRecord(
+  endpoint: string,
+  id: string,
+  payload: Record<string, unknown>,
+): Promise<ApiRecord> {
+  const csrfToken = await getCsrfToken();
+  return jsonRequest<ApiRecord>(
+    `/api/v1/${endpoint}/${id}/`,
+    { method: "PATCH", body: JSON.stringify(payload) },
+    csrfToken,
+  );
+}
+
+export async function deleteRecord(endpoint: string, id: string): Promise<void> {
+  const csrfToken = await getCsrfToken();
+  await jsonRequest<void>(
+    `/api/v1/${endpoint}/${id}/`,
+    { method: "DELETE" },
+    csrfToken,
+  );
+}
+
 export async function getCollection(
   endpoint: string,
   signal?: AbortSignal,

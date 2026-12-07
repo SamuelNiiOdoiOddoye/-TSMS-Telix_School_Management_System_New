@@ -623,6 +623,172 @@ class FeePayment(TenantModel):
                 raise ValidationError({"amount": "Payment cannot be lower than allocated amounts."})
 
 
+class StatementUpload(TenantModel):
+    """Private-storage metadata for a bank or mobile-money statement."""
+
+    PROVIDER_CHOICES = (("bank", "Bank"), ("mobile_money", "Mobile money"))
+    STATUS_CHOICES = (("uploaded", "Uploaded"), ("extracted", "Extracted"))
+
+    provider = models.CharField(max_length=16, choices=PROVIDER_CHOICES)
+    original_filename = models.CharField(max_length=180)
+    storage_key = models.CharField(max_length=512)
+    media_type = models.CharField(max_length=120)
+    size_bytes = models.PositiveBigIntegerField()
+    sha256 = models.CharField(
+        max_length=64,
+        validators=[
+            RegexValidator(
+                regex=r"^[a-fA-F0-9]{64}$", message="Checksum must be a SHA-256 hex digest."
+            )
+        ],
+    )
+    uploaded_by = models.ForeignKey(
+        "accounts.User", null=True, blank=True, on_delete=models.SET_NULL
+    )
+    status = models.CharField(max_length=12, choices=STATUS_CHOICES, default="uploaded")
+
+    class Meta(TenantModel.Meta):
+        ordering = ["-created_at"]
+        constraints = [
+            *TenantModel.Meta.constraints,
+            models.UniqueConstraint(
+                fields=("school", "storage_key"), name="schoolops_statement_storage_uniq"
+            ),
+            models.CheckConstraint(
+                condition=Q(size_bytes__gt=0) & Q(size_bytes__lte=26214400),
+                name="schoolops_statement_size_range",
+            ),
+        ]
+
+    def clean(self) -> None:
+        super().clean()
+        if self.size_bytes and self.size_bytes > 25 * 1024 * 1024:
+            raise ValidationError({"size_bytes": "Statement files must not exceed 25 MiB."})
+        if (
+            self.storage_key.startswith(("/", "\\"))
+            or "\\" in self.storage_key
+            or not self.storage_key.startswith("private/")
+            or any(part in {"", ".", ".."} for part in self.storage_key.split("/"))
+        ):
+            raise ValidationError(
+                {"storage_key": "Storage key must be a private relative key without traversal."}
+            )
+        if "/" in self.original_filename or "\\" in self.original_filename:
+            raise ValidationError({"original_filename": "Provide a filename, not a path."})
+
+
+class StatementTransaction(TenantModel):
+    """A normalized statement row held for explicit review and approval."""
+
+    STATUS_CHOICES = (
+        ("matched", "Matched"),
+        ("unmatched", "Unmatched"),
+        ("ambiguous", "Ambiguous"),
+        ("duplicate", "Duplicate"),
+        ("approved", "Approved"),
+        ("posted", "Posted"),
+        ("rejected", "Rejected"),
+    )
+
+    statement = models.ForeignKey(
+        StatementUpload, on_delete=models.PROTECT, related_name="transactions"
+    )
+    source_reference = models.CharField(max_length=100)
+    normalized_reference = models.CharField(max_length=100, db_index=True)
+    description = models.CharField(max_length=500, blank=True)
+    normalized_description = models.CharField(max_length=500, blank=True)
+    student_reference = models.CharField(max_length=100, blank=True)
+    amount = models.DecimalField(max_digits=14, decimal_places=2)
+    currency = models.CharField(max_length=3)
+    paid_at = models.DateTimeField()
+    matched_student = models.ForeignKey(
+        Student, null=True, blank=True, on_delete=models.PROTECT, related_name="statement_matches"
+    )
+    status = models.CharField(max_length=12, choices=STATUS_CHOICES)
+    duplicate_of = models.ForeignKey(
+        "self", null=True, blank=True, on_delete=models.PROTECT, related_name="duplicates"
+    )
+    payment = models.OneToOneField(
+        FeePayment, null=True, blank=True, on_delete=models.PROTECT, related_name="statement_source"
+    )
+    reviewed_by = models.ForeignKey(
+        "accounts.User",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="reviewed_statement_transactions",
+    )
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    approved_by = models.ForeignKey(
+        "accounts.User",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="approved_statement_transactions",
+    )
+    approved_at = models.DateTimeField(null=True, blank=True)
+    posted_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta(TenantModel.Meta):
+        ordering = ["created_at"]
+        indexes = [
+            models.Index(
+                fields=("school", "statement", "status"), name="schoolops_stmt_txn_status_idx"
+            ),
+            models.Index(
+                fields=("school", "normalized_reference"),
+                name="schoolops_stmt_txn_ref_idx",
+            ),
+        ]
+        constraints = [
+            *TenantModel.Meta.constraints,
+            models.CheckConstraint(
+                condition=Q(amount__gt=0), name="schoolops_stmt_txn_amount_positive"
+            ),
+            models.UniqueConstraint(
+                fields=("school", "payment"),
+                condition=Q(payment__isnull=False),
+                name="schoolops_stmt_txn_payment_uniq",
+            ),
+            models.CheckConstraint(
+                condition=~Q(status__in=("approved", "posted"))
+                | (Q(reviewed_by__isnull=False) & Q(reviewed_at__isnull=False)),
+                name="schoolops_stmt_txn_review_required",
+            ),
+            models.CheckConstraint(
+                condition=~Q(status__in=("approved", "posted"))
+                | (Q(approved_by__isnull=False) & Q(approved_at__isnull=False)),
+                name="schoolops_stmt_txn_approval_required",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    Q(status="posted", payment__isnull=False, posted_at__isnull=False)
+                    | (~Q(status="posted") & Q(payment__isnull=True, posted_at__isnull=True))
+                ),
+                name="schoolops_stmt_txn_post_consistent",
+            ),
+        ]
+
+    def clean(self) -> None:
+        super().clean()
+        if self.statement_id and self.statement.status != "extracted":
+            raise ValidationError({"statement": "Transactions require an extracted statement."})
+        if self.payment_id and self.payment.student_id != self.matched_student_id:
+            raise ValidationError({"payment": "Payment must belong to the matched student."})
+        if self.status in {"approved", "posted"} and not self.reviewed_at:
+            raise ValidationError({"status": "Approval requires a completed manual review."})
+        if self.status in {"approved", "posted"} and (
+            not self.approved_by_id or not self.approved_at
+        ):
+            raise ValidationError({"status": "Approved transactions require an approver and time."})
+        if self.status == "posted" and (not self.payment_id or not self.posted_at):
+            raise ValidationError(
+                {"status": "Posted transactions require a payment and post time."}
+            )
+        if self.status != "posted" and (self.payment_id or self.posted_at):
+            raise ValidationError({"status": "Only posted transactions can have a payment."})
+
+
 class PaymentAllocation(TenantModel):
     payment = models.ForeignKey(FeePayment, on_delete=models.PROTECT, related_name="allocations")
     charge = models.ForeignKey(StudentCharge, on_delete=models.PROTECT, related_name="allocations")

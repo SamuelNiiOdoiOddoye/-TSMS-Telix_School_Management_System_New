@@ -7,866 +7,1849 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     initial = True
 
     dependencies = [
-        ('tenancy', '0001_initial'),
+        ("tenancy", "0001_initial"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
     operations = [
         migrations.CreateModel(
-            name='AcademicYear',
+            name="AcademicYear",
             fields=[
-                ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('updated_at', models.DateTimeField(auto_now=True)),
-                ('name', models.CharField(max_length=80)),
-                ('starts_on', models.DateField()),
-                ('ends_on', models.DateField()),
-                ('is_current', models.BooleanField(default=False)),
-                ('school', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='%(class)ss', to='tenancy.school')),
+                (
+                    "id",
+                    models.UUIDField(
+                        default=uuid.uuid4, editable=False, primary_key=True, serialize=False
+                    ),
+                ),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
+                ("updated_at", models.DateTimeField(auto_now=True)),
+                ("name", models.CharField(max_length=80)),
+                ("starts_on", models.DateField()),
+                ("ends_on", models.DateField()),
+                ("is_current", models.BooleanField(default=False)),
+                (
+                    "school",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="%(class)ss",
+                        to="tenancy.school",
+                    ),
+                ),
             ],
             options={
-                'ordering': ['-starts_on'],
-                'abstract': False,
+                "ordering": ["-starts_on"],
+                "abstract": False,
             },
         ),
         migrations.CreateModel(
-            name='AuditRecord',
+            name="AuditRecord",
             fields=[
-                ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('event_type', models.CharField(max_length=100)),
-                ('object_type', models.CharField(max_length=120)),
-                ('object_id', models.UUIDField(blank=True, null=True)),
-                ('before', models.JSONField(blank=True, null=True)),
-                ('after', models.JSONField(blank=True, null=True)),
-                ('request_id', models.CharField(blank=True, max_length=100)),
-                ('occurred_at', models.DateTimeField(auto_now_add=True, db_index=True)),
-                ('actor', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL)),
-                ('school', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='tenancy.school')),
+                (
+                    "id",
+                    models.UUIDField(
+                        default=uuid.uuid4, editable=False, primary_key=True, serialize=False
+                    ),
+                ),
+                ("event_type", models.CharField(max_length=100)),
+                ("object_type", models.CharField(max_length=120)),
+                ("object_id", models.UUIDField(blank=True, null=True)),
+                ("before", models.JSONField(blank=True, null=True)),
+                ("after", models.JSONField(blank=True, null=True)),
+                ("request_id", models.CharField(blank=True, max_length=100)),
+                ("occurred_at", models.DateTimeField(auto_now_add=True, db_index=True)),
+                (
+                    "actor",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    "school",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE, to="tenancy.school"
+                    ),
+                ),
             ],
             options={
-                'ordering': ['-occurred_at'],
+                "ordering": ["-occurred_at"],
             },
         ),
         migrations.CreateModel(
-            name='BackupRecord',
+            name="BackupRecord",
             fields=[
-                ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('updated_at', models.DateTimeField(auto_now=True)),
-                ('backup_key', models.CharField(max_length=512)),
-                ('started_at', models.DateTimeField()),
-                ('completed_at', models.DateTimeField(blank=True, null=True)),
-                ('status', models.CharField(choices=[('running', 'Running'), ('completed', 'Completed'), ('failed', 'Failed')], max_length=12)),
-                ('size_bytes', models.PositiveBigIntegerField(blank=True, null=True)),
-                ('sha256', models.CharField(blank=True, max_length=64)),
-                ('retention_until', models.DateTimeField(blank=True, null=True)),
-                ('school', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='%(class)ss', to='tenancy.school')),
+                (
+                    "id",
+                    models.UUIDField(
+                        default=uuid.uuid4, editable=False, primary_key=True, serialize=False
+                    ),
+                ),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
+                ("updated_at", models.DateTimeField(auto_now=True)),
+                ("backup_key", models.CharField(max_length=512)),
+                ("started_at", models.DateTimeField()),
+                ("completed_at", models.DateTimeField(blank=True, null=True)),
+                (
+                    "status",
+                    models.CharField(
+                        choices=[
+                            ("running", "Running"),
+                            ("completed", "Completed"),
+                            ("failed", "Failed"),
+                        ],
+                        max_length=12,
+                    ),
+                ),
+                ("size_bytes", models.PositiveBigIntegerField(blank=True, null=True)),
+                ("sha256", models.CharField(blank=True, max_length=64)),
+                ("retention_until", models.DateTimeField(blank=True, null=True)),
+                (
+                    "school",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="%(class)ss",
+                        to="tenancy.school",
+                    ),
+                ),
             ],
             options={
-                'ordering': ['-started_at'],
-                'abstract': False,
+                "ordering": ["-started_at"],
+                "abstract": False,
             },
         ),
         migrations.CreateModel(
-            name='Branch',
+            name="Branch",
             fields=[
-                ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('updated_at', models.DateTimeField(auto_now=True)),
-                ('name', models.CharField(max_length=120)),
-                ('code', models.CharField(max_length=32)),
-                ('address', models.TextField(blank=True)),
-                ('is_active', models.BooleanField(default=True)),
-                ('school', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='%(class)ss', to='tenancy.school')),
+                (
+                    "id",
+                    models.UUIDField(
+                        default=uuid.uuid4, editable=False, primary_key=True, serialize=False
+                    ),
+                ),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
+                ("updated_at", models.DateTimeField(auto_now=True)),
+                ("name", models.CharField(max_length=120)),
+                ("code", models.CharField(max_length=32)),
+                ("address", models.TextField(blank=True)),
+                ("is_active", models.BooleanField(default=True)),
+                (
+                    "school",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="%(class)ss",
+                        to="tenancy.school",
+                    ),
+                ),
             ],
             options={
-                'ordering': ['name'],
-                'abstract': False,
+                "ordering": ["name"],
+                "abstract": False,
             },
         ),
         migrations.CreateModel(
-            name='ClassGroup',
+            name="ClassGroup",
             fields=[
-                ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('updated_at', models.DateTimeField(auto_now=True)),
-                ('name', models.CharField(max_length=80)),
-                ('code', models.CharField(max_length=32)),
-                ('academic_year', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, to='schoolops.academicyear')),
-                ('branch', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, to='schoolops.branch')),
-                ('school', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='%(class)ss', to='tenancy.school')),
+                (
+                    "id",
+                    models.UUIDField(
+                        default=uuid.uuid4, editable=False, primary_key=True, serialize=False
+                    ),
+                ),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
+                ("updated_at", models.DateTimeField(auto_now=True)),
+                ("name", models.CharField(max_length=80)),
+                ("code", models.CharField(max_length=32)),
+                (
+                    "academic_year",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT, to="schoolops.academicyear"
+                    ),
+                ),
+                (
+                    "branch",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        to="schoolops.branch",
+                    ),
+                ),
+                (
+                    "school",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="%(class)ss",
+                        to="tenancy.school",
+                    ),
+                ),
             ],
             options={
-                'ordering': ['name'],
-                'abstract': False,
+                "ordering": ["name"],
+                "abstract": False,
             },
         ),
         migrations.CreateModel(
-            name='Assessment',
+            name="Assessment",
             fields=[
-                ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('updated_at', models.DateTimeField(auto_now=True)),
-                ('name', models.CharField(max_length=120)),
-                ('assessment_type', models.CharField(choices=[('exam', 'Exam'), ('quiz', 'Quiz'), ('assignment', 'Assignment')], max_length=12)),
-                ('scheduled_on', models.DateField(blank=True, null=True)),
-                ('maximum_score', models.DecimalField(decimal_places=2, max_digits=9)),
-                ('academic_year', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, to='schoolops.academicyear')),
-                ('school', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='%(class)ss', to='tenancy.school')),
-                ('class_group', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, to='schoolops.classgroup')),
+                (
+                    "id",
+                    models.UUIDField(
+                        default=uuid.uuid4, editable=False, primary_key=True, serialize=False
+                    ),
+                ),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
+                ("updated_at", models.DateTimeField(auto_now=True)),
+                ("name", models.CharField(max_length=120)),
+                (
+                    "assessment_type",
+                    models.CharField(
+                        choices=[("exam", "Exam"), ("quiz", "Quiz"), ("assignment", "Assignment")],
+                        max_length=12,
+                    ),
+                ),
+                ("scheduled_on", models.DateField(blank=True, null=True)),
+                ("maximum_score", models.DecimalField(decimal_places=2, max_digits=9)),
+                (
+                    "academic_year",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT, to="schoolops.academicyear"
+                    ),
+                ),
+                (
+                    "school",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="%(class)ss",
+                        to="tenancy.school",
+                    ),
+                ),
+                (
+                    "class_group",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT, to="schoolops.classgroup"
+                    ),
+                ),
             ],
             options={
-                'ordering': ['-scheduled_on', 'name'],
-                'abstract': False,
+                "ordering": ["-scheduled_on", "name"],
+                "abstract": False,
             },
         ),
         migrations.CreateModel(
-            name='Department',
+            name="Department",
             fields=[
-                ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('updated_at', models.DateTimeField(auto_now=True)),
-                ('name', models.CharField(max_length=120)),
-                ('code', models.CharField(max_length=32)),
-                ('description', models.TextField(blank=True)),
-                ('is_active', models.BooleanField(default=True)),
-                ('branch', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, to='schoolops.branch')),
-                ('school', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='%(class)ss', to='tenancy.school')),
+                (
+                    "id",
+                    models.UUIDField(
+                        default=uuid.uuid4, editable=False, primary_key=True, serialize=False
+                    ),
+                ),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
+                ("updated_at", models.DateTimeField(auto_now=True)),
+                ("name", models.CharField(max_length=120)),
+                ("code", models.CharField(max_length=32)),
+                ("description", models.TextField(blank=True)),
+                ("is_active", models.BooleanField(default=True)),
+                (
+                    "branch",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        to="schoolops.branch",
+                    ),
+                ),
+                (
+                    "school",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="%(class)ss",
+                        to="tenancy.school",
+                    ),
+                ),
             ],
             options={
-                'ordering': ['name'],
-                'abstract': False,
+                "ordering": ["name"],
+                "abstract": False,
             },
         ),
         migrations.CreateModel(
-            name='FeePayment',
+            name="FeePayment",
             fields=[
-                ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('updated_at', models.DateTimeField(auto_now=True)),
-                ('receipt_number', models.CharField(max_length=48)),
-                ('amount', models.DecimalField(decimal_places=2, max_digits=14)),
-                ('paid_at', models.DateTimeField()),
-                ('method', models.CharField(choices=[('cash', 'Cash'), ('bank_transfer', 'Bank transfer'), ('card', 'Card'), ('mobile_money', 'Mobile money'), ('other', 'Other')], max_length=16)),
-                ('status', models.CharField(choices=[('pending', 'Pending'), ('completed', 'Completed'), ('reversed', 'Reversed')], default='completed', max_length=12)),
-                ('external_reference', models.CharField(blank=True, max_length=100)),
-                ('school', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='%(class)ss', to='tenancy.school')),
+                (
+                    "id",
+                    models.UUIDField(
+                        default=uuid.uuid4, editable=False, primary_key=True, serialize=False
+                    ),
+                ),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
+                ("updated_at", models.DateTimeField(auto_now=True)),
+                ("receipt_number", models.CharField(max_length=48)),
+                ("amount", models.DecimalField(decimal_places=2, max_digits=14)),
+                ("paid_at", models.DateTimeField()),
+                (
+                    "method",
+                    models.CharField(
+                        choices=[
+                            ("cash", "Cash"),
+                            ("bank_transfer", "Bank transfer"),
+                            ("card", "Card"),
+                            ("mobile_money", "Mobile money"),
+                            ("other", "Other"),
+                        ],
+                        max_length=16,
+                    ),
+                ),
+                (
+                    "status",
+                    models.CharField(
+                        choices=[
+                            ("pending", "Pending"),
+                            ("completed", "Completed"),
+                            ("reversed", "Reversed"),
+                        ],
+                        default="completed",
+                        max_length=12,
+                    ),
+                ),
+                ("external_reference", models.CharField(blank=True, max_length=100)),
+                (
+                    "school",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="%(class)ss",
+                        to="tenancy.school",
+                    ),
+                ),
             ],
             options={
-                'ordering': ['-paid_at'],
-                'abstract': False,
+                "ordering": ["-paid_at"],
+                "abstract": False,
             },
         ),
         migrations.CreateModel(
-            name='FeeRefund',
+            name="FeeRefund",
             fields=[
-                ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('updated_at', models.DateTimeField(auto_now=True)),
-                ('refund_number', models.CharField(max_length=48)),
-                ('amount', models.DecimalField(decimal_places=2, max_digits=14)),
-                ('refunded_at', models.DateTimeField()),
-                ('reason', models.CharField(max_length=240)),
-                ('status', models.CharField(choices=[('pending', 'Pending'), ('completed', 'Completed'), ('reversed', 'Reversed')], default='completed', max_length=12)),
-                ('payment', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='refunds', to='schoolops.feepayment')),
-                ('school', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='%(class)ss', to='tenancy.school')),
+                (
+                    "id",
+                    models.UUIDField(
+                        default=uuid.uuid4, editable=False, primary_key=True, serialize=False
+                    ),
+                ),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
+                ("updated_at", models.DateTimeField(auto_now=True)),
+                ("refund_number", models.CharField(max_length=48)),
+                ("amount", models.DecimalField(decimal_places=2, max_digits=14)),
+                ("refunded_at", models.DateTimeField()),
+                ("reason", models.CharField(max_length=240)),
+                (
+                    "status",
+                    models.CharField(
+                        choices=[
+                            ("pending", "Pending"),
+                            ("completed", "Completed"),
+                            ("reversed", "Reversed"),
+                        ],
+                        default="completed",
+                        max_length=12,
+                    ),
+                ),
+                (
+                    "payment",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="refunds",
+                        to="schoolops.feepayment",
+                    ),
+                ),
+                (
+                    "school",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="%(class)ss",
+                        to="tenancy.school",
+                    ),
+                ),
             ],
             options={
-                'ordering': ['-refunded_at'],
-                'abstract': False,
+                "ordering": ["-refunded_at"],
+                "abstract": False,
             },
         ),
         migrations.CreateModel(
-            name='FeeStructure',
+            name="FeeStructure",
             fields=[
-                ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('updated_at', models.DateTimeField(auto_now=True)),
-                ('code', models.CharField(max_length=32)),
-                ('name', models.CharField(max_length=120)),
-                ('amount', models.DecimalField(decimal_places=2, max_digits=14)),
-                ('due_on', models.DateField(blank=True, null=True)),
-                ('is_active', models.BooleanField(default=True)),
-                ('academic_year', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, to='schoolops.academicyear')),
-                ('class_group', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, to='schoolops.classgroup')),
-                ('school', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='%(class)ss', to='tenancy.school')),
+                (
+                    "id",
+                    models.UUIDField(
+                        default=uuid.uuid4, editable=False, primary_key=True, serialize=False
+                    ),
+                ),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
+                ("updated_at", models.DateTimeField(auto_now=True)),
+                ("code", models.CharField(max_length=32)),
+                ("name", models.CharField(max_length=120)),
+                ("amount", models.DecimalField(decimal_places=2, max_digits=14)),
+                ("due_on", models.DateField(blank=True, null=True)),
+                ("is_active", models.BooleanField(default=True)),
+                (
+                    "academic_year",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT, to="schoolops.academicyear"
+                    ),
+                ),
+                (
+                    "class_group",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        to="schoolops.classgroup",
+                    ),
+                ),
+                (
+                    "school",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="%(class)ss",
+                        to="tenancy.school",
+                    ),
+                ),
             ],
             options={
-                'ordering': ['name'],
-                'abstract': False,
+                "ordering": ["name"],
+                "abstract": False,
             },
         ),
         migrations.CreateModel(
-            name='RegisteredDevice',
+            name="RegisteredDevice",
             fields=[
-                ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('updated_at', models.DateTimeField(auto_now=True)),
-                ('device_id', models.CharField(max_length=120)),
-                ('label', models.CharField(max_length=120)),
-                ('public_key', models.TextField()),
-                ('status', models.CharField(choices=[('active', 'Active'), ('revoked', 'Revoked')], default='active', max_length=12)),
-                ('last_seen_at', models.DateTimeField(blank=True, null=True)),
-                ('owner', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, to=settings.AUTH_USER_MODEL)),
-                ('school', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='%(class)ss', to='tenancy.school')),
+                (
+                    "id",
+                    models.UUIDField(
+                        default=uuid.uuid4, editable=False, primary_key=True, serialize=False
+                    ),
+                ),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
+                ("updated_at", models.DateTimeField(auto_now=True)),
+                ("device_id", models.CharField(max_length=120)),
+                ("label", models.CharField(max_length=120)),
+                ("public_key", models.TextField()),
+                (
+                    "status",
+                    models.CharField(
+                        choices=[("active", "Active"), ("revoked", "Revoked")],
+                        default="active",
+                        max_length=12,
+                    ),
+                ),
+                ("last_seen_at", models.DateTimeField(blank=True, null=True)),
+                (
+                    "owner",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT, to=settings.AUTH_USER_MODEL
+                    ),
+                ),
+                (
+                    "school",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="%(class)ss",
+                        to="tenancy.school",
+                    ),
+                ),
             ],
             options={
-                'abstract': False,
+                "abstract": False,
             },
         ),
         migrations.CreateModel(
-            name='OfflineAuthorization',
+            name="OfflineAuthorization",
             fields=[
-                ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('updated_at', models.DateTimeField(auto_now=True)),
-                ('token_hash', models.CharField(editable=False, max_length=64, unique=True)),
-                ('scopes', models.JSONField(default=list)),
-                ('expires_at', models.DateTimeField()),
-                ('revoked_at', models.DateTimeField(blank=True, null=True)),
-                ('issued_by', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, to=settings.AUTH_USER_MODEL)),
-                ('school', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='%(class)ss', to='tenancy.school')),
-                ('device', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='authorizations', to='schoolops.registereddevice')),
+                (
+                    "id",
+                    models.UUIDField(
+                        default=uuid.uuid4, editable=False, primary_key=True, serialize=False
+                    ),
+                ),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
+                ("updated_at", models.DateTimeField(auto_now=True)),
+                ("token_hash", models.CharField(editable=False, max_length=64, unique=True)),
+                ("scopes", models.JSONField(default=list)),
+                ("expires_at", models.DateTimeField()),
+                ("revoked_at", models.DateTimeField(blank=True, null=True)),
+                (
+                    "issued_by",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT, to=settings.AUTH_USER_MODEL
+                    ),
+                ),
+                (
+                    "school",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="%(class)ss",
+                        to="tenancy.school",
+                    ),
+                ),
+                (
+                    "device",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="authorizations",
+                        to="schoolops.registereddevice",
+                    ),
+                ),
             ],
             options={
-                'abstract': False,
+                "abstract": False,
             },
         ),
         migrations.CreateModel(
-            name='SchoolConfiguration',
+            name="SchoolConfiguration",
             fields=[
-                ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('updated_at', models.DateTimeField(auto_now=True)),
-                ('legal_name', models.CharField(blank=True, max_length=180)),
-                ('timezone', models.CharField(default='UTC', max_length=64)),
-                ('currency', models.CharField(default='USD', max_length=3)),
-                ('week_starts_on', models.PositiveSmallIntegerField(default=0)),
-                ('settings', models.JSONField(blank=True, default=dict)),
-                ('school', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='%(class)ss', to='tenancy.school')),
+                (
+                    "id",
+                    models.UUIDField(
+                        default=uuid.uuid4, editable=False, primary_key=True, serialize=False
+                    ),
+                ),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
+                ("updated_at", models.DateTimeField(auto_now=True)),
+                ("legal_name", models.CharField(blank=True, max_length=180)),
+                ("timezone", models.CharField(default="UTC", max_length=64)),
+                ("currency", models.CharField(default="USD", max_length=3)),
+                ("week_starts_on", models.PositiveSmallIntegerField(default=0)),
+                ("settings", models.JSONField(blank=True, default=dict)),
+                (
+                    "school",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="%(class)ss",
+                        to="tenancy.school",
+                    ),
+                ),
             ],
             options={
-                'abstract': False,
+                "abstract": False,
             },
         ),
         migrations.CreateModel(
-            name='SecureDocument',
+            name="SecureDocument",
             fields=[
-                ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('updated_at', models.DateTimeField(auto_now=True)),
-                ('owner_type', models.CharField(max_length=80)),
-                ('owner_id', models.UUIDField()),
-                ('display_name', models.CharField(max_length=180)),
-                ('storage_key', models.CharField(max_length=512)),
-                ('media_type', models.CharField(max_length=120)),
-                ('size_bytes', models.PositiveBigIntegerField()),
-                ('sha256', models.CharField(max_length=64)),
-                ('classification', models.CharField(default='confidential', max_length=32)),
-                ('school', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='%(class)ss', to='tenancy.school')),
-                ('uploaded_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL)),
+                (
+                    "id",
+                    models.UUIDField(
+                        default=uuid.uuid4, editable=False, primary_key=True, serialize=False
+                    ),
+                ),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
+                ("updated_at", models.DateTimeField(auto_now=True)),
+                ("owner_type", models.CharField(max_length=80)),
+                ("owner_id", models.UUIDField()),
+                ("display_name", models.CharField(max_length=180)),
+                ("storage_key", models.CharField(max_length=512)),
+                ("media_type", models.CharField(max_length=120)),
+                ("size_bytes", models.PositiveBigIntegerField()),
+                ("sha256", models.CharField(max_length=64)),
+                ("classification", models.CharField(default="confidential", max_length=32)),
+                (
+                    "school",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="%(class)ss",
+                        to="tenancy.school",
+                    ),
+                ),
+                (
+                    "uploaded_by",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
             ],
             options={
-                'abstract': False,
+                "abstract": False,
             },
         ),
         migrations.CreateModel(
-            name='StaffMember',
+            name="StaffMember",
             fields=[
-                ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('updated_at', models.DateTimeField(auto_now=True)),
-                ('staff_number', models.CharField(max_length=40)),
-                ('first_name', models.CharField(max_length=100)),
-                ('last_name', models.CharField(max_length=100)),
-                ('email', models.EmailField(blank=True, max_length=254)),
-                ('phone', models.CharField(blank=True, max_length=40)),
-                ('job_title', models.CharField(max_length=120)),
-                ('employment_status', models.CharField(choices=[('active', 'Active'), ('on_leave', 'On leave'), ('suspended', 'Suspended'), ('terminated', 'Terminated')], default='active', max_length=16)),
-                ('hired_on', models.DateField()),
-                ('terminated_on', models.DateField(blank=True, null=True)),
-                ('account', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL)),
-                ('branch', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, to='schoolops.branch')),
-                ('department', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, to='schoolops.department')),
-                ('school', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='%(class)ss', to='tenancy.school')),
+                (
+                    "id",
+                    models.UUIDField(
+                        default=uuid.uuid4, editable=False, primary_key=True, serialize=False
+                    ),
+                ),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
+                ("updated_at", models.DateTimeField(auto_now=True)),
+                ("staff_number", models.CharField(max_length=40)),
+                ("first_name", models.CharField(max_length=100)),
+                ("last_name", models.CharField(max_length=100)),
+                ("email", models.EmailField(blank=True, max_length=254)),
+                ("phone", models.CharField(blank=True, max_length=40)),
+                ("job_title", models.CharField(max_length=120)),
+                (
+                    "employment_status",
+                    models.CharField(
+                        choices=[
+                            ("active", "Active"),
+                            ("on_leave", "On leave"),
+                            ("suspended", "Suspended"),
+                            ("terminated", "Terminated"),
+                        ],
+                        default="active",
+                        max_length=16,
+                    ),
+                ),
+                ("hired_on", models.DateField()),
+                ("terminated_on", models.DateField(blank=True, null=True)),
+                (
+                    "account",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    "branch",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        to="schoolops.branch",
+                    ),
+                ),
+                (
+                    "department",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        to="schoolops.department",
+                    ),
+                ),
+                (
+                    "school",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="%(class)ss",
+                        to="tenancy.school",
+                    ),
+                ),
             ],
             options={
-                'ordering': ['last_name', 'first_name'],
-                'abstract': False,
+                "ordering": ["last_name", "first_name"],
+                "abstract": False,
             },
         ),
         migrations.CreateModel(
-            name='EmploymentHistory',
+            name="EmploymentHistory",
             fields=[
-                ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('updated_at', models.DateTimeField(auto_now=True)),
-                ('status', models.CharField(choices=[('active', 'Active'), ('on_leave', 'On leave'), ('suspended', 'Suspended'), ('terminated', 'Terminated')], max_length=16)),
-                ('job_title', models.CharField(max_length=120)),
-                ('effective_from', models.DateField()),
-                ('effective_until', models.DateField(blank=True, null=True)),
-                ('notes', models.TextField(blank=True)),
-                ('school', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='%(class)ss', to='tenancy.school')),
-                ('staff', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='employment_history', to='schoolops.staffmember')),
+                (
+                    "id",
+                    models.UUIDField(
+                        default=uuid.uuid4, editable=False, primary_key=True, serialize=False
+                    ),
+                ),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
+                ("updated_at", models.DateTimeField(auto_now=True)),
+                (
+                    "status",
+                    models.CharField(
+                        choices=[
+                            ("active", "Active"),
+                            ("on_leave", "On leave"),
+                            ("suspended", "Suspended"),
+                            ("terminated", "Terminated"),
+                        ],
+                        max_length=16,
+                    ),
+                ),
+                ("job_title", models.CharField(max_length=120)),
+                ("effective_from", models.DateField()),
+                ("effective_until", models.DateField(blank=True, null=True)),
+                ("notes", models.TextField(blank=True)),
+                (
+                    "school",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="%(class)ss",
+                        to="tenancy.school",
+                    ),
+                ),
+                (
+                    "staff",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="employment_history",
+                        to="schoolops.staffmember",
+                    ),
+                ),
             ],
             options={
-                'ordering': ['-effective_from'],
-                'abstract': False,
+                "ordering": ["-effective_from"],
+                "abstract": False,
             },
         ),
         migrations.AddField(
-            model_name='classgroup',
-            name='class_teacher',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, to='schoolops.staffmember'),
+            model_name="classgroup",
+            name="class_teacher",
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.PROTECT,
+                to="schoolops.staffmember",
+            ),
         ),
         migrations.CreateModel(
-            name='Student',
+            name="Student",
             fields=[
-                ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('updated_at', models.DateTimeField(auto_now=True)),
-                ('admission_number', models.CharField(max_length=40)),
-                ('first_name', models.CharField(max_length=100)),
-                ('last_name', models.CharField(max_length=100)),
-                ('date_of_birth', models.DateField(blank=True, null=True)),
-                ('sex', models.CharField(choices=[('female', 'Female'), ('male', 'Male'), ('unspecified', 'Unspecified')], default='unspecified', max_length=12)),
-                ('status', models.CharField(choices=[('applicant', 'Applicant'), ('active', 'Active'), ('transferred', 'Transferred'), ('withdrawn', 'Withdrawn'), ('graduated', 'Graduated')], default='applicant', max_length=16)),
-                ('admitted_on', models.DateField(blank=True, null=True)),
-                ('withdrawn_on', models.DateField(blank=True, null=True)),
-                ('branch', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, to='schoolops.branch')),
-                ('school', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='%(class)ss', to='tenancy.school')),
+                (
+                    "id",
+                    models.UUIDField(
+                        default=uuid.uuid4, editable=False, primary_key=True, serialize=False
+                    ),
+                ),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
+                ("updated_at", models.DateTimeField(auto_now=True)),
+                ("admission_number", models.CharField(max_length=40)),
+                ("first_name", models.CharField(max_length=100)),
+                ("last_name", models.CharField(max_length=100)),
+                ("date_of_birth", models.DateField(blank=True, null=True)),
+                (
+                    "sex",
+                    models.CharField(
+                        choices=[
+                            ("female", "Female"),
+                            ("male", "Male"),
+                            ("unspecified", "Unspecified"),
+                        ],
+                        default="unspecified",
+                        max_length=12,
+                    ),
+                ),
+                (
+                    "status",
+                    models.CharField(
+                        choices=[
+                            ("applicant", "Applicant"),
+                            ("active", "Active"),
+                            ("transferred", "Transferred"),
+                            ("withdrawn", "Withdrawn"),
+                            ("graduated", "Graduated"),
+                        ],
+                        default="applicant",
+                        max_length=16,
+                    ),
+                ),
+                ("admitted_on", models.DateField(blank=True, null=True)),
+                ("withdrawn_on", models.DateField(blank=True, null=True)),
+                (
+                    "branch",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        to="schoolops.branch",
+                    ),
+                ),
+                (
+                    "school",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="%(class)ss",
+                        to="tenancy.school",
+                    ),
+                ),
             ],
             options={
-                'ordering': ['last_name', 'first_name'],
-                'abstract': False,
+                "ordering": ["last_name", "first_name"],
+                "abstract": False,
             },
         ),
         migrations.AddField(
-            model_name='feepayment',
-            name='student',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='payments', to='schoolops.student'),
+            model_name="feepayment",
+            name="student",
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name="payments",
+                to="schoolops.student",
+            ),
         ),
         migrations.CreateModel(
-            name='Enrollment',
+            name="Enrollment",
             fields=[
-                ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('updated_at', models.DateTimeField(auto_now=True)),
-                ('enrolled_on', models.DateField()),
-                ('status', models.CharField(choices=[('active', 'Active'), ('completed', 'Completed'), ('withdrawn', 'Withdrawn')], default='active', max_length=12)),
-                ('academic_year', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, to='schoolops.academicyear')),
-                ('class_group', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, to='schoolops.classgroup')),
-                ('school', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='%(class)ss', to='tenancy.school')),
-                ('student', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='enrollments', to='schoolops.student')),
+                (
+                    "id",
+                    models.UUIDField(
+                        default=uuid.uuid4, editable=False, primary_key=True, serialize=False
+                    ),
+                ),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
+                ("updated_at", models.DateTimeField(auto_now=True)),
+                ("enrolled_on", models.DateField()),
+                (
+                    "status",
+                    models.CharField(
+                        choices=[
+                            ("active", "Active"),
+                            ("completed", "Completed"),
+                            ("withdrawn", "Withdrawn"),
+                        ],
+                        default="active",
+                        max_length=12,
+                    ),
+                ),
+                (
+                    "academic_year",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT, to="schoolops.academicyear"
+                    ),
+                ),
+                (
+                    "class_group",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT, to="schoolops.classgroup"
+                    ),
+                ),
+                (
+                    "school",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="%(class)ss",
+                        to="tenancy.school",
+                    ),
+                ),
+                (
+                    "student",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="enrollments",
+                        to="schoolops.student",
+                    ),
+                ),
             ],
             options={
-                'abstract': False,
+                "abstract": False,
             },
         ),
         migrations.CreateModel(
-            name='AttendanceRecord',
+            name="AttendanceRecord",
             fields=[
-                ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('updated_at', models.DateTimeField(auto_now=True)),
-                ('attendance_date', models.DateField()),
-                ('status', models.CharField(choices=[('present', 'Present'), ('absent', 'Absent'), ('late', 'Late'), ('excused', 'Excused')], max_length=12)),
-                ('notes', models.CharField(blank=True, max_length=240)),
-                ('school', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='%(class)ss', to='tenancy.school')),
-                ('class_group', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, to='schoolops.classgroup')),
-                ('marked_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, to='schoolops.staffmember')),
-                ('student', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='attendance', to='schoolops.student')),
+                (
+                    "id",
+                    models.UUIDField(
+                        default=uuid.uuid4, editable=False, primary_key=True, serialize=False
+                    ),
+                ),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
+                ("updated_at", models.DateTimeField(auto_now=True)),
+                ("attendance_date", models.DateField()),
+                (
+                    "status",
+                    models.CharField(
+                        choices=[
+                            ("present", "Present"),
+                            ("absent", "Absent"),
+                            ("late", "Late"),
+                            ("excused", "Excused"),
+                        ],
+                        max_length=12,
+                    ),
+                ),
+                ("notes", models.CharField(blank=True, max_length=240)),
+                (
+                    "school",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="%(class)ss",
+                        to="tenancy.school",
+                    ),
+                ),
+                (
+                    "class_group",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT, to="schoolops.classgroup"
+                    ),
+                ),
+                (
+                    "marked_by",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        to="schoolops.staffmember",
+                    ),
+                ),
+                (
+                    "student",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="attendance",
+                        to="schoolops.student",
+                    ),
+                ),
             ],
             options={
-                'ordering': ['-attendance_date'],
-                'abstract': False,
+                "ordering": ["-attendance_date"],
+                "abstract": False,
             },
         ),
         migrations.CreateModel(
-            name='AssessmentResult',
+            name="AssessmentResult",
             fields=[
-                ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('updated_at', models.DateTimeField(auto_now=True)),
-                ('score', models.DecimalField(decimal_places=2, max_digits=9)),
-                ('grade', models.CharField(blank=True, max_length=12)),
-                ('remarks', models.CharField(blank=True, max_length=240)),
-                ('assessment', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='results', to='schoolops.assessment')),
-                ('school', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='%(class)ss', to='tenancy.school')),
-                ('student', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='assessment_results', to='schoolops.student')),
+                (
+                    "id",
+                    models.UUIDField(
+                        default=uuid.uuid4, editable=False, primary_key=True, serialize=False
+                    ),
+                ),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
+                ("updated_at", models.DateTimeField(auto_now=True)),
+                ("score", models.DecimalField(decimal_places=2, max_digits=9)),
+                ("grade", models.CharField(blank=True, max_length=12)),
+                ("remarks", models.CharField(blank=True, max_length=240)),
+                (
+                    "assessment",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="results",
+                        to="schoolops.assessment",
+                    ),
+                ),
+                (
+                    "school",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="%(class)ss",
+                        to="tenancy.school",
+                    ),
+                ),
+                (
+                    "student",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="assessment_results",
+                        to="schoolops.student",
+                    ),
+                ),
             ],
             options={
-                'abstract': False,
+                "abstract": False,
             },
         ),
         migrations.CreateModel(
-            name='Admission',
+            name="Admission",
             fields=[
-                ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('updated_at', models.DateTimeField(auto_now=True)),
-                ('application_number', models.CharField(max_length=40)),
-                ('applicant_first_name', models.CharField(max_length=100)),
-                ('applicant_last_name', models.CharField(max_length=100)),
-                ('date_of_birth', models.DateField(blank=True, null=True)),
-                ('status', models.CharField(choices=[('submitted', 'Submitted'), ('under_review', 'Under review'), ('accepted', 'Accepted'), ('rejected', 'Rejected'), ('withdrawn', 'Withdrawn')], default='submitted', max_length=16)),
-                ('applied_on', models.DateField()),
-                ('decided_on', models.DateField(blank=True, null=True)),
-                ('notes', models.TextField(blank=True)),
-                ('school', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='%(class)ss', to='tenancy.school')),
-                ('branch', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, to='schoolops.branch')),
-                ('student', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, to='schoolops.student')),
+                (
+                    "id",
+                    models.UUIDField(
+                        default=uuid.uuid4, editable=False, primary_key=True, serialize=False
+                    ),
+                ),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
+                ("updated_at", models.DateTimeField(auto_now=True)),
+                ("application_number", models.CharField(max_length=40)),
+                ("applicant_first_name", models.CharField(max_length=100)),
+                ("applicant_last_name", models.CharField(max_length=100)),
+                ("date_of_birth", models.DateField(blank=True, null=True)),
+                (
+                    "status",
+                    models.CharField(
+                        choices=[
+                            ("submitted", "Submitted"),
+                            ("under_review", "Under review"),
+                            ("accepted", "Accepted"),
+                            ("rejected", "Rejected"),
+                            ("withdrawn", "Withdrawn"),
+                        ],
+                        default="submitted",
+                        max_length=16,
+                    ),
+                ),
+                ("applied_on", models.DateField()),
+                ("decided_on", models.DateField(blank=True, null=True)),
+                ("notes", models.TextField(blank=True)),
+                (
+                    "school",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="%(class)ss",
+                        to="tenancy.school",
+                    ),
+                ),
+                (
+                    "branch",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        to="schoolops.branch",
+                    ),
+                ),
+                (
+                    "student",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        to="schoolops.student",
+                    ),
+                ),
             ],
             options={
-                'ordering': ['-applied_on'],
-                'abstract': False,
+                "ordering": ["-applied_on"],
+                "abstract": False,
             },
         ),
         migrations.CreateModel(
-            name='StudentCharge',
+            name="StudentCharge",
             fields=[
-                ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('updated_at', models.DateTimeField(auto_now=True)),
-                ('description', models.CharField(max_length=160)),
-                ('amount', models.DecimalField(decimal_places=2, max_digits=14)),
-                ('due_on', models.DateField(blank=True, null=True)),
-                ('reference', models.CharField(blank=True, max_length=64)),
-                ('fee_structure', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, to='schoolops.feestructure')),
-                ('school', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='%(class)ss', to='tenancy.school')),
-                ('student', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='charges', to='schoolops.student')),
+                (
+                    "id",
+                    models.UUIDField(
+                        default=uuid.uuid4, editable=False, primary_key=True, serialize=False
+                    ),
+                ),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
+                ("updated_at", models.DateTimeField(auto_now=True)),
+                ("description", models.CharField(max_length=160)),
+                ("amount", models.DecimalField(decimal_places=2, max_digits=14)),
+                ("due_on", models.DateField(blank=True, null=True)),
+                ("reference", models.CharField(blank=True, max_length=64)),
+                (
+                    "fee_structure",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        to="schoolops.feestructure",
+                    ),
+                ),
+                (
+                    "school",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="%(class)ss",
+                        to="tenancy.school",
+                    ),
+                ),
+                (
+                    "student",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="charges",
+                        to="schoolops.student",
+                    ),
+                ),
             ],
             options={
-                'ordering': ['due_on', 'created_at'],
-                'abstract': False,
+                "ordering": ["due_on", "created_at"],
+                "abstract": False,
             },
         ),
         migrations.CreateModel(
-            name='RefundAllocation',
+            name="RefundAllocation",
             fields=[
-                ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('updated_at', models.DateTimeField(auto_now=True)),
-                ('amount', models.DecimalField(decimal_places=2, max_digits=14)),
-                ('refund', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='allocations', to='schoolops.feerefund')),
-                ('school', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='%(class)ss', to='tenancy.school')),
-                ('charge', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='refunds', to='schoolops.studentcharge')),
+                (
+                    "id",
+                    models.UUIDField(
+                        default=uuid.uuid4, editable=False, primary_key=True, serialize=False
+                    ),
+                ),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
+                ("updated_at", models.DateTimeField(auto_now=True)),
+                ("amount", models.DecimalField(decimal_places=2, max_digits=14)),
+                (
+                    "refund",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="allocations",
+                        to="schoolops.feerefund",
+                    ),
+                ),
+                (
+                    "school",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="%(class)ss",
+                        to="tenancy.school",
+                    ),
+                ),
+                (
+                    "charge",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="refunds",
+                        to="schoolops.studentcharge",
+                    ),
+                ),
             ],
             options={
-                'abstract': False,
+                "abstract": False,
             },
         ),
         migrations.CreateModel(
-            name='PaymentAllocation',
+            name="PaymentAllocation",
             fields=[
-                ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('updated_at', models.DateTimeField(auto_now=True)),
-                ('amount', models.DecimalField(decimal_places=2, max_digits=14)),
-                ('payment', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='allocations', to='schoolops.feepayment')),
-                ('school', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='%(class)ss', to='tenancy.school')),
-                ('charge', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='allocations', to='schoolops.studentcharge')),
+                (
+                    "id",
+                    models.UUIDField(
+                        default=uuid.uuid4, editable=False, primary_key=True, serialize=False
+                    ),
+                ),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
+                ("updated_at", models.DateTimeField(auto_now=True)),
+                ("amount", models.DecimalField(decimal_places=2, max_digits=14)),
+                (
+                    "payment",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="allocations",
+                        to="schoolops.feepayment",
+                    ),
+                ),
+                (
+                    "school",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="%(class)ss",
+                        to="tenancy.school",
+                    ),
+                ),
+                (
+                    "charge",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="allocations",
+                        to="schoolops.studentcharge",
+                    ),
+                ),
             ],
             options={
-                'abstract': False,
+                "abstract": False,
             },
         ),
         migrations.CreateModel(
-            name='StudentStatusHistory',
+            name="StudentStatusHistory",
             fields=[
-                ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('updated_at', models.DateTimeField(auto_now=True)),
-                ('status', models.CharField(choices=[('applicant', 'Applicant'), ('active', 'Active'), ('transferred', 'Transferred'), ('withdrawn', 'Withdrawn'), ('graduated', 'Graduated')], max_length=16)),
-                ('effective_at', models.DateTimeField()),
-                ('notes', models.TextField(blank=True)),
-                ('changed_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL)),
-                ('school', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='%(class)ss', to='tenancy.school')),
-                ('student', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='status_history', to='schoolops.student')),
+                (
+                    "id",
+                    models.UUIDField(
+                        default=uuid.uuid4, editable=False, primary_key=True, serialize=False
+                    ),
+                ),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
+                ("updated_at", models.DateTimeField(auto_now=True)),
+                (
+                    "status",
+                    models.CharField(
+                        choices=[
+                            ("applicant", "Applicant"),
+                            ("active", "Active"),
+                            ("transferred", "Transferred"),
+                            ("withdrawn", "Withdrawn"),
+                            ("graduated", "Graduated"),
+                        ],
+                        max_length=16,
+                    ),
+                ),
+                ("effective_at", models.DateTimeField()),
+                ("notes", models.TextField(blank=True)),
+                (
+                    "changed_by",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    "school",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="%(class)ss",
+                        to="tenancy.school",
+                    ),
+                ),
+                (
+                    "student",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="status_history",
+                        to="schoolops.student",
+                    ),
+                ),
             ],
             options={
-                'ordering': ['-effective_at'],
-                'abstract': False,
+                "ordering": ["-effective_at"],
+                "abstract": False,
             },
         ),
         migrations.CreateModel(
-            name='Subject',
+            name="Subject",
             fields=[
-                ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('updated_at', models.DateTimeField(auto_now=True)),
-                ('name', models.CharField(max_length=100)),
-                ('code', models.CharField(max_length=32)),
-                ('description', models.TextField(blank=True)),
-                ('school', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='%(class)ss', to='tenancy.school')),
+                (
+                    "id",
+                    models.UUIDField(
+                        default=uuid.uuid4, editable=False, primary_key=True, serialize=False
+                    ),
+                ),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
+                ("updated_at", models.DateTimeField(auto_now=True)),
+                ("name", models.CharField(max_length=100)),
+                ("code", models.CharField(max_length=32)),
+                ("description", models.TextField(blank=True)),
+                (
+                    "school",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="%(class)ss",
+                        to="tenancy.school",
+                    ),
+                ),
             ],
             options={
-                'ordering': ['name'],
-                'abstract': False,
+                "ordering": ["name"],
+                "abstract": False,
             },
         ),
         migrations.AddField(
-            model_name='assessment',
-            name='subject',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, to='schoolops.subject'),
+            model_name="assessment",
+            name="subject",
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.PROTECT, to="schoolops.subject"
+            ),
         ),
         migrations.CreateModel(
-            name='TeachingAssignment',
+            name="TeachingAssignment",
             fields=[
-                ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('updated_at', models.DateTimeField(auto_now=True)),
-                ('class_group', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, to='schoolops.classgroup')),
-                ('school', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='%(class)ss', to='tenancy.school')),
-                ('staff', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, to='schoolops.staffmember')),
-                ('subject', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, to='schoolops.subject')),
+                (
+                    "id",
+                    models.UUIDField(
+                        default=uuid.uuid4, editable=False, primary_key=True, serialize=False
+                    ),
+                ),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
+                ("updated_at", models.DateTimeField(auto_now=True)),
+                (
+                    "class_group",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT, to="schoolops.classgroup"
+                    ),
+                ),
+                (
+                    "school",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="%(class)ss",
+                        to="tenancy.school",
+                    ),
+                ),
+                (
+                    "staff",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT, to="schoolops.staffmember"
+                    ),
+                ),
+                (
+                    "subject",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT, to="schoolops.subject"
+                    ),
+                ),
             ],
             options={
-                'abstract': False,
+                "abstract": False,
             },
         ),
         migrations.CreateModel(
-            name='SubjectAttendance',
+            name="SubjectAttendance",
             fields=[
-                ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('updated_at', models.DateTimeField(auto_now=True)),
-                ('attendance_date', models.DateField()),
-                ('status', models.CharField(choices=[('present', 'Present'), ('absent', 'Absent'), ('late', 'Late'), ('excused', 'Excused')], max_length=12)),
-                ('enrollment', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='subject_attendance', to='schoolops.enrollment')),
-                ('school', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='%(class)ss', to='tenancy.school')),
-                ('teaching_assignment', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, to='schoolops.teachingassignment')),
+                (
+                    "id",
+                    models.UUIDField(
+                        default=uuid.uuid4, editable=False, primary_key=True, serialize=False
+                    ),
+                ),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
+                ("updated_at", models.DateTimeField(auto_now=True)),
+                ("attendance_date", models.DateField()),
+                (
+                    "status",
+                    models.CharField(
+                        choices=[
+                            ("present", "Present"),
+                            ("absent", "Absent"),
+                            ("late", "Late"),
+                            ("excused", "Excused"),
+                        ],
+                        max_length=12,
+                    ),
+                ),
+                (
+                    "enrollment",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="subject_attendance",
+                        to="schoolops.enrollment",
+                    ),
+                ),
+                (
+                    "school",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="%(class)ss",
+                        to="tenancy.school",
+                    ),
+                ),
+                (
+                    "teaching_assignment",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        to="schoolops.teachingassignment",
+                    ),
+                ),
             ],
             options={
-                'ordering': ['-attendance_date'],
-                'abstract': False,
+                "ordering": ["-attendance_date"],
+                "abstract": False,
             },
         ),
         migrations.CreateModel(
-            name='Term',
+            name="Term",
             fields=[
-                ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('updated_at', models.DateTimeField(auto_now=True)),
-                ('name', models.CharField(max_length=80)),
-                ('starts_on', models.DateField()),
-                ('ends_on', models.DateField()),
-                ('academic_year', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, to='schoolops.academicyear')),
-                ('school', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='%(class)ss', to='tenancy.school')),
+                (
+                    "id",
+                    models.UUIDField(
+                        default=uuid.uuid4, editable=False, primary_key=True, serialize=False
+                    ),
+                ),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
+                ("updated_at", models.DateTimeField(auto_now=True)),
+                ("name", models.CharField(max_length=80)),
+                ("starts_on", models.DateField()),
+                ("ends_on", models.DateField()),
+                (
+                    "academic_year",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT, to="schoolops.academicyear"
+                    ),
+                ),
+                (
+                    "school",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="%(class)ss",
+                        to="tenancy.school",
+                    ),
+                ),
             ],
             options={
-                'ordering': ['starts_on'],
-                'abstract': False,
+                "ordering": ["starts_on"],
+                "abstract": False,
             },
         ),
         migrations.AddField(
-            model_name='teachingassignment',
-            name='term',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, to='schoolops.term'),
+            model_name="teachingassignment",
+            name="term",
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.PROTECT, to="schoolops.term"
+            ),
         ),
         migrations.AddField(
-            model_name='assessment',
-            name='term',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, to='schoolops.term'),
+            model_name="assessment",
+            name="term",
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.PROTECT, to="schoolops.term"
+            ),
         ),
         migrations.AddConstraint(
-            model_name='academicyear',
-            constraint=models.UniqueConstraint(fields=('school', 'id'), name='schoolops_academicyear_school_id_uniq'),
+            model_name="academicyear",
+            constraint=models.UniqueConstraint(
+                fields=("school", "id"), name="schoolops_academicyear_school_id_uniq"
+            ),
         ),
         migrations.AddConstraint(
-            model_name='academicyear',
-            constraint=models.UniqueConstraint(fields=('school', 'name'), name='schoolops_year_name_uniq'),
+            model_name="academicyear",
+            constraint=models.UniqueConstraint(
+                fields=("school", "name"), name="schoolops_year_name_uniq"
+            ),
         ),
         migrations.AddConstraint(
-            model_name='academicyear',
-            constraint=models.CheckConstraint(condition=models.Q(('ends_on__gte', models.F('starts_on'))), name='schoolops_year_dates_valid'),
-        ),
-        migrations.AddIndex(
-            model_name='auditrecord',
-            index=models.Index(fields=['school', '-occurred_at'], name='schoolops_audit_timeline_idx'),
-        ),
-        migrations.AddConstraint(
-            model_name='auditrecord',
-            constraint=models.UniqueConstraint(fields=('school', 'id'), name='schoolops_audit_school_id_uniq'),
-        ),
-        migrations.AddConstraint(
-            model_name='backuprecord',
-            constraint=models.UniqueConstraint(fields=('school', 'id'), name='schoolops_backuprecord_school_id_uniq'),
-        ),
-        migrations.AddConstraint(
-            model_name='backuprecord',
-            constraint=models.CheckConstraint(condition=models.Q(('completed_at__isnull', True), ('completed_at__gte', models.F('started_at')), _connector='OR'), name='schoolops_backup_dates_valid'),
-        ),
-        migrations.AddConstraint(
-            model_name='branch',
-            constraint=models.UniqueConstraint(fields=('school', 'id'), name='schoolops_branch_school_id_uniq'),
-        ),
-        migrations.AddConstraint(
-            model_name='branch',
-            constraint=models.UniqueConstraint(fields=('school', 'code'), name='schoolops_branch_code_uniq'),
-        ),
-        migrations.AddConstraint(
-            model_name='department',
-            constraint=models.UniqueConstraint(fields=('school', 'id'), name='schoolops_department_school_id_uniq'),
-        ),
-        migrations.AddConstraint(
-            model_name='department',
-            constraint=models.UniqueConstraint(fields=('school', 'code'), name='schoolops_department_code_uniq'),
-        ),
-        migrations.AddConstraint(
-            model_name='feerefund',
-            constraint=models.UniqueConstraint(fields=('school', 'id'), name='schoolops_feerefund_school_id_uniq'),
-        ),
-        migrations.AddConstraint(
-            model_name='feerefund',
-            constraint=models.UniqueConstraint(fields=('school', 'refund_number'), name='schoolops_refund_no_uniq'),
-        ),
-        migrations.AddConstraint(
-            model_name='feerefund',
-            constraint=models.CheckConstraint(condition=models.Q(('amount__gt', 0)), name='schoolops_refund_amount_positive'),
-        ),
-        migrations.AddConstraint(
-            model_name='feestructure',
-            constraint=models.UniqueConstraint(fields=('school', 'id'), name='schoolops_feestructure_school_id_uniq'),
-        ),
-        migrations.AddConstraint(
-            model_name='feestructure',
-            constraint=models.UniqueConstraint(fields=('school', 'code'), name='schoolops_fee_code_uniq'),
-        ),
-        migrations.AddConstraint(
-            model_name='feestructure',
-            constraint=models.CheckConstraint(condition=models.Q(('amount__gt', 0)), name='schoolops_fee_amount_positive'),
-        ),
-        migrations.AddConstraint(
-            model_name='registereddevice',
-            constraint=models.UniqueConstraint(fields=('school', 'id'), name='schoolops_registereddevice_school_id_uniq'),
-        ),
-        migrations.AddConstraint(
-            model_name='registereddevice',
-            constraint=models.UniqueConstraint(fields=('school', 'device_id'), name='schoolops_device_id_uniq'),
+            model_name="academicyear",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("ends_on__gte", models.F("starts_on"))),
+                name="schoolops_year_dates_valid",
+            ),
         ),
         migrations.AddIndex(
-            model_name='offlineauthorization',
-            index=models.Index(fields=['school', 'device', 'expires_at'], name='schoolops_offline_exp_idx'),
+            model_name="auditrecord",
+            index=models.Index(
+                fields=["school", "-occurred_at"], name="schoolops_audit_timeline_idx"
+            ),
         ),
         migrations.AddConstraint(
-            model_name='offlineauthorization',
-            constraint=models.UniqueConstraint(fields=('school', 'id'), name='schoolops_offlineauthorization_school_id_uniq'),
+            model_name="auditrecord",
+            constraint=models.UniqueConstraint(
+                fields=("school", "id"), name="schoolops_audit_school_id_uniq"
+            ),
         ),
         migrations.AddConstraint(
-            model_name='schoolconfiguration',
-            constraint=models.UniqueConstraint(fields=('school', 'id'), name='schoolops_schoolconfiguration_school_id_uniq'),
+            model_name="backuprecord",
+            constraint=models.UniqueConstraint(
+                fields=("school", "id"), name="schoolops_backuprecord_school_id_uniq"
+            ),
         ),
         migrations.AddConstraint(
-            model_name='schoolconfiguration',
-            constraint=models.UniqueConstraint(fields=('school',), name='schoolops_config_school_uniq'),
+            model_name="backuprecord",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    ("completed_at__isnull", True),
+                    ("completed_at__gte", models.F("started_at")),
+                    _connector="OR",
+                ),
+                name="schoolops_backup_dates_valid",
+            ),
         ),
         migrations.AddConstraint(
-            model_name='schoolconfiguration',
-            constraint=models.CheckConstraint(condition=models.Q(('week_starts_on__gte', 0), ('week_starts_on__lte', 6)), name='schoolops_config_weekday_range'),
+            model_name="branch",
+            constraint=models.UniqueConstraint(
+                fields=("school", "id"), name="schoolops_branch_school_id_uniq"
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="branch",
+            constraint=models.UniqueConstraint(
+                fields=("school", "code"), name="schoolops_branch_code_uniq"
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="department",
+            constraint=models.UniqueConstraint(
+                fields=("school", "id"), name="schoolops_department_school_id_uniq"
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="department",
+            constraint=models.UniqueConstraint(
+                fields=("school", "code"), name="schoolops_department_code_uniq"
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="feerefund",
+            constraint=models.UniqueConstraint(
+                fields=("school", "id"), name="schoolops_feerefund_school_id_uniq"
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="feerefund",
+            constraint=models.UniqueConstraint(
+                fields=("school", "refund_number"), name="schoolops_refund_no_uniq"
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="feerefund",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("amount__gt", 0)), name="schoolops_refund_amount_positive"
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="feestructure",
+            constraint=models.UniqueConstraint(
+                fields=("school", "id"), name="schoolops_feestructure_school_id_uniq"
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="feestructure",
+            constraint=models.UniqueConstraint(
+                fields=("school", "code"), name="schoolops_fee_code_uniq"
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="feestructure",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("amount__gt", 0)), name="schoolops_fee_amount_positive"
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="registereddevice",
+            constraint=models.UniqueConstraint(
+                fields=("school", "id"), name="schoolops_registereddevice_school_id_uniq"
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="registereddevice",
+            constraint=models.UniqueConstraint(
+                fields=("school", "device_id"), name="schoolops_device_id_uniq"
+            ),
         ),
         migrations.AddIndex(
-            model_name='securedocument',
-            index=models.Index(fields=['school', 'owner_type', 'owner_id'], name='schoolops_doc_owner_idx'),
+            model_name="offlineauthorization",
+            index=models.Index(
+                fields=["school", "device", "expires_at"], name="schoolops_offline_exp_idx"
+            ),
         ),
         migrations.AddConstraint(
-            model_name='securedocument',
-            constraint=models.UniqueConstraint(fields=('school', 'id'), name='schoolops_securedocument_school_id_uniq'),
+            model_name="offlineauthorization",
+            constraint=models.UniqueConstraint(
+                fields=("school", "id"), name="schoolops_offlineauthorization_school_id_uniq"
+            ),
         ),
         migrations.AddConstraint(
-            model_name='securedocument',
-            constraint=models.CheckConstraint(condition=models.Q(('size_bytes__gt', 0)), name='schoolops_document_size_positive'),
+            model_name="schoolconfiguration",
+            constraint=models.UniqueConstraint(
+                fields=("school", "id"), name="schoolops_schoolconfiguration_school_id_uniq"
+            ),
         ),
         migrations.AddConstraint(
-            model_name='staffmember',
-            constraint=models.UniqueConstraint(fields=('school', 'id'), name='schoolops_staffmember_school_id_uniq'),
+            model_name="schoolconfiguration",
+            constraint=models.UniqueConstraint(
+                fields=("school",), name="schoolops_config_school_uniq"
+            ),
         ),
         migrations.AddConstraint(
-            model_name='staffmember',
-            constraint=models.UniqueConstraint(fields=('school', 'staff_number'), name='schoolops_staff_number_uniq'),
-        ),
-        migrations.AddConstraint(
-            model_name='staffmember',
-            constraint=models.CheckConstraint(condition=models.Q(('terminated_on__isnull', True), ('terminated_on__gte', models.F('hired_on')), _connector='OR'), name='schoolops_staff_dates_valid'),
-        ),
-        migrations.AddConstraint(
-            model_name='employmenthistory',
-            constraint=models.UniqueConstraint(fields=('school', 'id'), name='schoolops_employmenthistory_school_id_uniq'),
-        ),
-        migrations.AddConstraint(
-            model_name='employmenthistory',
-            constraint=models.CheckConstraint(condition=models.Q(('effective_until__isnull', True), ('effective_until__gte', models.F('effective_from')), _connector='OR'), name='schoolops_employment_dates_valid'),
-        ),
-        migrations.AddConstraint(
-            model_name='classgroup',
-            constraint=models.UniqueConstraint(fields=('school', 'id'), name='schoolops_classgroup_school_id_uniq'),
-        ),
-        migrations.AddConstraint(
-            model_name='classgroup',
-            constraint=models.UniqueConstraint(fields=('school', 'code'), name='schoolops_class_code_uniq'),
+            model_name="schoolconfiguration",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("week_starts_on__gte", 0), ("week_starts_on__lte", 6)),
+                name="schoolops_config_weekday_range",
+            ),
         ),
         migrations.AddIndex(
-            model_name='student',
-            index=models.Index(fields=['school', 'status'], name='schoolops_student_status_idx'),
+            model_name="securedocument",
+            index=models.Index(
+                fields=["school", "owner_type", "owner_id"], name="schoolops_doc_owner_idx"
+            ),
         ),
         migrations.AddConstraint(
-            model_name='student',
-            constraint=models.UniqueConstraint(fields=('school', 'id'), name='schoolops_student_school_id_uniq'),
+            model_name="securedocument",
+            constraint=models.UniqueConstraint(
+                fields=("school", "id"), name="schoolops_securedocument_school_id_uniq"
+            ),
         ),
         migrations.AddConstraint(
-            model_name='student',
-            constraint=models.UniqueConstraint(fields=('school', 'admission_number'), name='schoolops_admission_no_uniq'),
+            model_name="securedocument",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("size_bytes__gt", 0)), name="schoolops_document_size_positive"
+            ),
         ),
         migrations.AddConstraint(
-            model_name='student',
-            constraint=models.CheckConstraint(condition=models.Q(('withdrawn_on__isnull', True), ('admitted_on__isnull', True), ('withdrawn_on__gte', models.F('admitted_on')), _connector='OR'), name='schoolops_student_dates_valid'),
+            model_name="staffmember",
+            constraint=models.UniqueConstraint(
+                fields=("school", "id"), name="schoolops_staffmember_school_id_uniq"
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="staffmember",
+            constraint=models.UniqueConstraint(
+                fields=("school", "staff_number"), name="schoolops_staff_number_uniq"
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="staffmember",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    ("terminated_on__isnull", True),
+                    ("terminated_on__gte", models.F("hired_on")),
+                    _connector="OR",
+                ),
+                name="schoolops_staff_dates_valid",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="employmenthistory",
+            constraint=models.UniqueConstraint(
+                fields=("school", "id"), name="schoolops_employmenthistory_school_id_uniq"
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="employmenthistory",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    ("effective_until__isnull", True),
+                    ("effective_until__gte", models.F("effective_from")),
+                    _connector="OR",
+                ),
+                name="schoolops_employment_dates_valid",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="classgroup",
+            constraint=models.UniqueConstraint(
+                fields=("school", "id"), name="schoolops_classgroup_school_id_uniq"
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="classgroup",
+            constraint=models.UniqueConstraint(
+                fields=("school", "code"), name="schoolops_class_code_uniq"
+            ),
         ),
         migrations.AddIndex(
-            model_name='feepayment',
-            index=models.Index(fields=['school', 'student', '-paid_at'], name='schoolops_payment_stmt_idx'),
+            model_name="student",
+            index=models.Index(fields=["school", "status"], name="schoolops_student_status_idx"),
         ),
         migrations.AddConstraint(
-            model_name='feepayment',
-            constraint=models.UniqueConstraint(fields=('school', 'id'), name='schoolops_feepayment_school_id_uniq'),
+            model_name="student",
+            constraint=models.UniqueConstraint(
+                fields=("school", "id"), name="schoolops_student_school_id_uniq"
+            ),
         ),
         migrations.AddConstraint(
-            model_name='feepayment',
-            constraint=models.UniqueConstraint(fields=('school', 'receipt_number'), name='schoolops_receipt_no_uniq'),
+            model_name="student",
+            constraint=models.UniqueConstraint(
+                fields=("school", "admission_number"), name="schoolops_admission_no_uniq"
+            ),
         ),
         migrations.AddConstraint(
-            model_name='feepayment',
-            constraint=models.CheckConstraint(condition=models.Q(('amount__gt', 0)), name='schoolops_payment_amount_positive'),
-        ),
-        migrations.AddConstraint(
-            model_name='enrollment',
-            constraint=models.UniqueConstraint(fields=('school', 'id'), name='schoolops_enrollment_school_id_uniq'),
-        ),
-        migrations.AddConstraint(
-            model_name='enrollment',
-            constraint=models.UniqueConstraint(fields=('school', 'student', 'academic_year'), name='schoolops_enrollment_uniq'),
+            model_name="student",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    ("withdrawn_on__isnull", True),
+                    ("admitted_on__isnull", True),
+                    ("withdrawn_on__gte", models.F("admitted_on")),
+                    _connector="OR",
+                ),
+                name="schoolops_student_dates_valid",
+            ),
         ),
         migrations.AddIndex(
-            model_name='attendancerecord',
-            index=models.Index(fields=['school', 'class_group', 'attendance_date'], name='schoolops_attend_class_day_idx'),
+            model_name="feepayment",
+            index=models.Index(
+                fields=["school", "student", "-paid_at"], name="schoolops_payment_stmt_idx"
+            ),
         ),
         migrations.AddConstraint(
-            model_name='attendancerecord',
-            constraint=models.UniqueConstraint(fields=('school', 'id'), name='schoolops_attendancerecord_school_id_uniq'),
+            model_name="feepayment",
+            constraint=models.UniqueConstraint(
+                fields=("school", "id"), name="schoolops_feepayment_school_id_uniq"
+            ),
         ),
         migrations.AddConstraint(
-            model_name='attendancerecord',
-            constraint=models.UniqueConstraint(fields=('school', 'student', 'class_group', 'attendance_date'), name='schoolops_attendance_day_uniq'),
+            model_name="feepayment",
+            constraint=models.UniqueConstraint(
+                fields=("school", "receipt_number"), name="schoolops_receipt_no_uniq"
+            ),
         ),
         migrations.AddConstraint(
-            model_name='assessmentresult',
-            constraint=models.UniqueConstraint(fields=('school', 'id'), name='schoolops_assessmentresult_school_id_uniq'),
+            model_name="feepayment",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("amount__gt", 0)), name="schoolops_payment_amount_positive"
+            ),
         ),
         migrations.AddConstraint(
-            model_name='assessmentresult',
-            constraint=models.UniqueConstraint(fields=('school', 'assessment', 'student'), name='schoolops_result_uniq'),
+            model_name="enrollment",
+            constraint=models.UniqueConstraint(
+                fields=("school", "id"), name="schoolops_enrollment_school_id_uniq"
+            ),
         ),
         migrations.AddConstraint(
-            model_name='assessmentresult',
-            constraint=models.CheckConstraint(condition=models.Q(('score__gte', 0)), name='schoolops_result_score_nonneg'),
-        ),
-        migrations.AddConstraint(
-            model_name='admission',
-            constraint=models.UniqueConstraint(fields=('school', 'id'), name='schoolops_admission_school_id_uniq'),
-        ),
-        migrations.AddConstraint(
-            model_name='admission',
-            constraint=models.UniqueConstraint(fields=('school', 'application_number'), name='schoolops_application_no_uniq'),
-        ),
-        migrations.AddConstraint(
-            model_name='admission',
-            constraint=models.CheckConstraint(condition=models.Q(('decided_on__isnull', True), ('decided_on__gte', models.F('applied_on')), _connector='OR'), name='schoolops_admission_dates_valid'),
-        ),
-        migrations.AddConstraint(
-            model_name='studentcharge',
-            constraint=models.UniqueConstraint(fields=('school', 'id'), name='schoolops_studentcharge_school_id_uniq'),
-        ),
-        migrations.AddConstraint(
-            model_name='studentcharge',
-            constraint=models.CheckConstraint(condition=models.Q(('amount__gt', 0)), name='schoolops_charge_amount_positive'),
-        ),
-        migrations.AddConstraint(
-            model_name='refundallocation',
-            constraint=models.UniqueConstraint(fields=('school', 'id'), name='schoolops_refundallocation_school_id_uniq'),
-        ),
-        migrations.AddConstraint(
-            model_name='refundallocation',
-            constraint=models.UniqueConstraint(fields=('school', 'refund', 'charge'), name='schoolops_refund_charge_uniq'),
-        ),
-        migrations.AddConstraint(
-            model_name='refundallocation',
-            constraint=models.CheckConstraint(condition=models.Q(('amount__gt', 0)), name='schoolops_refund_alloc_positive'),
-        ),
-        migrations.AddConstraint(
-            model_name='paymentallocation',
-            constraint=models.UniqueConstraint(fields=('school', 'id'), name='schoolops_paymentallocation_school_id_uniq'),
-        ),
-        migrations.AddConstraint(
-            model_name='paymentallocation',
-            constraint=models.UniqueConstraint(fields=('school', 'payment', 'charge'), name='schoolops_payment_charge_uniq'),
-        ),
-        migrations.AddConstraint(
-            model_name='paymentallocation',
-            constraint=models.CheckConstraint(condition=models.Q(('amount__gt', 0)), name='schoolops_allocation_amount_positive'),
+            model_name="enrollment",
+            constraint=models.UniqueConstraint(
+                fields=("school", "student", "academic_year"), name="schoolops_enrollment_uniq"
+            ),
         ),
         migrations.AddIndex(
-            model_name='studentstatushistory',
-            index=models.Index(fields=['school', 'student', '-effective_at'], name='schoolops_status_hist_idx'),
+            model_name="attendancerecord",
+            index=models.Index(
+                fields=["school", "class_group", "attendance_date"],
+                name="schoolops_attend_class_day_idx",
+            ),
         ),
         migrations.AddConstraint(
-            model_name='studentstatushistory',
-            constraint=models.UniqueConstraint(fields=('school', 'id'), name='schoolops_studentstatushistory_school_id_uniq'),
+            model_name="attendancerecord",
+            constraint=models.UniqueConstraint(
+                fields=("school", "id"), name="schoolops_attendancerecord_school_id_uniq"
+            ),
         ),
         migrations.AddConstraint(
-            model_name='subject',
-            constraint=models.UniqueConstraint(fields=('school', 'id'), name='schoolops_subject_school_id_uniq'),
+            model_name="attendancerecord",
+            constraint=models.UniqueConstraint(
+                fields=("school", "student", "class_group", "attendance_date"),
+                name="schoolops_attendance_day_uniq",
+            ),
         ),
         migrations.AddConstraint(
-            model_name='subject',
-            constraint=models.UniqueConstraint(fields=('school', 'code'), name='schoolops_subject_code_uniq'),
+            model_name="assessmentresult",
+            constraint=models.UniqueConstraint(
+                fields=("school", "id"), name="schoolops_assessmentresult_school_id_uniq"
+            ),
         ),
         migrations.AddConstraint(
-            model_name='subjectattendance',
-            constraint=models.UniqueConstraint(fields=('school', 'id'), name='schoolops_subjectattendance_school_id_uniq'),
+            model_name="assessmentresult",
+            constraint=models.UniqueConstraint(
+                fields=("school", "assessment", "student"), name="schoolops_result_uniq"
+            ),
         ),
         migrations.AddConstraint(
-            model_name='subjectattendance',
-            constraint=models.UniqueConstraint(fields=('school', 'enrollment', 'teaching_assignment', 'attendance_date'), name='schoolops_subj_attend_day_uniq'),
+            model_name="assessmentresult",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("score__gte", 0)), name="schoolops_result_score_nonneg"
+            ),
         ),
         migrations.AddConstraint(
-            model_name='term',
-            constraint=models.UniqueConstraint(fields=('school', 'id'), name='schoolops_term_school_id_uniq'),
+            model_name="admission",
+            constraint=models.UniqueConstraint(
+                fields=("school", "id"), name="schoolops_admission_school_id_uniq"
+            ),
         ),
         migrations.AddConstraint(
-            model_name='term',
-            constraint=models.UniqueConstraint(fields=('school', 'academic_year', 'name'), name='schoolops_term_name_uniq'),
+            model_name="admission",
+            constraint=models.UniqueConstraint(
+                fields=("school", "application_number"), name="schoolops_application_no_uniq"
+            ),
         ),
         migrations.AddConstraint(
-            model_name='term',
-            constraint=models.CheckConstraint(condition=models.Q(('ends_on__gte', models.F('starts_on'))), name='schoolops_term_dates_valid'),
+            model_name="admission",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    ("decided_on__isnull", True),
+                    ("decided_on__gte", models.F("applied_on")),
+                    _connector="OR",
+                ),
+                name="schoolops_admission_dates_valid",
+            ),
         ),
         migrations.AddConstraint(
-            model_name='teachingassignment',
-            constraint=models.UniqueConstraint(fields=('school', 'id'), name='schoolops_teachingassignment_school_id_uniq'),
+            model_name="studentcharge",
+            constraint=models.UniqueConstraint(
+                fields=("school", "id"), name="schoolops_studentcharge_school_id_uniq"
+            ),
         ),
         migrations.AddConstraint(
-            model_name='teachingassignment',
-            constraint=models.UniqueConstraint(fields=('school', 'staff', 'class_group', 'subject', 'term'), name='schoolops_teaching_assign_uniq'),
+            model_name="studentcharge",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("amount__gt", 0)), name="schoolops_charge_amount_positive"
+            ),
         ),
         migrations.AddConstraint(
-            model_name='assessment',
-            constraint=models.UniqueConstraint(fields=('school', 'id'), name='schoolops_assessment_school_id_uniq'),
+            model_name="refundallocation",
+            constraint=models.UniqueConstraint(
+                fields=("school", "id"), name="schoolops_refundallocation_school_id_uniq"
+            ),
         ),
         migrations.AddConstraint(
-            model_name='assessment',
-            constraint=models.CheckConstraint(condition=models.Q(('maximum_score__gt', 0)), name='schoolops_assessment_max_positive'),
+            model_name="refundallocation",
+            constraint=models.UniqueConstraint(
+                fields=("school", "refund", "charge"), name="schoolops_refund_charge_uniq"
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="refundallocation",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("amount__gt", 0)), name="schoolops_refund_alloc_positive"
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="paymentallocation",
+            constraint=models.UniqueConstraint(
+                fields=("school", "id"), name="schoolops_paymentallocation_school_id_uniq"
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="paymentallocation",
+            constraint=models.UniqueConstraint(
+                fields=("school", "payment", "charge"), name="schoolops_payment_charge_uniq"
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="paymentallocation",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("amount__gt", 0)), name="schoolops_allocation_amount_positive"
+            ),
+        ),
+        migrations.AddIndex(
+            model_name="studentstatushistory",
+            index=models.Index(
+                fields=["school", "student", "-effective_at"], name="schoolops_status_hist_idx"
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="studentstatushistory",
+            constraint=models.UniqueConstraint(
+                fields=("school", "id"), name="schoolops_studentstatushistory_school_id_uniq"
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="subject",
+            constraint=models.UniqueConstraint(
+                fields=("school", "id"), name="schoolops_subject_school_id_uniq"
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="subject",
+            constraint=models.UniqueConstraint(
+                fields=("school", "code"), name="schoolops_subject_code_uniq"
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="subjectattendance",
+            constraint=models.UniqueConstraint(
+                fields=("school", "id"), name="schoolops_subjectattendance_school_id_uniq"
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="subjectattendance",
+            constraint=models.UniqueConstraint(
+                fields=("school", "enrollment", "teaching_assignment", "attendance_date"),
+                name="schoolops_subj_attend_day_uniq",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="term",
+            constraint=models.UniqueConstraint(
+                fields=("school", "id"), name="schoolops_term_school_id_uniq"
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="term",
+            constraint=models.UniqueConstraint(
+                fields=("school", "academic_year", "name"), name="schoolops_term_name_uniq"
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="term",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("ends_on__gte", models.F("starts_on"))),
+                name="schoolops_term_dates_valid",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="teachingassignment",
+            constraint=models.UniqueConstraint(
+                fields=("school", "id"), name="schoolops_teachingassignment_school_id_uniq"
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="teachingassignment",
+            constraint=models.UniqueConstraint(
+                fields=("school", "staff", "class_group", "subject", "term"),
+                name="schoolops_teaching_assign_uniq",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="assessment",
+            constraint=models.UniqueConstraint(
+                fields=("school", "id"), name="schoolops_assessment_school_id_uniq"
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="assessment",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("maximum_score__gt", 0)),
+                name="schoolops_assessment_max_positive",
+            ),
         ),
     ]

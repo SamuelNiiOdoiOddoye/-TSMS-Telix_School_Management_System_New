@@ -48,7 +48,8 @@ class BootstrapAdminTests(TestCase):
                 "audit.view",
                 "devices.manage",
                 "backups.view",
-            } <= effective_permissions(admin)
+            }
+            <= effective_permissions(admin)
         )
 
     @patch.dict(os.environ, {"TELIX_BOOTSTRAP_ADMIN_PASSWORD": "weak"})

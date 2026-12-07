@@ -100,9 +100,7 @@ class PostgresTenantRLSTests(TransactionTestCase):
         self.assertTrue(all(enabled and forced for enabled, forced in state.values()))
 
     def test_schoolops_policies_scope_every_table_to_the_current_tenant(self) -> None:
-        expected = {
-            model._meta.db_table for model in apps.get_app_config("schoolops").get_models()
-        }
+        expected = {model._meta.db_table for model in apps.get_app_config("schoolops").get_models()}
         with connection.cursor() as cursor:
             cursor.execute(
                 """
@@ -120,7 +118,7 @@ class PostgresTenantRLSTests(TransactionTestCase):
             self.assertEqual(name, "tenant_isolation")
             for expression in (using, with_check):
                 compact = "".join(expression.lower().split())
-                self.assertIn("school_id::text", compact)
+                self.assertTrue("school_id::text" in compact or "(school_id)::text" in compact)
                 self.assertIn("current_setting('app.tenant_id'", compact)
 
     def test_schoolops_rows_are_isolated_by_tenant(self) -> None:

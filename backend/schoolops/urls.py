@@ -27,6 +27,12 @@ for prefix, viewset, basename in (
     ("fee-structures", views.FeeStructureViewSet, "fee-structure"),
     ("student-charges", views.StudentChargeViewSet, "student-charge"),
     ("payments", views.FeePaymentViewSet, "payment"),
+    ("finance/statement-uploads", views.StatementUploadViewSet, "statement-upload"),
+    (
+        "finance/statement-transactions",
+        views.StatementTransactionViewSet,
+        "statement-transaction",
+    ),
     ("payment-allocations", views.PaymentAllocationViewSet, "payment-allocation"),
     ("refunds", views.FeeRefundViewSet, "refund"),
     ("refund-allocations", views.RefundAllocationViewSet, "refund-allocation"),

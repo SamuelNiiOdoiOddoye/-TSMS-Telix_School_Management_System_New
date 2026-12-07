@@ -21,9 +21,7 @@ class MigrationPreparationTests(SimpleTestCase):
         self.assertEqual(report["mode"], "dry-run")
         self.assertEqual(report["database_writes"], 0)
         self.assertEqual(report["records_imported"], 0)
-        self.assertEqual(
-            report["source_inventory"]["enrollments.json"]["duplicate_key_count"], 1
-        )
+        self.assertEqual(report["source_inventory"]["enrollments.json"]["duplicate_key_count"], 1)
         enrollment_class = next(
             relation
             for relation in report["relationship_reconstruction"]
