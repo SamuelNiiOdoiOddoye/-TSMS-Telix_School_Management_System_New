@@ -1,6 +1,6 @@
 import { FormEvent, useEffect, useState } from "react";
 
-import { AuthenticatedUser, getCurrentUser, listRecords, listStudents, RecordCollection, signIn, signOut, StudentRecord } from "./api";
+import { AuthenticatedUser, createStudent, getCurrentUser, listRecords, listStudents, RecordCollection, signIn, signOut, StudentRecord } from "./api";
 
 const categoryLabels: Record<AuthenticatedUser["access_category"], string> = {
   school_administrator: "School Administrator",
@@ -19,6 +19,9 @@ export default function App() {
   const [loadingStudents, setLoadingStudents] = useState(false);
   const [selectedCollection, setSelectedCollection] = useState<RecordCollection>("students");
   const [collectionRecords, setCollectionRecords] = useState<Record<string, unknown>[]>([]);
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
+  const [externalId, setExternalId] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -82,6 +85,23 @@ export default function App() {
       setCollectionRecords(await listRecords(collection));
     } catch {
       setError(`Unable to load ${collection.replace("-", " ")} for this school.`);
+    } finally {
+      setLoadingStudents(false);
+    }
+  }
+
+  async function handleCreateStudent(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+    setLoadingStudents(true);
+    try {
+      const student = await createStudent(firstName.trim(), lastName.trim(), externalId.trim());
+      setStudents((current) => [...current, student]);
+      setFirstName("");
+      setLastName("");
+      setExternalId("");
+    } catch {
+      setError("Unable to create the student. Check permissions and duplicate IDs.");
     } finally {
       setLoadingStudents(false);
     }
@@ -152,6 +172,12 @@ export default function App() {
                 {students.map((student) => <li className="flex justify-between py-3" key={student.id}><span>{student.first_name} {student.last_name}</span><span className="text-sm text-slate-400">{student.external_id}</span></li>)}
               </ul>
             ) : <p className="mt-4 text-sm text-slate-400">Load the school’s student records when needed.</p>}
+            {user.permissions.includes("records.manage") && <form className="mt-6 grid gap-3 rounded-lg bg-slate-800 p-4 sm:grid-cols-3" onSubmit={handleCreateStudent}>
+              <label className="text-sm">First name<input className="mt-1 w-full rounded border border-slate-600 bg-slate-950 px-2 py-2" value={firstName} onChange={(event) => setFirstName(event.target.value)} required /></label>
+              <label className="text-sm">Last name<input className="mt-1 w-full rounded border border-slate-600 bg-slate-950 px-2 py-2" value={lastName} onChange={(event) => setLastName(event.target.value)} required /></label>
+              <label className="text-sm">Student ID<input className="mt-1 w-full rounded border border-slate-600 bg-slate-950 px-2 py-2" value={externalId} onChange={(event) => setExternalId(event.target.value)} required /></label>
+              <button className="rounded bg-cyan-400 px-3 py-2 font-semibold text-slate-950 sm:col-span-3" disabled={loadingStudents} type="submit">Add student</button>
+            </form>}
             <div className="mt-6 flex flex-wrap gap-2" aria-label="School record collections">
               {(["students", "teachers", "subjects", "enrollments", "payments", "attendance", "academic-years", "terms", "classes", "assessments", "expenses"] as RecordCollection[]).map((collection) => (
                 <button className={`rounded-lg border px-3 py-2 text-sm ${selectedCollection === collection ? "border-cyan-400 text-cyan-300" : "border-slate-600 text-slate-300"}`} key={collection} onClick={() => handleLoadCollection(collection)} type="button">

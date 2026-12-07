@@ -117,6 +117,14 @@ export async function listStudents(): Promise<StudentRecord[]> {
   return jsonRequest<StudentRecord[]>("/api/v1/records/students/");
 }
 
+export async function createStudent(firstName: string, lastName: string, externalId: string): Promise<StudentRecord> {
+  const csrfToken = await getCsrfToken();
+  return jsonRequest<StudentRecord>("/api/v1/records/students/", {
+    method: "POST",
+    body: JSON.stringify({ first_name: firstName, last_name: lastName, external_id: externalId }),
+  }, csrfToken);
+}
+
 export async function listRecords(collection: RecordCollection): Promise<Record<string, unknown>[]> {
   return jsonRequest<Record<string, unknown>[]>(`/api/v1/records/${collection}/`);
 }
