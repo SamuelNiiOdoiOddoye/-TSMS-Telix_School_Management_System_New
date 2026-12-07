@@ -11,6 +11,8 @@ from telix.platform.payments import PaymentEvent, PaymentWebhookError, PaymentWe
 from telix.platform.control_plane import ControlCommand, ControlCommandVerifier, ControlPlaneError, LicenseControlExecutor
 from telix.platform.encrypted_backup import EncryptedBackupService
 from telix.platform.sync import SyncQueue
+from telix.platform.keyring import BackupKey, BackupKeyRing
+from telix.platform.settlement import SettlementException, SettlementMatch, SettlementReconciler
 
 __all__ = [
     "JsonStagingService",
@@ -38,4 +40,9 @@ __all__ = [
     "LicenseControlExecutor",
     "EncryptedBackupService",
     "SyncQueue",
+    "BackupKey",
+    "BackupKeyRing",
+    "SettlementException",
+    "SettlementMatch",
+    "SettlementReconciler",
 ]
