@@ -69,6 +69,12 @@ class RuntimeRoleRLSTests(unittest.TestCase):
                             "accounts_userresponsibility",
                             "accounts_permissiondelegation",
                             "accounts_permissionprofile_permission_catalog",
+                            "records_student",
+                            "records_teacher",
+                            "records_subject",
+                            "records_enrollment",
+                            "records_payment",
+                            "records_attendance",
                         ]
                     ],
                 )
@@ -81,6 +87,12 @@ class RuntimeRoleRLSTests(unittest.TestCase):
                     "accounts_userresponsibility",
                     "accounts_permissiondelegation",
                     "accounts_permissionprofile_permission_catalog",
+                    "records_student",
+                    "records_teacher",
+                    "records_subject",
+                    "records_enrollment",
+                    "records_payment",
+                    "records_attendance",
                 }
                 actual_tables = {row[0] for row in rows}
                 self.assertEqual(actual_tables, expected_tables)

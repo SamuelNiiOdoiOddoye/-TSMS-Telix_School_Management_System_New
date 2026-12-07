@@ -13,7 +13,7 @@ def enable_rls(_apps, schema_editor):
             quoted = quote(table)
             cursor.execute(f"ALTER TABLE {quoted} ENABLE ROW LEVEL SECURITY")
             cursor.execute(f"ALTER TABLE {quoted} FORCE ROW LEVEL SECURITY")
-            policy = quote(f"{table}_tenant_isolation")
+            policy = quote("tenant_isolation")
             cursor.execute(f"DROP POLICY IF EXISTS {policy} ON {quoted}")
             cursor.execute(
                 f"CREATE POLICY {policy} ON {quoted} USING (school_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid) WITH CHECK (school_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)"

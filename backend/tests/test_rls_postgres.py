@@ -80,6 +80,12 @@ class PostgresTenantRLSTests(TransactionTestCase):
             "accounts_userresponsibility",
             "accounts_permissiondelegation",
             "accounts_permissionprofile_permission_catalog",
+            "records_student",
+            "records_teacher",
+            "records_subject",
+            "records_enrollment",
+            "records_payment",
+            "records_attendance",
         }
         with connection.cursor() as cursor:
             cursor.execute(

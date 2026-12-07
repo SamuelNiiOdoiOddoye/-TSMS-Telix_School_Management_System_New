@@ -13,6 +13,12 @@ EXPECTED_TABLES = (
     "accounts_userresponsibility",
     "accounts_permissiondelegation",
     "accounts_permissionprofile_permission_catalog",
+    "records_student",
+    "records_teacher",
+    "records_subject",
+    "records_enrollment",
+    "records_payment",
+    "records_attendance",
 )
 TENANT_COLUMNS = {
     "tenancy_school": "id",
@@ -21,6 +27,12 @@ TENANT_COLUMNS = {
     "accounts_individualpermission": "school_id",
     "accounts_userresponsibility": "school_id",
     "accounts_permissiondelegation": "school_id",
+    "records_student": "school_id",
+    "records_teacher": "school_id",
+    "records_subject": "school_id",
+    "records_enrollment": "school_id",
+    "records_payment": "school_id",
+    "records_attendance": "school_id",
 }
 PERMISSION_ASSIGNMENT_EXPRESSION = """
 EXISTS (
