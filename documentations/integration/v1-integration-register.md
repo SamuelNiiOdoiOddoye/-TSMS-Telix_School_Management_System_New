@@ -50,6 +50,8 @@ JSON-backed workflows remain intact.
   transaction as the authoritative payment post.
 - Authorized school users can inspect those tenant-scoped audit events through
   a read-only API endpoint.
+- Authorized school users can load the same audit trail on demand in the React
+  workspace, including action, entity, actor, and timestamp details.
 - The React workspace now exposes on-demand collection browsing for all current
   school record, academic, attendance, and finance API collections.
 - Users with `records.manage` can create students directly from the web
@@ -82,7 +84,7 @@ JSON-backed workflows remain intact.
 - `bootstrap_demo_school` creates disposable synthetic backend data and a
   caller-supplied administrator password without committing credentials.
 - Frontend tests: 2 passed; production build passed.
-- Desktop suite: 159 passed, 12 subtests passed.
+- Desktop suite: 168 passed, 12 subtests passed.
 - Focused platform, staging, import, device, backup, and webhook suites pass.
 - Ruff checks passed for the new platform layer and its tests.
 
