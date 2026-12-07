@@ -46,8 +46,8 @@ JSON-backed workflows remain intact.
 - Provider-neutral payment webhook and signed control-plane command boundaries
   now enforce replay windows, signatures, idempotency, and supported actions.
 - Frontend tests: 2 passed; production build passed.
-- Desktop suite: 146 passed, 1 skipped, 12 subtests passed.
-- Focused staging/storage suite: 8 passed.
+- Desktop suite: 159 passed, 12 subtests passed.
+- Focused platform, staging, import, device, backup, and webhook suites pass.
 - Ruff checks passed for the new platform layer and its tests.
 
 ## Not yet implemented
