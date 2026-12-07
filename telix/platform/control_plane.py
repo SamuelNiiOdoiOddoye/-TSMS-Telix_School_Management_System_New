@@ -43,3 +43,23 @@ class ControlCommandVerifier:
             raise ControlPlaneError("control command has already been processed")
         self._seen.add(command.command_id)
         return command
+
+
+class LicenseControlExecutor:
+    """Apply verified commands locally and record the resulting action."""
+
+    def __init__(self, verifier: ControlCommandVerifier, license_service, audit_log) -> None:
+        self._verifier = verifier
+        self._license_service = license_service
+        self._audit_log = audit_log
+
+    def execute(self, command: ControlCommand, signature: str, now: int | None = None):
+        verified = self._verifier.verify(command, signature, now)
+        if verified.tenant_id != self._license_service.tenant.school_id.hex and verified.tenant_id != str(self._license_service.tenant.school_id):
+            raise ControlPlaneError("control command tenant does not match local tenant")
+        from telix.platform.licensing import LicenseStatus
+
+        status = {"suspend": LicenseStatus.SUSPENDED, "revoke": LicenseStatus.REVOKED, "reinstate": LicenseStatus.ACTIVE}[verified.action]
+        record = self._license_service.transition(status)
+        self._audit_log.append("control-plane", f"license.{verified.action}", {"command_id": verified.command_id})
+        return record

@@ -8,7 +8,7 @@ from telix.platform.devices import DeviceAuthorization, DeviceStatus
 from telix.platform.import_review import ImportCandidate, ImportReviewService, ImportStatus
 from telix.platform.deployment import DeploymentProfile
 from telix.platform.payments import PaymentEvent, PaymentWebhookError, PaymentWebhookVerifier
-from telix.platform.control_plane import ControlCommand, ControlCommandVerifier, ControlPlaneError
+from telix.platform.control_plane import ControlCommand, ControlCommandVerifier, ControlPlaneError, LicenseControlExecutor
 from telix.platform.encrypted_backup import EncryptedBackupService
 from telix.platform.sync import SyncQueue
 
@@ -35,6 +35,7 @@ __all__ = [
     "ControlCommand",
     "ControlCommandVerifier",
     "ControlPlaneError",
+    "LicenseControlExecutor",
     "EncryptedBackupService",
     "SyncQueue",
 ]
