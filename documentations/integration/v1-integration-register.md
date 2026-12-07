@@ -38,6 +38,8 @@ JSON-backed workflows remain intact.
   owned models and RLS migrations as well.
 - CRUD API routes now cover those academic and finance entities alongside the
   initial student, teacher, enrollment, payment, and attendance routes.
+- Record API reads require `school.view`; mutations require the separate
+  `records.manage` permission.
 - Backend checks and migration-drift checks pass; 25 backend authentication/API
   tests pass on SQLite. PostgreSQL RLS execution still requires the configured
   non-owner PostgreSQL test environment.
