@@ -3,14 +3,19 @@ from rest_framework.permissions import IsAuthenticated
 
 from accounts.permissions import HasSchoolPermission, SCHOOL_VIEW
 from accounts.views import TenantAPIView
-from records.models import Attendance, Enrollment, Payment, Student, Subject, Teacher
+from records.models import AcademicYear, Assessment, Attendance, Enrollment, Expense, Payment, SchoolClass, Student, Subject, Teacher, Term
 from records.serializers import (
     AttendanceSerializer,
+    AcademicYearSerializer,
+    AssessmentSerializer,
     EnrollmentSerializer,
     PaymentSerializer,
+    ExpenseSerializer,
+    SchoolClassSerializer,
     StudentSerializer,
     SubjectSerializer,
     TeacherSerializer,
+    TermSerializer,
 )
 
 
@@ -88,3 +93,53 @@ class PaymentDetailView(SchoolRecordDetailView):
 class AttendanceDetailView(SchoolRecordDetailView):
     model = Attendance
     serializer_class = AttendanceSerializer
+
+
+class AcademicYearListCreateView(SchoolRecordListCreateView):
+    model = AcademicYear
+    serializer_class = AcademicYearSerializer
+
+
+class TermListCreateView(SchoolRecordListCreateView):
+    model = Term
+    serializer_class = TermSerializer
+
+
+class SchoolClassListCreateView(SchoolRecordListCreateView):
+    model = SchoolClass
+    serializer_class = SchoolClassSerializer
+
+
+class AssessmentListCreateView(SchoolRecordListCreateView):
+    model = Assessment
+    serializer_class = AssessmentSerializer
+
+
+class ExpenseListCreateView(SchoolRecordListCreateView):
+    model = Expense
+    serializer_class = ExpenseSerializer
+
+
+class AcademicYearDetailView(SchoolRecordDetailView):
+    model = AcademicYear
+    serializer_class = AcademicYearSerializer
+
+
+class TermDetailView(SchoolRecordDetailView):
+    model = Term
+    serializer_class = TermSerializer
+
+
+class SchoolClassDetailView(SchoolRecordDetailView):
+    model = SchoolClass
+    serializer_class = SchoolClassSerializer
+
+
+class AssessmentDetailView(SchoolRecordDetailView):
+    model = Assessment
+    serializer_class = AssessmentSerializer
+
+
+class ExpenseDetailView(SchoolRecordDetailView):
+    model = Expense
+    serializer_class = ExpenseSerializer
