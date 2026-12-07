@@ -19,6 +19,16 @@ export interface StudentRecord {
   status: string;
 }
 
+export interface AuditEvent {
+  id: string;
+  action: string;
+  actor: string | null;
+  entity_type: string;
+  entity_id: string | null;
+  details: Record<string, unknown>;
+  created_at: string;
+}
+
 export type RecordCollection =
   | "students"
   | "teachers"
@@ -127,4 +137,8 @@ export async function createStudent(firstName: string, lastName: string, externa
 
 export async function listRecords(collection: RecordCollection): Promise<Record<string, unknown>[]> {
   return jsonRequest<Record<string, unknown>[]>(`/api/v1/records/${collection}/`);
+}
+
+export async function listAuditEvents(): Promise<AuditEvent[]> {
+  return jsonRequest<AuditEvent[]>("/api/v1/records/audit-events/");
 }

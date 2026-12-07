@@ -1,6 +1,6 @@
 import { FormEvent, useEffect, useState } from "react";
 
-import { AuthenticatedUser, createStudent, getCurrentUser, listRecords, listStudents, RecordCollection, signIn, signOut, StudentRecord } from "./api";
+import { AuditEvent, AuthenticatedUser, createStudent, getCurrentUser, listAuditEvents, listRecords, listStudents, RecordCollection, signIn, signOut, StudentRecord } from "./api";
 
 const categoryLabels: Record<AuthenticatedUser["access_category"], string> = {
   school_administrator: "School Administrator",
@@ -22,6 +22,8 @@ export default function App() {
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [externalId, setExternalId] = useState("");
+  const [auditEvents, setAuditEvents] = useState<AuditEvent[]>([]);
+  const [loadingAudit, setLoadingAudit] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -107,6 +109,18 @@ export default function App() {
     }
   }
 
+  async function handleLoadAuditEvents() {
+    setError("");
+    setLoadingAudit(true);
+    try {
+      setAuditEvents(await listAuditEvents());
+    } catch {
+      setError("Unable to load the audit trail for this school.");
+    } finally {
+      setLoadingAudit(false);
+    }
+  }
+
   if (loading) {
     return (
       <main className="grid min-h-screen place-items-center bg-slate-950 text-slate-100">
@@ -189,6 +203,20 @@ export default function App() {
               {collectionRecords.map((record) => <li className="py-3" key={String(record.id)}><span className="font-mono text-sm">{String(record.external_id ?? record.id)}</span><span className="ml-3 text-slate-300">{String(record.name ?? record.description ?? record.status ?? "Record")}</span></li>)}
             </ul>}
           </section>
+          {user.permissions.includes("school.view") && <section className="mt-6 border-t border-slate-700 pt-6" aria-labelledby="audit-heading">
+            <div className="flex items-center justify-between gap-4">
+              <h2 id="audit-heading" className="text-xl font-semibold">Audit trail</h2>
+              <button className="rounded-lg border border-slate-600 px-3 py-2 text-sm font-semibold hover:bg-slate-800 disabled:opacity-60" onClick={handleLoadAuditEvents} type="button" disabled={loadingAudit}>
+                {loadingAudit ? "Loading…" : "Load audit trail"}
+              </button>
+            </div>
+            {auditEvents.length > 0 ? <ul className="mt-4 divide-y divide-slate-700" aria-label="Audit events">
+              {auditEvents.map((event) => <li className="py-3" key={event.id}>
+                <div className="flex flex-wrap justify-between gap-2"><span className="font-semibold">{event.action}</span><time className="text-sm text-slate-400" dateTime={event.created_at}>{new Date(event.created_at).toLocaleString()}</time></div>
+                <p className="mt-1 text-sm text-slate-400">{event.entity_type}{event.entity_id ? ` · ${event.entity_id}` : ""}{event.actor ? ` · by ${event.actor}` : ""}</p>
+              </li>)}
+            </ul> : <p className="mt-4 text-sm text-slate-400">Load the school’s audit events when needed.</p>}
+          </section>}
         </section>
       </main>
     );
