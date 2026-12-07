@@ -1,5 +1,7 @@
-from rest_framework import generics
+from django.db import IntegrityError, transaction
+from rest_framework import generics, status
 from rest_framework.permissions import BasePermission, IsAuthenticated
+from rest_framework.response import Response
 
 from accounts.permissions import RECORDS_MANAGE, SCHOOL_VIEW, effective_permissions
 from accounts.views import TenantAPIView
@@ -158,3 +160,28 @@ class PaymentCandidateListCreateView(SchoolRecordListCreateView):
 class PaymentCandidateDetailView(SchoolRecordDetailView):
     model = PaymentCandidate
     serializer_class = PaymentCandidateSerializer
+
+
+class PaymentCandidateApproveView(TenantAPIView, generics.GenericAPIView):
+    permission_classes = [IsAuthenticated, HasRecordPermission]
+    serializer_class = PaymentCandidateSerializer
+
+    def post(self, request, pk):
+        try:
+            with transaction.atomic():
+                candidate = PaymentCandidate.objects.select_for_update().get(pk=pk, school_id=request.user.school_id)
+                if candidate.status != PaymentCandidate.PENDING:
+                    return Response({"detail": "Only pending candidates can be approved."}, status=status.HTTP_409_CONFLICT)
+                student_id = request.data.get("student_id") or candidate.matched_student_id
+                student = Student.objects.filter(pk=student_id, school_id=request.user.school_id).first()
+                if student is None:
+                    return Response({"detail": "A student match is required before approval."}, status=status.HTTP_400_BAD_REQUEST)
+                payment = Payment.objects.create(school_id=request.user.school_id, external_id=candidate.external_id, student=student, payment_date=candidate.transaction_date, amount=candidate.amount, reference=candidate.reference)
+                candidate.matched_student = student
+                candidate.status = PaymentCandidate.APPROVED
+                candidate.save(update_fields=["matched_student", "status", "updated_at"])
+        except PaymentCandidate.DoesNotExist:
+            return Response(status=status.HTTP_404_NOT_FOUND)
+        except IntegrityError:
+            return Response({"detail": "This candidate has already been posted."}, status=status.HTTP_409_CONFLICT)
+        return Response({"candidate": PaymentCandidateSerializer(candidate).data, "payment_id": str(payment.id)}, status=status.HTTP_201_CREATED)

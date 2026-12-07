@@ -81,3 +81,8 @@ class PaymentCandidateSerializer(SchoolRecordSerializer):
     class Meta(SchoolRecordSerializer.Meta):
         model = PaymentCandidate
         fields = "__all__"
+        read_only_fields = SchoolRecordSerializer.Meta.read_only_fields + ["status"]
+
+    def create(self, validated_data):
+        validated_data["status"] = PaymentCandidate.PENDING
+        return super().create(validated_data)
