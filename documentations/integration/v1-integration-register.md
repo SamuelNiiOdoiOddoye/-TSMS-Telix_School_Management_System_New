@@ -87,7 +87,8 @@ JSON-backed workflows remain intact.
   through the API with validated official positions, matching permission
   profiles, and password policy enforcement.
 - The React workspace now exposes that account workflow to users with
-  `accounts.manage`, while keeping it hidden from other roles.
+  `accounts.manage`, including on-demand, category-matched permission-profile
+  selection while keeping it hidden from other roles.
 - Backup keys now support versioned rotation/retirement, and settlement
   reconciliation flags duplicate, unpaid, and already-posted provider events.
 - Backup key rings can be exported/imported only as encrypted escrow packages
