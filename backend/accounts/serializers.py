@@ -52,6 +52,38 @@ class PermissionProfileSerializer(serializers.ModelSerializer):
         return sorted(instance.permission_catalog.values_list("code", flat=True))
 
 
+class UserCreateSerializer(serializers.Serializer):
+    email = serializers.EmailField(max_length=254)
+    first_name = serializers.CharField(max_length=100, allow_blank=True, required=False)
+    last_name = serializers.CharField(max_length=100, allow_blank=True, required=False)
+    access_category = serializers.ChoiceField(choices=User._meta.get_field("access_category").choices)
+    official_position = serializers.CharField(max_length=80)
+    custom_position = serializers.CharField(max_length=120, allow_blank=True, required=False)
+    permission_profile = serializers.UUIDField(required=False, allow_null=True)
+    password = serializers.CharField(write_only=True, max_length=256, trim_whitespace=False)
+
+    def validate(self, attrs):
+        request = self.context["request"]
+        profile = None
+        if attrs.get("permission_profile"):
+            profile = PermissionProfile.objects.filter(id=attrs["permission_profile"], school_id=request.user.school_id).first()
+            if profile is None or profile.access_category != attrs["access_category"]:
+                raise serializers.ValidationError({"permission_profile": "Profile is not available for this school and category."})
+        attrs["permission_profile"] = profile
+        candidate_values = {key: value for key, value in attrs.items() if key != "password"}
+        candidate = User(school_id=request.user.school_id, **candidate_values)
+        try:
+            candidate.full_clean(exclude=["last_login", "password"])
+            validate_password(attrs["password"], candidate)
+        except ValidationError as exc:
+            raise serializers.ValidationError(exc.message_dict if hasattr(exc, "message_dict") else {"password": exc.messages}) from exc
+        return attrs
+
+    def create(self, validated_data):
+        password = validated_data.pop("password")
+        return User.objects.create_user(password=password, school=self.context["request"].user.school, **validated_data)
+
+
 class AuthenticatedUserSerializer(serializers.ModelSerializer):
     school = serializers.UUIDField(source="school_id", read_only=True)
     permission_profile = serializers.UUIDField(source="permission_profile_id", read_only=True)

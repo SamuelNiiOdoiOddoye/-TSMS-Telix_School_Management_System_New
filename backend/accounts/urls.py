@@ -9,6 +9,7 @@ from accounts.views import (
     MeView,
     PasswordChangeView,
     PermissionProfileListView,
+    UserCreateView,
 )
 
 urlpatterns = [
@@ -24,4 +25,5 @@ urlpatterns = [
         PermissionProfileListView.as_view(),
         name="permission-profiles",
     ),
+    path("users/", UserCreateView.as_view(), name="user-create"),
 ]

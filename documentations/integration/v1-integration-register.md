@@ -83,6 +83,9 @@ JSON-backed workflows remain intact.
   certificate-authority reference, and allowed service ports.
 - Deployment profiles can now be written as reproducible installation
   artifacts, with a checked-in synthetic school-local example template.
+- Account managers can create school-scoped administrator or staff accounts
+  through the API with validated official positions, matching permission
+  profiles, and password policy enforcement.
 - Backup keys now support versioned rotation/retirement, and settlement
   reconciliation flags duplicate, unpaid, and already-posted provider events.
 - Backup key rings can be exported/imported only as encrypted escrow packages

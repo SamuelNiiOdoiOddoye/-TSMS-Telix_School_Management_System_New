@@ -18,13 +18,13 @@ Do not store credentials in documentation, scripts, screenshots, or shared notes
 
 ## 3. Account administration
 
-Use the User Management tab. Super Admins can manage the supported current-code V1 roles. Admins can manage Teacher, Finance Officer, and Student accounts, but cannot inspect or manage Super Admin/Admin accounts or promote themselves. Student accounts must be linked to an existing student record. This is a description of the present code only. The agreed target account model uses School Administrator and School Staff as the two primary access categories, with a separate official school position and configurable permissions. Student is not intended as an available school account category in that target model; student records and workflows remain. Do not attempt to implement that change through documentation or manual data edits.
+The legacy desktop User Management tab retains its local role model. The school-local API uses School Administrator and School Staff as the two primary access categories, with a separate official school position and validated permission profile. Student accounts are not an available school account category in that target model; student records and workflows remain.
 
 Disable accounts when access is no longer required. The application protects the last active Super Admin from deactivation or demotion. This local role system does not replace operating-system security.
 
-### Target account setup model — not implemented
+### Account setup model
 
-When the future account workflow is implemented, account creation should proceed in this order:
+Account creation through the school API follows this order:
 
 1. Select **School Administrator** or **School Staff** as the application access category.
 2. Select the person's official position from the list associated with that category.

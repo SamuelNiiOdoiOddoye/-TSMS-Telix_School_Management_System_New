@@ -21,6 +21,7 @@ from accounts.serializers import (
     LoginSerializer,
     PasswordChangeSerializer,
     PermissionProfileSerializer,
+    UserCreateSerializer,
 )
 from tenancy.context import set_current_tenant
 from tenancy.models import School
@@ -149,3 +150,14 @@ class PermissionProfileListView(TenantAPIView):
     def get(self, request: HttpRequest) -> Response:
         profiles = PermissionProfile.objects.filter(school_id=request.user.school_id)
         return Response(PermissionProfileSerializer(profiles, many=True).data)
+
+
+class UserCreateView(TenantAPIView):
+    permission_classes = [IsAuthenticated, HasSchoolPermission]
+    required_permission = ACCOUNT_MANAGE
+
+    def post(self, request: HttpRequest) -> Response:
+        serializer = UserCreateSerializer(data=request.data, context={"request": request})
+        serializer.is_valid(raise_exception=True)
+        user = serializer.save()
+        return Response(AuthenticatedUserSerializer(user).data, status=status.HTTP_201_CREATED)

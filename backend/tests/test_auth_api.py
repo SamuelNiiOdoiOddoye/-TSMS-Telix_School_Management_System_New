@@ -181,6 +181,25 @@ class AuthApiTests(TestCase):
         denied = self.client.get("/api/v1/permission-profiles/")
         self.assertEqual(denied.status_code, 403)
 
+    def test_account_manager_can_create_school_staff_with_profile(self) -> None:
+        self.assertEqual(self.login().status_code, 200)
+        response = self.client.post(
+            "/api/v1/users/",
+            {
+                "email": "new.teacher@example.test",
+                "first_name": "New",
+                "last_name": "Teacher",
+                "access_category": ACCESS_STAFF,
+                "official_position": "teacher",
+                "permission_profile": str(self.staff_profile.pk),
+                "password": "New-Teacher-Password-908!",
+            },
+            format="json",
+            HTTP_X_CSRFTOKEN=self.csrf_token(),
+        )
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.json()["official_position"], "teacher")
+
     def test_same_email_in_two_schools_does_not_cross_authenticate(self) -> None:
         response = self.login(school_id=self.other_school.pk)
         self.assertEqual(response.status_code, 200)
