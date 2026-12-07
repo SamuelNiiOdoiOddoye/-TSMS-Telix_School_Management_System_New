@@ -1,7 +1,7 @@
 from rest_framework import generics
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import BasePermission, IsAuthenticated
 
-from accounts.permissions import HasSchoolPermission, SCHOOL_VIEW
+from accounts.permissions import RECORDS_MANAGE, SCHOOL_VIEW, effective_permissions
 from accounts.views import TenantAPIView
 from records.models import AcademicYear, Assessment, Attendance, Enrollment, Expense, Payment, SchoolClass, Student, Subject, Teacher, Term
 from records.serializers import (
@@ -19,17 +19,21 @@ from records.serializers import (
 )
 
 
+class HasRecordPermission(BasePermission):
+    def has_permission(self, request, view) -> bool:
+        required = SCHOOL_VIEW if request.method in {"GET", "HEAD", "OPTIONS"} else RECORDS_MANAGE
+        return required in effective_permissions(request.user)
+
+
 class SchoolRecordListCreateView(TenantAPIView, generics.ListCreateAPIView):
-    permission_classes = [IsAuthenticated, HasSchoolPermission]
-    required_permission = SCHOOL_VIEW
+    permission_classes = [IsAuthenticated, HasRecordPermission]
 
     def get_queryset(self):
         return self.model.objects.filter(school_id=self.request.user.school_id)
 
 
 class SchoolRecordDetailView(TenantAPIView, generics.RetrieveUpdateDestroyAPIView):
-    permission_classes = [IsAuthenticated, HasSchoolPermission]
-    required_permission = SCHOOL_VIEW
+    permission_classes = [IsAuthenticated, HasRecordPermission]
 
     def get_queryset(self):
         return self.model.objects.filter(school_id=self.request.user.school_id)

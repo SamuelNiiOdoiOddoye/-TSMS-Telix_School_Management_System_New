@@ -5,6 +5,7 @@ from django.db.models import Q
 
 ACCOUNT_MANAGE = "accounts.manage"
 SCHOOL_VIEW = "school.view"
+RECORDS_MANAGE = "records.manage"
 
 
 def effective_permissions(

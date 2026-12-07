@@ -7,7 +7,7 @@ from tests.factories import create_profile, create_school, create_user
 class RecordsApiTests(TestCase):
     def setUp(self):
         self.school = create_school()
-        self.profile = create_profile(self.school, permissions=["school.view"])
+        self.profile = create_profile(self.school, permissions=["school.view", "records.manage"])
         self.user = create_user(self.school, self.profile)
         self.client = APIClient()
         self.client.force_authenticate(self.user)
@@ -21,7 +21,7 @@ class RecordsApiTests(TestCase):
 
     def test_other_school_is_not_returned(self):
         other_school = create_school(name="Other School")
-        other_profile = create_profile(other_school, permissions=["school.view"])
+        other_profile = create_profile(other_school, permissions=["school.view", "records.manage"])
         other_user = create_user(other_school, other_profile, email="other@example.test")
         self.client.force_authenticate(other_user)
         self.client.post("/api/v1/records/students/", {"external_id": "STU-2", "first_name": "Kojo", "last_name": "Mensah"}, format="json")

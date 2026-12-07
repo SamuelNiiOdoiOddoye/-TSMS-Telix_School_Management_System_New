@@ -34,7 +34,7 @@ class Command(BaseCommand):
             set_current_tenant(school_id)
             school = School.objects.create(id=school_id, name="Telix Demo School", slug=options["school_slug"])
             profile = PermissionProfile.objects.create(school=school, name="Demo Administrator", access_category=ACCESS_ADMIN)
-            permissions = [Permission.objects.get_or_create(code=code, defaults={"label": code})[0] for code in ["school.view", "accounts.manage", "students.manage", "finance.manage", "attendance.manage"]]
+            permissions = [Permission.objects.get_or_create(code=code, defaults={"label": code})[0] for code in ["school.view", "records.manage", "accounts.manage", "students.manage", "finance.manage", "attendance.manage"]]
             profile.permission_catalog.set(permissions)
             User.objects.create_user(options["email"], password, school=school, access_category=ACCESS_ADMIN, official_position="headteacher_principal", permission_profile=profile, first_name="Demo", last_name="Administrator")
             student = Student.objects.create(school=school, external_id="DEMO-STU-001", first_name="Ama", last_name="Mensah")

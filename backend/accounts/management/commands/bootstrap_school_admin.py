@@ -63,6 +63,7 @@ class Command(BaseCommand):
                     "school.view",
                     "students.view",
                     "students.manage",
+                    "records.manage",
                     "academics.manage",
                     "attendance.manage",
                     "finance.view",
