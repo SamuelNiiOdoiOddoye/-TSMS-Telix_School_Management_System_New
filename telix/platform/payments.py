@@ -13,6 +13,33 @@ class PaymentWebhookError(ValueError):
     """Raised for an untrusted or replayed payment event."""
 
 
+class PaymentProviderPayloadAdapter:
+    """Normalize authenticated Stripe and Paystack envelopes."""
+
+    @staticmethod
+    def normalize(provider: str, payload: dict[str, Any]) -> dict[str, Any]:
+        if provider.strip().casefold() == "stripe":
+            obj = payload.get("data", {}).get("object", {})
+            metadata = obj.get("metadata", {})
+            return {"event_id": str(payload.get("id", "")).strip(),
+                    "tenant_id": str(metadata.get("tenant_id", "")).strip(),
+                    "status": str(obj.get("status", payload.get("type", ""))).strip(),
+                    "amount_minor": obj.get("amount_received", obj.get("amount")),
+                    "currency": obj.get("currency", ""),
+                    "provider_reference": str(obj.get("payment_intent") or obj.get("id", "")).strip()}
+        if provider.strip().casefold() == "paystack":
+            data = payload.get("data", {})
+            metadata = data.get("metadata", {}) or {}
+            customer = data.get("customer", {}) or {}
+            customer_metadata = customer.get("metadata", {}) or {}
+            return {"event_id": str(data.get("id") or data.get("reference", "")).strip(),
+                    "tenant_id": str(metadata.get("tenant_id") or customer_metadata.get("tenant_id", "")).strip(),
+                    "status": str(data.get("status", payload.get("event", ""))).strip(),
+                    "amount_minor": data.get("amount"), "currency": data.get("currency", ""),
+                    "provider_reference": str(data.get("reference", "")).strip()}
+        raise PaymentWebhookError(f"unsupported payment provider: {provider}")
+
+
 @dataclass(frozen=True)
 class PaymentEvent:
     event_id: str
