@@ -6,6 +6,7 @@ from telix.platform.licensing import LicenseRecord, LicenseService, LicenseStatu
 from telix.platform.backup import BackupError, BackupService
 from telix.platform.devices import DeviceAuthorization, DeviceStatus
 from telix.platform.import_review import ImportCandidate, ImportReviewService, ImportStatus
+from telix.platform.deployment import DeploymentProfile
 
 __all__ = [
     "JsonStagingService",
@@ -23,4 +24,5 @@ __all__ = [
     "ImportCandidate",
     "ImportReviewService",
     "ImportStatus",
+    "DeploymentProfile",
 ]
