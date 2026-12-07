@@ -34,6 +34,8 @@ JSON-backed workflows remain intact.
 - Django `records` models now define tenant-owned students, teachers, subjects,
   enrollments, payments, and attendance, with initial uniqueness constraints
   and PostgreSQL RLS migration support.
+- Academic years, terms, classes, assessments, and expenses now have tenant-
+  owned models and RLS migrations as well.
 - Backend checks and migration-drift checks pass; 25 backend authentication/API
   tests pass on SQLite. PostgreSQL RLS execution still requires the configured
   non-owner PostgreSQL test environment.
