@@ -6,6 +6,10 @@ import hashlib
 import hmac
 import time
 from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+from telix.storage.json_store import JsonStore
 
 
 class ControlPlaneError(ValueError):
@@ -21,11 +25,12 @@ class ControlCommand:
 
 
 class ControlCommandVerifier:
-    def __init__(self, secret: bytes) -> None:
+    def __init__(self, secret: bytes, receipt_path: Path | None = None) -> None:
         if not secret:
             raise ValueError("control-plane secret is required")
         self._secret = secret
-        self._seen: set[str] = set()
+        self._receipts = JsonStore(receipt_path) if receipt_path is not None else None
+        self._seen: set[str] = {str(row.get("command_id")) for row in (self._receipts.load() if self._receipts else [])}
 
     def verify(self, command: ControlCommand, signature: str, now: int | None = None) -> ControlCommand:
         current = int(time.time()) if now is None else now
@@ -42,7 +47,16 @@ class ControlCommandVerifier:
         if command.command_id in self._seen:
             raise ControlPlaneError("control command has already been processed")
         self._seen.add(command.command_id)
+        if self._receipts is not None:
+            records = self._receipts.load()
+            records.append({"command_id": command.command_id, "tenant_id": command.tenant_id,
+                             "action": command.action, "expires_at": command.expires_at,
+                             "verified_at": current})
+            self._receipts.save(records)
         return command
+
+    def receipts(self) -> list[dict[str, Any]]:
+        return self._receipts.load() if self._receipts is not None else []
 
 
 class LicenseControlExecutor:
