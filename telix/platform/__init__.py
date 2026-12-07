@@ -5,6 +5,7 @@ from telix.platform.tenancy import TenantContext, TenantContextError
 from telix.platform.licensing import LicenseRecord, LicenseService, LicenseStatus
 from telix.platform.backup import BackupError, BackupService
 from telix.platform.devices import DeviceAuthorization, DeviceStatus
+from telix.platform.import_review import ImportCandidate, ImportReviewService, ImportStatus
 
 __all__ = [
     "JsonStagingService",
@@ -19,4 +20,7 @@ __all__ = [
     "BackupService",
     "DeviceAuthorization",
     "DeviceStatus",
+    "ImportCandidate",
+    "ImportReviewService",
+    "ImportStatus",
 ]
