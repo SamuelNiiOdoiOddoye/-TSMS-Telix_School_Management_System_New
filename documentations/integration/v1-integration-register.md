@@ -51,6 +51,8 @@ JSON-backed workflows remain intact.
   corresponding audit events after tenant and signature validation.
 - Backup keys now support versioned rotation/retirement, and settlement
   reconciliation flags duplicate, unpaid, and already-posted provider events.
+- Backup key rings can be exported/imported only as encrypted escrow packages
+  under a separately managed wrapping key.
 - The RLS startup verifier now includes all six school-record tables; SQLite
   checks remain structural only and do not claim PostgreSQL runtime evidence.
 - `bootstrap_demo_school` creates disposable synthetic backend data and a
@@ -65,7 +67,7 @@ JSON-backed workflows remain intact.
 Production JSON migration adapters for enrollments, payments, and attendance;
 payment-provider adapters;
 provider-specific payment adapters and persistent remote control-plane
-execution; key escrow and durable key-ring persistence for encrypted backups;
+execution; external key escrow custody and durable key-ring persistence;
 provider settlement adapters; VPN and
 certificate provisioning; full offline queue persistence; and end-to-end web
 workflows still require dedicated milestones. The local services above are
