@@ -3,13 +3,14 @@ from rest_framework.permissions import BasePermission, IsAuthenticated
 
 from accounts.permissions import RECORDS_MANAGE, SCHOOL_VIEW, effective_permissions
 from accounts.views import TenantAPIView
-from records.models import AcademicYear, Assessment, Attendance, Enrollment, Expense, Payment, SchoolClass, Student, Subject, Teacher, Term
+from records.models import AcademicYear, Assessment, Attendance, Enrollment, Expense, Payment, PaymentCandidate, SchoolClass, Student, Subject, Teacher, Term
 from records.serializers import (
     AttendanceSerializer,
     AcademicYearSerializer,
     AssessmentSerializer,
     EnrollmentSerializer,
     PaymentSerializer,
+    PaymentCandidateSerializer,
     ExpenseSerializer,
     SchoolClassSerializer,
     StudentSerializer,
@@ -147,3 +148,13 @@ class AssessmentDetailView(SchoolRecordDetailView):
 class ExpenseDetailView(SchoolRecordDetailView):
     model = Expense
     serializer_class = ExpenseSerializer
+
+
+class PaymentCandidateListCreateView(SchoolRecordListCreateView):
+    model = PaymentCandidate
+    serializer_class = PaymentCandidateSerializer
+
+
+class PaymentCandidateDetailView(SchoolRecordDetailView):
+    model = PaymentCandidate
+    serializer_class = PaymentCandidateSerializer

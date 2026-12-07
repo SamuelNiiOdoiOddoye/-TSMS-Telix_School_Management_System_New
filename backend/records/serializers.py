@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from records.models import AcademicYear, Assessment, Attendance, Enrollment, Expense, Payment, SchoolClass, Student, Subject, Teacher, Term
+from records.models import AcademicYear, Assessment, Attendance, Enrollment, Expense, Payment, PaymentCandidate, SchoolClass, Student, Subject, Teacher, Term
 
 
 class SchoolRecordSerializer(serializers.ModelSerializer):
@@ -74,4 +74,10 @@ class AssessmentSerializer(SchoolRecordSerializer):
 class ExpenseSerializer(SchoolRecordSerializer):
     class Meta(SchoolRecordSerializer.Meta):
         model = Expense
+        fields = "__all__"
+
+
+class PaymentCandidateSerializer(SchoolRecordSerializer):
+    class Meta(SchoolRecordSerializer.Meta):
+        model = PaymentCandidate
         fields = "__all__"

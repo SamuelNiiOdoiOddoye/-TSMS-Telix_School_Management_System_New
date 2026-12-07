@@ -24,6 +24,7 @@ EXPECTED_TABLES = (
     "records_schoolclass",
     "records_assessment",
     "records_expense",
+    "records_paymentcandidate",
 )
 TENANT_COLUMNS = {
     "tenancy_school": "id",
@@ -43,6 +44,7 @@ TENANT_COLUMNS = {
     "records_schoolclass": "school_id",
     "records_assessment": "school_id",
     "records_expense": "school_id",
+    "records_paymentcandidate": "school_id",
 }
 PERMISSION_ASSIGNMENT_EXPRESSION = """
 EXISTS (

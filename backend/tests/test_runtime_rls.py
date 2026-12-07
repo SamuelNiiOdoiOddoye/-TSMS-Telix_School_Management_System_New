@@ -80,6 +80,7 @@ class RuntimeRoleRLSTests(unittest.TestCase):
                             "records_schoolclass",
                             "records_assessment",
                             "records_expense",
+                            "records_paymentcandidate",
                         ]
                     ],
                 )
@@ -103,6 +104,7 @@ class RuntimeRoleRLSTests(unittest.TestCase):
                     "records_schoolclass",
                     "records_assessment",
                     "records_expense",
+                    "records_paymentcandidate",
                 }
                 actual_tables = {row[0] for row in rows}
                 self.assertEqual(actual_tables, expected_tables)

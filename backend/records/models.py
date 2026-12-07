@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import uuid
+from decimal import Decimal
 
 from django.core.validators import MinValueValidator
 from django.db import models
@@ -57,7 +58,7 @@ class Enrollment(TenantRecord):
 class Payment(TenantRecord):
     student = models.ForeignKey(Student, on_delete=models.PROTECT, related_name="payments")
     payment_date = models.DateField()
-    amount = models.DecimalField(max_digits=12, decimal_places=2, validators=[MinValueValidator(0.01)])
+    amount = models.DecimalField(max_digits=12, decimal_places=2, validators=[MinValueValidator(Decimal("0.01"))])
     reference = models.CharField(max_length=120, blank=True)
 
     class Meta:
@@ -112,7 +113,7 @@ class Assessment(TenantRecord):
     term = models.ForeignKey(Term, on_delete=models.PROTECT, related_name="assessments")
     component = models.CharField(max_length=100)
     score = models.DecimalField(max_digits=7, decimal_places=2, validators=[MinValueValidator(0)])
-    max_score = models.DecimalField(max_digits=7, decimal_places=2, validators=[MinValueValidator(0.01)])
+    max_score = models.DecimalField(max_digits=7, decimal_places=2, validators=[MinValueValidator(Decimal("0.01"))])
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["school", "external_id"], name="uniq_assessment_external_id")]
@@ -122,7 +123,25 @@ class Expense(TenantRecord):
     expense_date = models.DateField()
     category = models.CharField(max_length=100)
     description = models.CharField(max_length=240)
-    amount = models.DecimalField(max_digits=12, decimal_places=2, validators=[MinValueValidator(0.01)])
+    amount = models.DecimalField(max_digits=12, decimal_places=2, validators=[MinValueValidator(Decimal("0.01"))])
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["school", "external_id"], name="uniq_expense_external_id")]
+
+
+class PaymentCandidate(TenantRecord):
+    PENDING = "pending_review"
+    APPROVED = "approved"
+    REJECTED = "rejected"
+    STATUS_CHOICES = ((PENDING, "Pending review"), (APPROVED, "Approved"), (REJECTED, "Rejected"))
+
+    transaction_date = models.DateField()
+    amount = models.DecimalField(max_digits=12, decimal_places=2, validators=[MinValueValidator(Decimal("0.01"))])
+    reference = models.CharField(max_length=120)
+    description = models.CharField(max_length=240, blank=True)
+    source = models.CharField(max_length=80)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default=PENDING)
+    matched_student = models.ForeignKey(Student, null=True, blank=True, on_delete=models.PROTECT, related_name="payment_candidates")
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["school", "external_id"], name="uniq_payment_candidate_external_id")]
