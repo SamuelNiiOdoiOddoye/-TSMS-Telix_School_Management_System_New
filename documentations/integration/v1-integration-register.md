@@ -48,6 +48,8 @@ JSON-backed workflows remain intact.
   coverage and verification tests.
 - Payment-candidate approval now records a backend audit event in the same
   transaction as the authoritative payment post.
+- Authorized school users can inspect those tenant-scoped audit events through
+  a read-only API endpoint.
 - The React workspace now exposes on-demand collection browsing for all current
   school record, academic, attendance, and finance API collections.
 - Users with `records.manage` can create students directly from the web
