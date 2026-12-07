@@ -6,6 +6,7 @@ from rest_framework.response import Response
 from accounts.permissions import RECORDS_MANAGE, SCHOOL_VIEW, effective_permissions
 from accounts.views import TenantAPIView
 from records.models import AcademicYear, Assessment, Attendance, Enrollment, Expense, Payment, PaymentCandidate, SchoolClass, Student, Subject, Teacher, Term
+from records.audit import AuditEventService
 from records.serializers import (
     AttendanceSerializer,
     AcademicYearSerializer,
@@ -180,6 +181,7 @@ class PaymentCandidateApproveView(TenantAPIView, generics.GenericAPIView):
                 candidate.matched_student = student
                 candidate.status = PaymentCandidate.APPROVED
                 candidate.save(update_fields=["matched_student", "status", "updated_at"])
+                AuditEventService().append(request.user.school_id, str(request.user.id), "payment.candidate.approved", {"candidate_id": str(candidate.id), "payment_id": str(payment.id), "student_id": str(student.id)})
         except PaymentCandidate.DoesNotExist:
             return Response(status=status.HTTP_404_NOT_FOUND)
         except IntegrityError:

@@ -2,7 +2,7 @@ from django.test import TestCase
 from rest_framework.test import APIClient
 
 from tests.factories import create_profile, create_school, create_user
-from records.models import Student
+from records.models import AuditEvent, Student
 
 
 class PaymentCandidateApiTests(TestCase):
@@ -19,5 +19,6 @@ class PaymentCandidateApiTests(TestCase):
         approved = client.post(f"/api/v1/records/payment-candidates/{response.data['id']}/approve/", {"student_id": str(student.id)}, format="json")
         self.assertEqual(approved.status_code, 201)
         self.assertEqual(approved.data["candidate"]["status"], "approved")
+        self.assertEqual(AuditEvent.objects.filter(school=school, action="payment.candidate.approved").count(), 1)
         second = client.post(f"/api/v1/records/payment-candidates/{response.data['id']}/approve/", {"student_id": str(student.id)}, format="json")
         self.assertEqual(second.status_code, 409)
