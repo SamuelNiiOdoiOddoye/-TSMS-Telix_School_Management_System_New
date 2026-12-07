@@ -3,14 +3,14 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from enum import StrEnum
+from enum import Enum
 from typing import Any, Callable, Iterable
 
 from telix.platform.audit import AuditLog
 from telix.platform.staging import StagingBatch
 
 
-class ImportStatus(StrEnum):
+class ImportStatus(str, Enum):
     PENDING = "pending"
     APPROVED = "approved"
     REJECTED = "rejected"

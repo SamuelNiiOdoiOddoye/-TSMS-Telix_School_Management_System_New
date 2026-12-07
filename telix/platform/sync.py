@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -52,7 +53,7 @@ def reconcile(change: SyncChange, server_payload: dict[str, Any] | None) -> Sync
 class SyncQueue:
     """Durable, idempotent local queue that retains terminal outcomes."""
 
-    def __init__(self, path):
+    def __init__(self, path: Path) -> None:
         self._store = JsonStore(path)
 
     def enqueue(self, change: SyncChange) -> None:

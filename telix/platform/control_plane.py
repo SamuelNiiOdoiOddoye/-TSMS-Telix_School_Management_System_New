@@ -62,12 +62,12 @@ class ControlCommandVerifier:
 class LicenseControlExecutor:
     """Apply verified commands locally and record the resulting action."""
 
-    def __init__(self, verifier: ControlCommandVerifier, license_service, audit_log) -> None:
+    def __init__(self, verifier: ControlCommandVerifier, license_service: Any, audit_log: Any) -> None:
         self._verifier = verifier
         self._license_service = license_service
         self._audit_log = audit_log
 
-    def execute(self, command: ControlCommand, signature: str, now: int | None = None):
+    def execute(self, command: ControlCommand, signature: str, now: int | None = None) -> Any:
         verified = self._verifier.verify(command, signature, now)
         if verified.tenant_id != self._license_service.tenant.school_id.hex and verified.tenant_id != str(self._license_service.tenant.school_id):
             raise ControlPlaneError("control command tenant does not match local tenant")

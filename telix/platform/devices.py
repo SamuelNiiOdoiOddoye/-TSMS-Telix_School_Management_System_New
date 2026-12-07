@@ -4,14 +4,16 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 from datetime import datetime, timezone
-from enum import StrEnum
+from enum import Enum
+from pathlib import Path
+from typing import Callable, Any
 from uuid import UUID, uuid4
 
 from telix.platform.tenancy import TenantContext
 from telix.storage.json_store import JsonStore
 
 
-class DeviceStatus(StrEnum):
+class DeviceStatus(str, Enum):
     ACTIVE = "active"
     REVOKED = "revoked"
 
@@ -36,7 +38,7 @@ class DeviceAuthorization:
     def revoke(self) -> "DeviceAuthorization":
         return replace(self, status=DeviceStatus.REVOKED)
 
-    def as_dict(self) -> dict[str, str]:
+    def as_dict(self) -> dict[str, Any]:
         return {"device_id": str(self.device_id), "tenant": self.tenant.as_dict(), "label": self.label,
                 "offline_until": self.offline_until.isoformat(), "status": self.status.value}
 
@@ -44,7 +46,7 @@ class DeviceAuthorization:
 class DeviceRegistry:
     """Tenant-scoped durable device enrollment and replacement registry."""
 
-    def __init__(self, path, tenant: TenantContext) -> None:
+    def __init__(self, path: Path, tenant: TenantContext) -> None:
         self._store = JsonStore(path)
         self.tenant = tenant
 
@@ -69,7 +71,7 @@ class DeviceRegistry:
         self.revoke(device_id)
         return self.enroll(label, offline_until)
 
-    def _replace(self, device_id: UUID, transform) -> DeviceAuthorization:
+    def _replace(self, device_id: UUID, transform: Callable[[DeviceAuthorization], DeviceAuthorization]) -> DeviceAuthorization:
         records = self._store.load()
         for index, raw in enumerate(records):
             if raw.get("device_id") != str(device_id):

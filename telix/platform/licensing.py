@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 from datetime import datetime, timezone
-from enum import StrEnum
+from enum import Enum
 from pathlib import Path
 from typing import Any
 from uuid import UUID, uuid4
@@ -13,7 +13,7 @@ from telix.platform.tenancy import TenantContext
 from telix.storage.json_store import JsonStore
 
 
-class LicenseStatus(StrEnum):
+class LicenseStatus(str, Enum):
     ACTIVE = "active"
     GRACE = "grace"
     EXPIRED = "expired"

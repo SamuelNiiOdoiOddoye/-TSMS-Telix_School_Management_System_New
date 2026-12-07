@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import date
-from typing import Any, Mapping
+from typing import Any, Callable, Mapping
 
 from telix.attendance.rules import ATTENDANCE_STATUSES
 from telix.authentication.roles import ATTENDANCE_READ, ATTENDANCE_WRITE, Authorization, SUPER_ADMIN
@@ -13,7 +13,7 @@ from telix.storage.json_store import JsonStore
 
 
 class SubjectAttendanceService:
-    def __init__(self, store: JsonStore, student_exists, authorization: Authorization | None = None) -> None:
+    def __init__(self, store: JsonStore, student_exists: Callable[[str], bool], authorization: Authorization | None = None) -> None:
         self._store = store
         self._student_exists = student_exists
         self._authorization = authorization or Authorization(SUPER_ADMIN)
