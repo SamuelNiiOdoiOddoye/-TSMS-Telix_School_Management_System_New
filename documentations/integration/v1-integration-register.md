@@ -75,6 +75,8 @@ JSON-backed workflows remain intact.
   idempotent enqueue and retained conflict context.
 - Verified control commands can now execute local license transitions and write
   corresponding audit events after tenant and signature validation.
+- Control-command verification can persist signed-command receipts and reject
+  replays after a process restart when a receipt store is configured.
 - `DeviceRegistry` now persists tenant-scoped enrollment, revocation, and
   replacement records for offline authorization.
 - Deployment profiles now validate LAN/VPN mode, supported VPN protocol,
@@ -95,7 +97,7 @@ JSON-backed workflows remain intact.
 ## Not yet implemented
 
 Live payment-provider credentials, webhook registration, and settlement
-delivery;
+delivery; remote control-plane transport and hosted command delivery;
 provider-specific payment adapters and persistent remote control-plane
 execution; external key escrow custody and durable key-ring persistence;
 provider settlement adapters; VPN and
