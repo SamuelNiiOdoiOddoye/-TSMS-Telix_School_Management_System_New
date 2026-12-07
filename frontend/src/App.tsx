@@ -1,6 +1,6 @@
 import { FormEvent, useEffect, useState } from "react";
 
-import { AuthenticatedUser, getCurrentUser, listStudents, signIn, signOut, StudentRecord } from "./api";
+import { AuthenticatedUser, getCurrentUser, listRecords, listStudents, RecordCollection, signIn, signOut, StudentRecord } from "./api";
 
 const categoryLabels: Record<AuthenticatedUser["access_category"], string> = {
   school_administrator: "School Administrator",
@@ -17,6 +17,8 @@ export default function App() {
   const [submitting, setSubmitting] = useState(false);
   const [students, setStudents] = useState<StudentRecord[]>([]);
   const [loadingStudents, setLoadingStudents] = useState(false);
+  const [selectedCollection, setSelectedCollection] = useState<RecordCollection>("students");
+  const [collectionRecords, setCollectionRecords] = useState<Record<string, unknown>[]>([]);
 
   useEffect(() => {
     let active = true;
@@ -67,6 +69,19 @@ export default function App() {
       setStudents(await listStudents());
     } catch {
       setError("Unable to load students for this school.");
+    } finally {
+      setLoadingStudents(false);
+    }
+  }
+
+  async function handleLoadCollection(collection: RecordCollection) {
+    setError("");
+    setSelectedCollection(collection);
+    setLoadingStudents(true);
+    try {
+      setCollectionRecords(await listRecords(collection));
+    } catch {
+      setError(`Unable to load ${collection.replace("-", " ")} for this school.`);
     } finally {
       setLoadingStudents(false);
     }
@@ -137,6 +152,16 @@ export default function App() {
                 {students.map((student) => <li className="flex justify-between py-3" key={student.id}><span>{student.first_name} {student.last_name}</span><span className="text-sm text-slate-400">{student.external_id}</span></li>)}
               </ul>
             ) : <p className="mt-4 text-sm text-slate-400">Load the school’s student records when needed.</p>}
+            <div className="mt-6 flex flex-wrap gap-2" aria-label="School record collections">
+              {(["students", "teachers", "subjects", "enrollments", "payments", "attendance", "academic-years", "terms", "classes", "assessments", "expenses"] as RecordCollection[]).map((collection) => (
+                <button className={`rounded-lg border px-3 py-2 text-sm ${selectedCollection === collection ? "border-cyan-400 text-cyan-300" : "border-slate-600 text-slate-300"}`} key={collection} onClick={() => handleLoadCollection(collection)} type="button">
+                  {collection.replace("-", " ")}
+                </button>
+              ))}
+            </div>
+            {collectionRecords.length > 0 && <ul className="mt-4 divide-y divide-slate-700" aria-label={`${selectedCollection} records`}>
+              {collectionRecords.map((record) => <li className="py-3" key={String(record.id)}><span className="font-mono text-sm">{String(record.external_id ?? record.id)}</span><span className="ml-3 text-slate-300">{String(record.name ?? record.description ?? record.status ?? "Record")}</span></li>)}
+            </ul>}
           </section>
         </section>
       </main>

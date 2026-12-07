@@ -19,6 +19,19 @@ export interface StudentRecord {
   status: string;
 }
 
+export type RecordCollection =
+  | "students"
+  | "teachers"
+  | "subjects"
+  | "enrollments"
+  | "payments"
+  | "attendance"
+  | "academic-years"
+  | "terms"
+  | "classes"
+  | "assessments"
+  | "expenses";
+
 interface ApiError {
   detail?: string;
 }
@@ -102,4 +115,8 @@ export async function signOut(): Promise<void> {
 
 export async function listStudents(): Promise<StudentRecord[]> {
   return jsonRequest<StudentRecord[]>("/api/v1/records/students/");
+}
+
+export async function listRecords(collection: RecordCollection): Promise<Record<string, unknown>[]> {
+  return jsonRequest<Record<string, unknown>[]>(`/api/v1/records/${collection}/`);
 }
