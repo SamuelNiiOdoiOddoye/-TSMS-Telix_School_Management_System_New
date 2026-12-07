@@ -104,7 +104,9 @@ def build_services(user: AuthenticatedUser | None = None) -> Services:
     return Services(
         authorization=authorization,
         user_management=user_management,
-        subject_attendance=SubjectAttendanceService(JsonStore(SUBJECT_ATTENDANCE_FILE), students.exists, authorization),
+        subject_attendance=SubjectAttendanceService(
+            JsonStore(SUBJECT_ATTENDANCE_FILE), students.exists, authorization
+        ),
         statements=StatementImportService(finance),
         students=students,
         teachers=teachers,

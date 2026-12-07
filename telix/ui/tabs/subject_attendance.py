@@ -16,7 +16,10 @@ class SubjectAttendanceTab(BaseTab):
 
     def __init__(self, notebook: ttk.Notebook, context: TabContext) -> None:
         super().__init__(notebook, context)
-        self.fields = {key: tk.StringVar() for key in ("student_id", "subject_id", "session_id", "attendance_date")}
+        self.fields = {
+            key: tk.StringVar()
+            for key in ("student_id", "subject_id", "session_id", "attendance_date")
+        }
         self.fields["status"] = tk.StringVar(value=ATTENDANCE_STATUSES[0])
         self._build()
 
@@ -31,14 +34,29 @@ class SubjectAttendanceTab(BaseTab):
         add_button_row(form, (("Record", self.add), ("Clear", self.clear)), row=2)
         table = ttk.Frame(self.frame)
         table.pack(fill="both", expand=True, pady=(10, 0))
-        self.tree = create_tree(table, ("attendance_id", "student_id", "subject_id", "session_id", "attendance_date", "status"), (140, 130, 130, 130, 140, 100))
+        self.tree = create_tree(
+            table,
+            (
+                "attendance_id",
+                "student_id",
+                "subject_id",
+                "session_id",
+                "attendance_date",
+                "status",
+            ),
+            (140, 130, 130, 130, 140, 100),
+        )
 
     def add(self) -> None:
         service = self.context.services.subject_attendance
         if service is None:
             self.context.feedback.error("Subject attendance service is unavailable.")
             return
-        self.context.runner.run(lambda: service.add({key: value.get() for key, value in self.fields.items()}), "Subject attendance recorded successfully.", self._after_change)
+        self.context.runner.run(
+            lambda: service.add({key: value.get() for key, value in self.fields.items()}),
+            "Subject attendance recorded successfully.",
+            self._after_change,
+        )
 
     def clear(self) -> None:
         for variable in self.fields.values():
@@ -52,4 +70,23 @@ class SubjectAttendanceTab(BaseTab):
     def refresh(self) -> None:
         service = self.context.services.subject_attendance
         if service is not None:
-            replace_rows(self.tree, [(str(row["attendance_id"]), [row.get(field, "") for field in ("attendance_id", "student_id", "subject_id", "session_id", "attendance_date", "status")]) for row in service.list()])
+            replace_rows(
+                self.tree,
+                [
+                    (
+                        str(row["attendance_id"]),
+                        [
+                            row.get(field, "")
+                            for field in (
+                                "attendance_id",
+                                "student_id",
+                                "subject_id",
+                                "session_id",
+                                "attendance_date",
+                                "status",
+                            )
+                        ],
+                    )
+                    for row in service.list()
+                ],
+            )
