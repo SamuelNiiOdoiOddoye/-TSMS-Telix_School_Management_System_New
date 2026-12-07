@@ -59,6 +59,8 @@ JSON-backed workflows remain intact.
   corresponding audit events after tenant and signature validation.
 - `DeviceRegistry` now persists tenant-scoped enrollment, revocation, and
   replacement records for offline authorization.
+- Deployment profiles now validate LAN/VPN mode, supported VPN protocol,
+  certificate-authority reference, and allowed service ports.
 - Backup keys now support versioned rotation/retirement, and settlement
   reconciliation flags duplicate, unpaid, and already-posted provider events.
 - Backup key rings can be exported/imported only as encrypted escrow packages
