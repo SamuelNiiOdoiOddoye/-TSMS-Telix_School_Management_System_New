@@ -40,6 +40,11 @@ JSON-backed workflows remain intact.
 - Tenant-scoped records endpoints are available for students, teachers,
   subjects, enrollments, payments, and attendance; the React workspace now
   loads student records through the authenticated API.
+- Detail CRUD endpoints and approved-record import adapters now support the
+  initial student, teacher, and subject migration path with duplicate-safe
+  outcomes.
+- Provider-neutral payment webhook and signed control-plane command boundaries
+  now enforce replay windows, signatures, idempotency, and supported actions.
 - Frontend tests: 2 passed; production build passed.
 - Desktop suite: 146 passed, 1 skipped, 12 subtests passed.
 - Focused staging/storage suite: 8 passed.
@@ -47,10 +52,10 @@ JSON-backed workflows remain intact.
 
 ## Not yet implemented
 
-Production JSON
-migration adapters that persist approved records into those models;
+Production JSON migration adapters for enrollments, payments, and attendance;
 payment-provider adapters;
-remote control-plane integration; encrypted backup key management; VPN and
+provider-specific payment adapters and persistent remote control-plane
+execution; encrypted backup key management; VPN and
 certificate provisioning; full offline queue persistence; and end-to-end web
 workflows still require dedicated milestones. The local services above are
 tested foundations, not a completed hosted production platform.
