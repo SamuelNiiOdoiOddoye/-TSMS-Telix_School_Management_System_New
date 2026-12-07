@@ -1,0 +1,10 @@
+{
+  "tenant": {
+    "school_id": "00000000-0000-0000-0000-000000000001",
+    "school_slug": "example-school"
+  },
+  "data_directory": "./var/example-school/data",
+  "offline_hours": 24,
+  "backup_directory": "./var/example-school/backups",
+  "network_mode": "lan"
+}

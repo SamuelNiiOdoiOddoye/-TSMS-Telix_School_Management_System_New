@@ -35,4 +35,13 @@ telix_school_management.egg-info/
 # Local environments and editor settings
 .venv/
 venv/
+.env
+!.env.example
+backend/.env
+backend/db.sqlite3
+backend/*.sqlite3
+node_modules/
+frontend/dist/
+frontend/playwright-report/
+frontend/test-results/
 .vscode/

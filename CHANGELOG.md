@@ -6,6 +6,153 @@ Every change to this project is recorded here, newest first. Format: [Keep a Cha
 
 ## [Unreleased]
 
+### Milestone 1 Final Remediation - 2026-11-29
+
+#### Security and Authorization
+
+- Corrected the protected-table runtime assertion to compare an explicit
+  seven-table set with the live PostgreSQL catalogue instead of asserting a
+  stale row count.
+- Strengthened `verify_rls` to inspect exact tenant policy expressions and
+  reject missing or additional policies.
+- Effective permissions now subtract explicit denials after profile,
+  responsibility, grant and delegation sources. Delegations require approval
+  and live delegator authority; inactive, denied, out-of-scope and expired
+  delegator authority no longer grants access.
+- Responsibility profiles must match the user's account category and school;
+  PostgreSQL triggers enforce direct and responsibility profile category
+  compatibility.
+- Conflicting individual grant/deny records are prevented by a database unique
+  constraint independent of effect.
+- Migration 0007 adds live-authority constraints and corrects the permission
+  catalogue assignment RLS expression to include tenant context.
+- Migration 0009 adds database-enforced delegation approval authority.
+  Direct SQL and ORM updates cannot approve a delegation unless the approver is
+  active, same-school, independent, and possesses effective `accounts.manage`
+  authority within the delegated scope.
+- `verify_rls` now recursively inspects PostgreSQL role memberships and rejects
+  indirect privileged membership paths.
+- Runtime RLS tests now include UPDATE and DELETE cases for the protected
+  catalog and school tables, with cross-tenant INSERT assertions.
+
+#### Testing and Infrastructure
+
+- Live PostgreSQL 18: migrations 0001-0009 passed using `telix_migrator`;
+  `verify_rls` passed using `telix_app`; 4 direct runtime-role RLS tests passed
+  using `telix_app`.
+- PostgreSQL integration suite: 27 tests executed, 26 passed and 1
+  environment-specific SQLite fallback test skipped under PostgreSQL.
+- Added database triggers for delegation self-approval prevention, scope
+  validity, and account/responsibility profile compatibility.
+- Legacy suite: 147 tests passed.
+- Django suite: 36 tests found, 29 passed and 7 PostgreSQL-only tests skipped
+  under SQLite.
+- Frontend unit tests: 2 passed. Playwright: 5 passed. Production build passed.
+- Docker Compose execution remains externally blocked because Docker is not
+  available in this environment.
+- Final remediated hosted run `46250796941` failed before steps in quality,
+  PostgreSQL RLS, web-foundation and Docker-smoke jobs; no hosted test result
+  is claimed.
+- GitHub-hosted CI remains blocked until an account/runner execution exposes
+  real job steps and logs.
+  Final remediated run `46245312917` failed before steps in all quality,
+  PostgreSQL, web-foundation and Docker-smoke jobs; no hosted test result is
+  claimed.
+
+### Milestone 1 Audit Remediation - 2026-11-28
+
+#### Security
+
+- PostgreSQL runtime verification now runs through the restricted `telix_app`
+  role rather than the migration/test role. Live PostgreSQL 18 tests verified
+  role attributes, table ownership, six tenant-protected tables, missing and
+  invalid tenant context, cross-tenant reads, and rejected cross-tenant writes.
+- Added RLS coverage for the permission override, responsibility and delegation
+  foundation tables. `verify_rls` now requires the actual `telix_app` identity,
+  NOBYPASSRLS/non-superuser attributes, separate table ownership and required
+  table privileges.
+- Added centralized Django password validation to the custom user manager and
+  password-change method; provisioning now uses the validated manager path.
+- Session inactivity is configured at 25 minutes and every authenticated
+  request renews the session expiration.
+
+#### Authorization
+
+- Added a relational permission catalogue and explicit profile-to-permission
+  relationships, plus individual grant/deny overrides, scope identifiers,
+  multiple responsibilities and temporary/revocable delegation foundations.
+- Effective permissions now combine profile, individual and active delegation
+  assignments; explicit denies and scope mismatches deny access.
+
+#### Backend and Database
+
+- Strengthened bootstrap transactions and validation for duplicate identifiers,
+  duplicate slugs, duplicate school-scoped emails, weak passwords and `Other`
+  positions.
+- Added migrations `0003_permission_foundation` and
+  `0004_permission_foundation_rls`; existing migrations were not rewritten.
+
+#### Testing
+
+- Django SQLite suite: 28 tests executed, 21 passed and 7 PostgreSQL-only tests
+  skipped. SQLite results are not RLS evidence.
+- Live PostgreSQL 18 runtime-role suite: 3 tests passed as `telix_app`;
+  `verify_rls` passed as `telix_app`.
+- Playwright: 5 tests passed locally, including login, invalid login, logout,
+  session invalidation, protected unauthenticated state and backend-unavailable
+  behavior.
+- Docker Compose startup remains unavailable locally because Docker is not
+  installed. Hosted GitHub Actions run `46180433505` remains recorded as
+  blocked/failed at job level with no executed steps exposed.
+  Remediated push run `46183860829` also failed at job level before any steps
+  were exposed in all quality, web and PostgreSQL jobs.
+
+### Milestone 1 Architecture and Foundation - 2026-11-28
+
+#### Added
+
+- Added a parallel Django 5.2/DRF backend with a custom school-scoped user,
+  password authentication, secure session/CSRF flow, two access categories,
+  explicit permission profiles, and initial versioned API endpoints.
+- Added PostgreSQL migrations with forced row-level security (`USING` and
+  `WITH CHECK`) on school, user, and permission-profile tables; tenant context
+  is parameterized and transaction-local, and runtime startup verifies that
+  the database role cannot bypass RLS.
+- Added a React/TypeScript/Tailwind sign-in and school workspace shell, plus
+  frontend unit and browser-flow tests.
+- Added PostgreSQL role bootstrap, separate non-superuser runtime/migration
+  roles, Docker Compose packaging, and PostgreSQL RLS CI coverage.
+- Added [Milestone 1 Architecture and Foundation](documentations/milestone-1-foundation.md)
+  with endpoint contracts, run instructions, test evidence requirements, and
+  explicit migration boundaries.
+
+#### Changed
+
+- Selected Django/DRF, PostgreSQL, React/TypeScript/Tailwind, and Compose for the
+  Milestone 1 parallel web foundation; the legacy Tkinter/JSON app remains
+  unchanged and is not replaced by this milestone.
+- Updated the root and system-blueprint guides to distinguish the implemented
+  web foundation from later school-workflow migrations and production readiness.
+
+#### Testing
+
+- Legacy desktop suite: `python -m unittest discover -s tests -t .` — 147 passed.
+- Django SQLite suite: 13 tests discovered, 9 passed and 4 PostgreSQL-only
+  tests skipped; SQLite is not evidence of RLS.
+- PostgreSQL 18 integration suite: 13 passed against an isolated, disposable
+  local cluster and a non-superuser `NOBYPASSRLS` migration/test role. This
+  exercised catalog flags, fail-closed reads, cross-tenant read/write
+  restrictions, and role privileges. The temporary cluster was stopped and
+  removed after testing.
+- Python quality checks: `ruff check .`, `ruff format --check .`, and
+  `mypy telix` passed. Django checks and `makemigrations --check --dry-run`
+  passed.
+- Frontend: `npm ci`, `npm test` (2 passed), `npm run build`, `npm audit
+  --audit-level=low` (0 vulnerabilities), and `npm run test:e2e` (3 passed).
+- Docker Compose startup was not exercised because the Docker CLI is absent;
+  PostgreSQL RLS was tested independently using the local PostgreSQL binaries.
+  See the implementation report for command and environment details.
+
 ### Milestone 0 - 2026-11-28
 
 #### Close-out
