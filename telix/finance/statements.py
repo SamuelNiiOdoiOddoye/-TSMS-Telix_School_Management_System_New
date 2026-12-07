@@ -10,11 +10,15 @@ from typing import Any
 
 from telix.core.errors import ValidationError
 from telix.finance.ledger_service import FinanceLedgerService
+from telix.storage.json_store import JsonStore
 
 
 class StatementImportService:
-    def __init__(self, ledger: FinanceLedgerService) -> None:
+    def __init__(
+        self, ledger: FinanceLedgerService, candidate_store: JsonStore | None = None
+    ) -> None:
         self._ledger = ledger
+        self._candidate_store = candidate_store
 
     def extract_csv(self, path: Path) -> list[dict[str, Any]]:
         candidates: list[dict[str, Any]] = []
@@ -47,6 +51,24 @@ class StatementImportService:
                 )
         return candidates
 
+    def import_csv(self, path: Path) -> list[dict[str, Any]]:
+        """Extract and persist pending candidates so reviews survive restart."""
+        candidates = self.extract_csv(path)
+        if self._candidate_store is None:
+            return candidates
+        existing = {str(row.get("candidate_id")): row for row in self._candidate_store.load()}
+        for candidate in candidates:
+            existing.setdefault(str(candidate["candidate_id"]), candidate)
+        self._candidate_store.save(list(existing.values()))
+        return [row for row in existing.values() if row.get("status") == "pending_review"]
+
+    def pending(self) -> list[dict[str, Any]]:
+        if self._candidate_store is None:
+            return []
+        return [
+            row for row in self._candidate_store.load() if row.get("status") == "pending_review"
+        ]
+
     def approve(self, candidate: dict[str, Any], student_id: str) -> dict[str, Any]:
         if candidate.get("status") != "pending_review":
             raise ValidationError("Only pending statement candidates can be approved.")
@@ -58,4 +80,24 @@ class StatementImportService:
                 "description": candidate.get("description", ""),
             }
         )
+        if self._candidate_store is not None:
+            records = self._candidate_store.load()
+            for stored in records:
+                if stored.get("candidate_id") == candidate.get("candidate_id"):
+                    stored.update({"status": "approved", "student_id": student_id})
+                    break
+            self._candidate_store.save(records)
         return {**record, "statement_candidate_id": candidate["candidate_id"]}
+
+    def reject(self, candidate_id: str) -> None:
+        if self._candidate_store is None:
+            raise ValidationError("Statement candidate persistence is not configured.")
+        records = self._candidate_store.load()
+        for candidate in records:
+            if candidate.get("candidate_id") == candidate_id:
+                if candidate.get("status") != "pending_review":
+                    raise ValidationError("Only pending statement candidates can be rejected.")
+                candidate["status"] = "rejected"
+                self._candidate_store.save(records)
+                return
+        raise ValidationError("Statement candidate was not found.")

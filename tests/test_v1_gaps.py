@@ -46,3 +46,22 @@ def test_statement_extraction_requires_review_before_posting(tmp_path):
     assert candidate["status"] == "pending_review"
     approved = service.approve(candidate, "STU-1")
     assert approved["statement_candidate_id"] == "TX-1"
+
+
+def test_statement_candidates_survive_restart_and_can_be_rejected(tmp_path):
+    store = JsonStore(tmp_path / "candidates.json")
+    repository = FinanceRepository(
+        {
+            "payment": JsonStore(tmp_path / "payments.json"),
+            "expense": JsonStore(tmp_path / "expenses.json"),
+        }
+    )
+    ledger = FinanceLedgerService(repository, lambda value: value == "STU-1")
+    service = StatementImportService(ledger, store)
+    statement = tmp_path / "statement.csv"
+    statement.write_text("reference,date,amount\nTX-2,2026-12-07,10.00\n", encoding="utf-8")
+    service.import_csv(statement)
+    restarted = StatementImportService(ledger, store)
+    assert [row["candidate_id"] for row in restarted.pending()] == ["TX-2"]
+    restarted.reject("TX-2")
+    assert restarted.pending() == []
