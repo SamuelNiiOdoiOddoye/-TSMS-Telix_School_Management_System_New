@@ -44,6 +44,10 @@ class DeploymentProfile:
             "network_mode": self.network_mode,
         }
 
+    def save(self, path: Path) -> None:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(self.as_dict(), indent=2) + "\n", encoding="utf-8")
+
 
 @dataclass(frozen=True)
 class NetworkSecurityProfile:
@@ -67,3 +71,8 @@ class NetworkSecurityProfile:
         if any(port < 1 or port > 65535 for port in ports):
             raise ValueError("service ports must be valid TCP ports")
         return cls(mode, protocol, ca_path, ports)
+
+    def as_dict(self) -> dict[str, Any]:
+        return {"mode": self.mode, "vpn_protocol": self.vpn_protocol,
+                "certificate_authority_path": str(self.certificate_authority_path) if self.certificate_authority_path else None,
+                "allowed_service_ports": list(self.allowed_service_ports)}

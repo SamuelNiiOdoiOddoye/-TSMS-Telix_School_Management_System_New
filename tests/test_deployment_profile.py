@@ -14,3 +14,12 @@ def test_deployment_profile_validates_operational_limits():
         DeploymentProfile.from_dict({"tenant": {"school_id": str(uuid4()), "school_slug": "school"},
                                      "data_directory": "data", "offline_hours": 200,
                                      "backup_directory": "backups"})
+
+
+def test_deployment_profile_round_trips_to_installation_artifact(tmp_path):
+    profile = DeploymentProfile.from_dict({"tenant": {"school_id": str(uuid4()), "school_slug": "school"},
+                                           "data_directory": str(tmp_path / "data"), "offline_hours": 48,
+                                           "backup_directory": str(tmp_path / "backups"), "network_mode": "lan"})
+    path = tmp_path / "profiles" / "school.json"
+    profile.save(path)
+    assert DeploymentProfile.load(path) == profile

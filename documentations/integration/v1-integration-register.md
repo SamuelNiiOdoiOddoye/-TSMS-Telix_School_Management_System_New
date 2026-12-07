@@ -81,6 +81,8 @@ JSON-backed workflows remain intact.
   replacement records for offline authorization.
 - Deployment profiles now validate LAN/VPN mode, supported VPN protocol,
   certificate-authority reference, and allowed service ports.
+- Deployment profiles can now be written as reproducible installation
+  artifacts, with a checked-in synthetic school-local example template.
 - Backup keys now support versioned rotation/retirement, and settlement
   reconciliation flags duplicate, unpaid, and already-posted provider events.
 - Backup key rings can be exported/imported only as encrypted escrow packages
