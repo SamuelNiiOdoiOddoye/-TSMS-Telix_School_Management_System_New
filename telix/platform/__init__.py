@@ -2,6 +2,7 @@
 
 from telix.platform.staging import JsonStagingService, StagingBatch, StagingError
 from telix.platform.tenancy import TenantContext, TenantContextError
+from telix.platform.licensing import LicenseRecord, LicenseService, LicenseStatus
 
 __all__ = [
     "JsonStagingService",
@@ -9,4 +10,7 @@ __all__ = [
     "StagingError",
     "TenantContext",
     "TenantContextError",
+    "LicenseRecord",
+    "LicenseService",
+    "LicenseStatus",
 ]

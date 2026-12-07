@@ -18,14 +18,19 @@ JSON-backed workflows remain intact.
 - `telix.platform.JsonStagingService` writes versioned, checksum-protected,
   tenant-scoped JSON import batches without making JSON authoritative for the
   server platform.
+- `LicenseService` supports activation, expiry/grace evaluation, suspension,
+  revocation, and reinstatement to an active state through explicit transitions.
+- `AuditLog` provides a tenant-scoped hash chain for local administrative events.
+- `SafeExportService` creates an allow-listed ZIP export with a tenant manifest
+  and checksums, excluding unlisted files such as user credentials.
 - Desktop suite: 146 passed, 1 skipped, 12 subtests passed.
 - Focused staging/storage suite: 8 passed.
 - Ruff checks passed for the new platform layer and its tests.
 
 ## Not yet implemented
 
-Student, teacher, academic, attendance, finance, audit, device, backup,
-offline authorization, synchronization, licensing/subscription lifecycle,
-payment grace periods, remote suspension/revocation, reinstatement, and safe
-export workflows still require dedicated milestones. The merged backend
-foundation does not claim those workflows are complete.
+Student, teacher, academic, attendance, device, backup/restore, offline
+authorization, synchronization, payment-provider adapters, and remote control
+plane integration still require dedicated milestones. The local licensing,
+audit, and safe-export primitives do not by themselves constitute a hosted
+payment or remote management service.
