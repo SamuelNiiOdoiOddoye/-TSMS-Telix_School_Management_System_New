@@ -1,0 +1,93 @@
+export interface AuthenticatedUser {
+  id: string;
+  email: string;
+  first_name: string;
+  last_name: string;
+  school: string;
+  access_category: "school_administrator" | "school_staff";
+  official_position: string;
+  custom_position: string;
+  permission_profile: string | null;
+  permissions: string[];
+}
+
+interface ApiError {
+  detail?: string;
+}
+
+async function getCsrfToken(): Promise<string> {
+  const response = await fetch("/api/v1/auth/csrf/", {
+    credentials: "include",
+  });
+  if (!response.ok) {
+    throw new Error("Unable to start a secure session. Please try again.");
+  }
+  const body = (await response.json()) as { csrfToken: string };
+  return body.csrfToken;
+}
+
+async function jsonRequest<T>(
+  path: string,
+  init: RequestInit = {},
+  csrfToken?: string,
+): Promise<T> {
+  const headers = new Headers(init.headers);
+  if (init.body) {
+    headers.set("Content-Type", "application/json");
+  }
+  if (csrfToken) {
+    headers.set("X-CSRFToken", csrfToken);
+  }
+  const response = await fetch(path, {
+    ...init,
+    headers,
+    credentials: "include",
+  });
+  if (!response.ok) {
+    let detail = "The request could not be completed.";
+    try {
+      const body = (await response.json()) as ApiError;
+      if (body.detail && response.status < 500) {
+        detail = body.detail;
+      }
+    } catch {
+      // Do not leak infrastructure responses or HTML error pages to the UI.
+    }
+    throw new Error(detail);
+  }
+  if (response.status === 204) {
+    return undefined as T;
+  }
+  return (await response.json()) as T;
+}
+
+export async function getCurrentUser(): Promise<AuthenticatedUser> {
+  const result = await jsonRequest<{ user: AuthenticatedUser }>("/api/v1/auth/me/");
+  return result.user;
+}
+
+export async function signIn(
+  schoolId: string,
+  email: string,
+  password: string,
+): Promise<AuthenticatedUser> {
+  const csrfToken = await getCsrfToken();
+  const result = await jsonRequest<{ user: AuthenticatedUser }>(
+    "/api/v1/auth/login/",
+    {
+      method: "POST",
+      body: JSON.stringify({ school_id: schoolId, email, password }),
+    },
+    csrfToken,
+  );
+  return result.user;
+}
+
+export async function signOut(): Promise<void> {
+  const csrfToken = await getCsrfToken();
+  await jsonRequest<void>(
+    "/api/v1/auth/logout/",
+    { method: "POST", body: JSON.stringify({}) },
+    csrfToken,
+  );
+}

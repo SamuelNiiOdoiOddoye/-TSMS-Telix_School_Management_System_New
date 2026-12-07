@@ -1,0 +1,22 @@
+.git
+.venv
+venv
+__pycache__
+*.py[cod]
+*.backup.json
+/*.json
+/Application Load Files
+/ai changes
+/ai_changes
+/documentations
+/test_files
+/tests
+/telix_school_management.egg-info
+/backend/db.sqlite3
+/backend/*.sqlite3
+/frontend/node_modules
+/frontend/dist
+/frontend/playwright-report
+/frontend/test-results
+.env
+!.env.example

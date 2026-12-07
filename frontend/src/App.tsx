@@ -1,0 +1,178 @@
+import { FormEvent, useEffect, useState } from "react";
+
+import { AuthenticatedUser, getCurrentUser, signIn, signOut } from "./api";
+
+const categoryLabels: Record<AuthenticatedUser["access_category"], string> = {
+  school_administrator: "School Administrator",
+  school_staff: "School Staff",
+};
+
+export default function App() {
+  const [user, setUser] = useState<AuthenticatedUser | null>(null);
+  const [schoolId, setSchoolId] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    getCurrentUser()
+      .then((currentUser) => {
+        if (active) setUser(currentUser);
+      })
+      .catch(() => {
+        if (active) setUser(null);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  async function handleLogin(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+    setSubmitting(true);
+    try {
+      const authenticatedUser = await signIn(schoolId.trim(), email.trim(), password);
+      setUser(authenticatedUser);
+      setPassword("");
+    } catch {
+      setError("Unable to sign in. Check your school ID and credentials.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function handleLogout() {
+    setError("");
+    try {
+      await signOut();
+      setUser(null);
+    } catch {
+      setError("Unable to end this session. Please try again.");
+    }
+  }
+
+  if (loading) {
+    return (
+      <main className="grid min-h-screen place-items-center bg-slate-950 text-slate-100">
+        <p role="status">Loading your school workspace…</p>
+      </main>
+    );
+  }
+
+  if (user) {
+    const displayName = [user.first_name, user.last_name].filter(Boolean).join(" ") || user.email;
+    return (
+      <main className="min-h-screen bg-slate-950 px-6 py-12 text-slate-100">
+        <section className="mx-auto max-w-3xl rounded-2xl border border-slate-700 bg-slate-900 p-8 shadow-xl">
+          <div className="flex flex-wrap items-start justify-between gap-6">
+            <div>
+              <p className="text-sm font-semibold uppercase tracking-[0.2em] text-cyan-300">
+                Telix School Management
+              </p>
+              <h1 className="mt-3 text-3xl font-bold">School workspace</h1>
+              <p className="mt-2 text-slate-300">{displayName}</p>
+            </div>
+            <button
+              className="rounded-lg border border-slate-600 px-4 py-2 font-semibold hover:bg-slate-800"
+              onClick={handleLogout}
+              type="button"
+            >
+              Sign out
+            </button>
+          </div>
+          {error && <p className="mt-6 text-rose-300" role="alert">{error}</p>}
+          <dl className="mt-8 grid gap-4 border-t border-slate-700 pt-6 sm:grid-cols-2">
+            <div>
+              <dt className="text-sm text-slate-400">School ID</dt>
+              <dd className="mt-1 break-all font-mono text-sm">{user.school}</dd>
+            </div>
+            <div>
+              <dt className="text-sm text-slate-400">Application access</dt>
+              <dd className="mt-1">{categoryLabels[user.access_category]}</dd>
+            </div>
+            <div>
+              <dt className="text-sm text-slate-400">Official position</dt>
+              <dd className="mt-1">
+                {user.official_position === "other" ? user.custom_position : user.official_position}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-sm text-slate-400">Permission profile</dt>
+              <dd className="mt-1">{user.permissions.length} assigned permissions</dd>
+            </div>
+          </dl>
+          <p className="mt-8 rounded-lg bg-slate-800 p-4 text-sm text-slate-300">
+            This milestone establishes secure identity and school scope. School workflows will be
+            added in later migration phases; the existing desktop application remains available.
+          </p>
+        </section>
+      </main>
+    );
+  }
+
+  return (
+    <main className="grid min-h-screen place-items-center bg-slate-950 px-4 py-10 text-slate-100">
+      <section className="w-full max-w-md rounded-2xl border border-slate-700 bg-slate-900 p-8 shadow-xl">
+        <p className="text-sm font-semibold uppercase tracking-[0.2em] text-cyan-300">
+          Telix School Management
+        </p>
+        <h1 className="mt-3 text-3xl font-bold">Sign in</h1>
+        <p className="mt-2 text-sm text-slate-300">
+          Use the school ID and account provided by your school administrator.
+        </p>
+        <form className="mt-8 space-y-5" onSubmit={handleLogin}>
+          <label className="block text-sm font-medium" htmlFor="school-id">
+            School ID
+            <input
+              autoComplete="organization"
+              className="mt-2 w-full rounded-lg border border-slate-600 bg-slate-950 px-3 py-2 text-base outline-none focus:border-cyan-400"
+              id="school-id"
+              onChange={(event) => setSchoolId(event.target.value)}
+              required
+              value={schoolId}
+            />
+          </label>
+          <label className="block text-sm font-medium" htmlFor="email">
+            Email
+            <input
+              autoComplete="username"
+              className="mt-2 w-full rounded-lg border border-slate-600 bg-slate-950 px-3 py-2 text-base outline-none focus:border-cyan-400"
+              id="email"
+              onChange={(event) => setEmail(event.target.value)}
+              required
+              type="email"
+              value={email}
+            />
+          </label>
+          <label className="block text-sm font-medium" htmlFor="password">
+            Password
+            <input
+              autoComplete="current-password"
+              className="mt-2 w-full rounded-lg border border-slate-600 bg-slate-950 px-3 py-2 text-base outline-none focus:border-cyan-400"
+              id="password"
+              onChange={(event) => setPassword(event.target.value)}
+              required
+              type="password"
+              value={password}
+            />
+          </label>
+          {error && <p className="text-sm text-rose-300" role="alert">{error}</p>}
+          <button
+            className="w-full rounded-lg bg-cyan-400 px-4 py-3 font-bold text-slate-950 hover:bg-cyan-300 disabled:cursor-wait disabled:opacity-70"
+            disabled={submitting}
+            type="submit"
+          >
+            {submitting ? "Signing in…" : "Sign in"}
+          </button>
+        </form>
+      </section>
+    </main>
+  );
+}

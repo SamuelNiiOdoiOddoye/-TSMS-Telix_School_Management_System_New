@@ -2,7 +2,7 @@
 
 Telix is a local desktop school-management application built with Python and Tkinter. Local V1 accounts use fixed roles to manage or review student, teacher, academic, attendance, and finance records, with linked reports and CSV export.
 
-> **Project status:** This is a local desktop application backed by JSON files. It is not yet a multi-user or hosted school-management platform. Review [Known limitations](#known-limitations) and [Data files and privacy](#data-files-and-privacy) before using real student information.
+> **Project status:** The established V1 application remains a local desktop app backed by JSON files. A separate Milestone 1 Django/React web foundation now exists, but it does not yet implement school-record workflows or replace V1. Review [Milestone 1 architecture and foundation](documentations/milestone-1-foundation.md), [Known limitations](#known-limitations), and [Data files and privacy](#data-files-and-privacy) before using real student information.
 
 ## Contents
 
@@ -10,6 +10,7 @@ Telix is a local desktop school-management application built with Python and Tki
 - [Run the application](#run-the-application)
 - [How the application works](#how-the-application-works)
 - [Requirements and installation](#requirements-and-installation)
+- [Milestone 1 web foundation](#milestone-1-web-foundation)
 - [Session diagnostics and bug reporting](#session-diagnostics-and-bug-reporting)
 - [Run the application](#run-the-application)
 - [Run the tests](#run-the-tests)
@@ -299,7 +300,11 @@ For dedicated setup instructions for Windows, Linux, and macOS, see the [Install
 
 - Python 3.10 or later.
 - Tkinter/ttk, normally included with standard Windows and many desktop Python distributions.
-- No third-party Python packages are required to run the application or unit tests.
+- No third-party Python packages are required for the V1 desktop app and its
+  legacy standard-library test suite.
+- The parallel Django web backend uses the optional `.[web]` extra; its API tests
+  run separately from the legacy standard-library test suite.
+- The React/TypeScript web client requires Node.js 22.12+ or 24+ and npm.
 - The contributor baseline is Python 3.13, recorded in `.python-version`; CI tests Python 3.10 and 3.13.
 
 Clone or download the repository, then open a terminal in the repository root. No installation is required for the application itself. To install the pinned development tools for linting, formatting, and type checking:
@@ -307,6 +312,31 @@ Clone or download the repository, then open a terminal in the repository root. N
 ```powershell
 python -m pip install -e ".[dev]"
 ```
+
+### Milestone 1 web foundation
+
+The existing desktop runtime is preserved. The new Django/DRF + PostgreSQL RLS
+backend and React/TypeScript/Tailwind client are separate and do not yet expose
+student, teacher, academic, attendance, finance, or legacy JSON-import workflows.
+See the [Milestone 1 architecture and foundation guide](documentations/milestone-1-foundation.md)
+for API routes, school-scoped authentication, RLS policy behavior, Docker Compose
+setup, test commands, and known release gaps.
+
+The web foundation's frontend tests and build are run from `frontend/`:
+
+```powershell
+Set-Location frontend
+npm ci
+npm test
+npm run build
+```
+
+Browser flows use Playwright and a disposable SQLite database only to validate
+the web/API session journey; they do not prove PostgreSQL row-level security.
+The dedicated PostgreSQL job uses migrations as `telix_migrator` and runtime
+RLS assertions as `telix_app`. Locally, live PostgreSQL 18 verification passed
+four runtime-role tests and `verify_rls`; Docker startup remains unexecuted
+until Docker is available.
 
 ## Run the application
 
@@ -405,6 +435,19 @@ python -m unittest discover -s tests -t .
 
 Tests use temporary data files so they do not intentionally read or overwrite the application's local school records.
 
+Run the new backend API tests independently (SQLite is not RLS evidence):
+
+```powershell
+Set-Location backend
+$env:DJANGO_DEBUG = "1"
+$env:DJANGO_SECRET_KEY = "test-only"
+python manage.py test tests
+```
+
+The RLS-specific integration cases run only on a real PostgreSQL database;
+see the [Milestone 1 guide](documentations/milestone-1-foundation.md) for the
+required non-bypass test role and CI job.
+
 Run the configured code-quality checks with:
 
 ```powershell
@@ -474,11 +517,28 @@ The code is separated by responsibility:
 
 The UI calls services; services apply business rules through repositories; repositories use the JSON storage layer. This keeps validation and record rules out of screen event handlers. `telix/ui/app.py` composes the services and registers the tabs. `main.py` and `telix/__main__.py` provide the two launch commands.
 
+The parallel Milestone 1 web foundation is organized separately: `backend/`
+contains the Django/DRF API and tenant security boundary, `frontend/` contains
+the React/TypeScript/Tailwind client, and Docker Compose wires the PostgreSQL
+database, migrations, backend, and reverse proxy. It does not replace or import
+the V1 JSON repositories.
+
 ## Project structure
 
 ```text
 Telix_School_Management_System_new/
 ├── main.py
+├── backend/
+│   ├── config/
+│   ├── tenancy/
+│   ├── accounts/
+│   └── tests/
+├── frontend/
+│   ├── src/
+│   └── e2e/
+├── infrastructure/
+│   └── postgres/
+├── docker-compose.yml
 ├── telix/
 │   ├── __main__.py
 │   ├── bootstrap_admin.py
@@ -500,6 +560,8 @@ Telix_School_Management_System_new/
 │       ├── tabs/
 │       └── widgets/
 ├── tests/
+├── documentations/
+│   └── milestone-1-foundation.md
 ├── assets/
 ├── .github/
 │   └── workflows/
@@ -672,6 +734,15 @@ automated unit, service, repository and workflow tests; practical GUI
 acceptance coverage; passing CI/lint/format/type checks; and documentation
 consistent with the implementation.
 
+## Milestone 1 web foundation
+
+The first web-platform foundation is implemented in parallel with V1. It
+establishes school-scoped identity, session authentication, explicit
+permission-profile checks, forced PostgreSQL row-level security, a React login
+shell, and Docker Compose packaging. It is not a feature-complete V2 platform
+and does not replace the desktop app. See
+[Milestone 1 architecture and foundation](documentations/milestone-1-foundation.md).
+
 ## V2 — Telix platform
 
 V2 is a separate planned architectural stage, not functionality in this
@@ -682,7 +753,13 @@ already exist.
 
 ### Planned platform architecture
 
-The recommended target stack (proposed and pending explicit architecture approval) is Python with Django, Django REST Framework, PostgreSQL as the authoritative school-local database, and a React + TypeScript frontend styled with Tailwind CSS. Docker Compose is recommended for repeatable deployment. Redis and Celery should be introduced when justified by background-job requirements. Flutter remains a possible later mobile client, not a required first delivery. This is a server-based school-local platform direction; the current Tkinter/JSON desktop application remains the existing implementation and is not the intended multi-device architecture. None of these target components is implemented in the current runtime.
+Milestone 1 selects and implements the initial Python/Django, Django REST
+Framework, PostgreSQL, React/TypeScript, Tailwind CSS, and Docker Compose
+foundation. Redis and Celery remain conditional on demonstrated background-job
+needs; Flutter remains a possible later mobile client. The web platform is a
+parallel foundation, not a complete school workflow replacement. The current
+Tkinter/JSON desktop application remains the supported V1 implementation while
+later migrations add and validate the school workflows and data-import process.
 
 ### Planned identity and tenant capabilities
 
