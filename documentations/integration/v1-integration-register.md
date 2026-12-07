@@ -47,6 +47,8 @@ JSON-backed workflows remain intact.
   now enforce replay windows, signatures, idempotency, and supported actions.
 - Encrypted backup artifacts now use authenticated Fernet encryption, and the
   offline synchronization queue persists pending/applied/conflict state.
+- Verified control commands can now execute local license transitions and write
+  corresponding audit events after tenant and signature validation.
 - Frontend tests: 2 passed; production build passed.
 - Desktop suite: 159 passed, 12 subtests passed.
 - Focused platform, staging, import, device, backup, and webhook suites pass.
@@ -57,7 +59,8 @@ JSON-backed workflows remain intact.
 Production JSON migration adapters for enrollments, payments, and attendance;
 payment-provider adapters;
 provider-specific payment adapters and persistent remote control-plane
-execution; key rotation/escrow for encrypted backups; VPN and
+execution; key rotation/escrow for encrypted backups; payment settlement
+reconciliation; VPN and
 certificate provisioning; full offline queue persistence; and end-to-end web
 workflows still require dedicated milestones. The local services above are
 tested foundations, not a completed hosted production platform.
