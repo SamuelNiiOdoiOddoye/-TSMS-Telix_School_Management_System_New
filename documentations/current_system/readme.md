@@ -37,6 +37,7 @@ Local JSON files
 - Academic records, assessment components, grading profiles, and scores.
 - Daily and subject/session attendance records with duplicate protection.
 - Manual finance entries, payment balances/credits, expense tracking, and summaries, plus review-first bank/mobile-money statement candidate extraction.
+- Staff leave entitlements and approval, benefits eligibility/contributions, and monthly payroll calculation with deductions and employer cost reporting.
 - Dashboard, role-scoped reports, and CSV export.
 - Input validation, local operational logging, and exception diagnostics.
 

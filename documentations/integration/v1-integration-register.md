@@ -96,6 +96,9 @@ JSON-backed workflows remain intact.
   tenant-scoped backend audit events within the same request transaction.
 - Account managers can review pending delegation requests in the React
   workspace and approve or reject them through the protected API.
+- The desktop V1 workspace now includes staff leave entitlements and requests,
+  approval/rejection, benefit eligibility and contributions, and monthly
+  payroll calculation with employee deductions and employer cost reporting.
 - Backup keys now support versioned rotation/retirement, and settlement
   reconciliation flags duplicate, unpaid, and already-posted provider events.
 - Backup key rings can be exported/imported only as encrypted escrow packages
@@ -105,7 +108,7 @@ JSON-backed workflows remain intact.
 - `bootstrap_demo_school` creates disposable synthetic backend data and a
   caller-supplied administrator password without committing credentials.
 - Frontend tests: 2 passed; production build passed.
-- Desktop suite: 168 passed, 12 subtests passed.
+- Desktop suite: 177 passed, 12 subtests passed.
 - Focused platform, staging, import, device, backup, and webhook suites pass.
 - Ruff checks passed for the new platform layer and its tests.
 
@@ -113,9 +116,7 @@ JSON-backed workflows remain intact.
 
 Live payment-provider credentials, webhook registration, and settlement
 delivery; remote control-plane transport and hosted command delivery;
-provider-specific payment adapters and persistent remote control-plane
-execution; external key escrow custody and durable key-ring persistence;
-provider settlement adapters; VPN and
-certificate provisioning; and end-to-end web
+external key escrow custody and durable key-ring persistence; VPN and
+certificate provisioning; manual desktop acceptance; and end-to-end web
 workflows still require dedicated milestones. The local services above are
 tested foundations, not a completed hosted production platform.

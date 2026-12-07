@@ -18,13 +18,14 @@ from telix.academics.service import AcademicRecordService
 from telix.academics.structure_service import AcademicStructureService
 from telix.finance.ledger_service import FinanceLedgerService
 from telix.finance.statements import StatementImportService
+from telix.hr.service import StaffHRService
 from telix.finance.repository import FinanceRepository
 from telix.services.student_removal import StudentRemovalService
 from telix.students.service import StudentService
 from telix.teachers.assignment_repository import TeacherAssignmentRepository
 from telix.teachers.assignment_service import TeacherAssignmentService
 from telix.teachers.service import TeacherService
-from telix.config import SUBJECT_ATTENDANCE_FILE
+from telix.config import BENEFIT_FILE, LEAVE_ENTITLEMENT_FILE, LEAVE_FILE, SUBJECT_ATTENDANCE_FILE
 from telix.storage.json_store import JsonStore
 
 
@@ -43,6 +44,7 @@ class Services:
     user_management: UserManagementService | None = None
     subject_attendance: SubjectAttendanceService | None = None
     statements: StatementImportService | None = None
+    hr: StaffHRService | None = None
 
     def __post_init__(self) -> None:
         service_authorizations = (
@@ -108,6 +110,12 @@ def build_services(user: AuthenticatedUser | None = None) -> Services:
             JsonStore(SUBJECT_ATTENDANCE_FILE), students.exists, authorization
         ),
         statements=StatementImportService(finance),
+        hr=StaffHRService(
+            JsonStore(LEAVE_FILE),
+            JsonStore(LEAVE_ENTITLEMENT_FILE),
+            JsonStore(BENEFIT_FILE),
+            authorization,
+        ),
         students=students,
         teachers=teachers,
         academics=academics,
