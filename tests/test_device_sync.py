@@ -22,7 +22,9 @@ def test_device_offline_expiry_and_revocation_fail_closed():
 
 def test_sync_reconciliation_surfaces_conflicts():
     tenant = TenantContext.create(uuid4(), "school")
-    device = DeviceAuthorization.enroll(tenant, "Laptop", datetime.now(timezone.utc) + timedelta(hours=1))
+    device = DeviceAuthorization.enroll(
+        tenant, "Laptop", datetime.now(timezone.utc) + timedelta(hours=1)
+    )
     change = SyncChange.create(device, "student", "STU-1", {"name": "Ama"})
     result = reconcile(change, {"name": "Esi"})
     assert isinstance(result, SyncConflict)

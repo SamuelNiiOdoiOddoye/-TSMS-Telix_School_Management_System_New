@@ -1,7 +1,14 @@
 from django.db import migrations
 
 
-TABLES = ("records_student", "records_teacher", "records_subject", "records_enrollment", "records_payment", "records_attendance")
+TABLES = (
+    "records_student",
+    "records_teacher",
+    "records_subject",
+    "records_enrollment",
+    "records_payment",
+    "records_attendance",
+)
 
 
 def enable_rls(_apps, schema_editor):

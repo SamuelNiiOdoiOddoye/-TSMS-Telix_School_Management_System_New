@@ -4,7 +4,11 @@ from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
 from telix.platform.audit import AuditLog
-from telix.platform.control_plane import ControlCommand, ControlCommandVerifier, LicenseControlExecutor
+from telix.platform.control_plane import (
+    ControlCommand,
+    ControlCommandVerifier,
+    LicenseControlExecutor,
+)
 from telix.platform.licensing import LicenseService, LicenseStatus
 from telix.platform.tenancy import TenantContext
 
@@ -18,7 +22,12 @@ def test_verified_control_command_changes_license_and_audits(tmp_path):
     verifier = ControlCommandVerifier(b"secret")
     executor = LicenseControlExecutor(verifier, license_service, audit)
     command = ControlCommand("cmd-1", str(tenant.school_id), "suspend", 100)
-    message = f"{command.command_id}.{command.tenant_id}.{command.action}.{command.expires_at}".encode()
+    message = (
+        f"{command.command_id}.{command.tenant_id}.{command.action}.{command.expires_at}".encode()
+    )
     signature = hmac.new(b"secret", message, hashlib.sha256).hexdigest()
-    assert executor.execute(command, signature, now=99).effective_status(now) == LicenseStatus.SUSPENDED
+    assert (
+        executor.execute(command, signature, now=99).effective_status(now)
+        == LicenseStatus.SUSPENDED
+    )
     assert audit.verify()

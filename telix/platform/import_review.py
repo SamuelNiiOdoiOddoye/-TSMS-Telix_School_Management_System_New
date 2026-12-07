@@ -42,13 +42,21 @@ class ImportReviewService:
         for index, record in enumerate(batch.records):
             key = str(record.get(key_field, "")).strip().casefold()
             if not key:
-                candidates.append(ImportCandidate(index, record, ImportStatus.CONFLICT, f"missing {key_field}"))
+                candidates.append(
+                    ImportCandidate(index, record, ImportStatus.CONFLICT, f"missing {key_field}")
+                )
             elif key in seen:
-                candidates.append(ImportCandidate(index, record, ImportStatus.CONFLICT, "record already exists"))
+                candidates.append(
+                    ImportCandidate(index, record, ImportStatus.CONFLICT, "record already exists")
+                )
             else:
                 candidates.append(ImportCandidate(index, record, ImportStatus.PENDING))
                 seen.add(key)
-        self._audit_log.append("import-service", "import.previewed", {"batch_id": str(batch.batch_id), "count": len(candidates)})
+        self._audit_log.append(
+            "import-service",
+            "import.previewed",
+            {"batch_id": str(batch.batch_id), "count": len(candidates)},
+        )
         return candidates
 
     def promote(
@@ -58,8 +66,12 @@ class ImportReviewService:
         persist: Callable[[dict[str, Any]], None],
         actor_id: str,
     ) -> int:
-        approved = [candidate for candidate in candidates if candidate.status == ImportStatus.APPROVED]
+        approved = [
+            candidate for candidate in candidates if candidate.status == ImportStatus.APPROVED
+        ]
         for candidate in approved:
             persist(candidate.record)
-        self._audit_log.append(actor_id, "import.promoted", {"batch_id": str(batch.batch_id), "count": len(approved)})
+        self._audit_log.append(
+            actor_id, "import.promoted", {"batch_id": str(batch.batch_id), "count": len(approved)}
+        )
         return len(approved)

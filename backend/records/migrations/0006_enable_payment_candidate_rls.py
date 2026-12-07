@@ -7,7 +7,9 @@ def enable_rls(_apps, schema_editor):
     with schema_editor.connection.cursor() as cursor:
         cursor.execute("ALTER TABLE records_paymentcandidate ENABLE ROW LEVEL SECURITY")
         cursor.execute("ALTER TABLE records_paymentcandidate FORCE ROW LEVEL SECURITY")
-        cursor.execute("CREATE POLICY tenant_isolation ON records_paymentcandidate USING (school_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid) WITH CHECK (school_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)")
+        cursor.execute(
+            "CREATE POLICY tenant_isolation ON records_paymentcandidate USING (school_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid) WITH CHECK (school_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)"
+        )
 
 
 class Migration(migrations.Migration):

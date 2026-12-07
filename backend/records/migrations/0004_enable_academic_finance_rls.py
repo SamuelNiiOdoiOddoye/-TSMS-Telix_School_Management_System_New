@@ -1,7 +1,13 @@
 from django.db import migrations
 
 
-TABLES = ("records_academicyear", "records_term", "records_schoolclass", "records_assessment", "records_expense")
+TABLES = (
+    "records_academicyear",
+    "records_term",
+    "records_schoolclass",
+    "records_assessment",
+    "records_expense",
+)
 
 
 def enable_rls(_apps, schema_editor):
@@ -14,7 +20,9 @@ def enable_rls(_apps, schema_editor):
             cursor.execute(f"ALTER TABLE {quoted} ENABLE ROW LEVEL SECURITY")
             cursor.execute(f"ALTER TABLE {quoted} FORCE ROW LEVEL SECURITY")
             cursor.execute(f"DROP POLICY IF EXISTS tenant_isolation ON {quoted}")
-            cursor.execute(f"CREATE POLICY tenant_isolation ON {quoted} USING (school_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid) WITH CHECK (school_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)")
+            cursor.execute(
+                f"CREATE POLICY tenant_isolation ON {quoted} USING (school_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid) WITH CHECK (school_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)"
+            )
 
 
 class Migration(migrations.Migration):

@@ -23,8 +23,10 @@ class DeploymentProfile:
         tenant_values = values["tenant"]
         profile = cls(
             TenantContext.create(tenant_values["school_id"], tenant_values["school_slug"]),
-            Path(values["data_directory"]).expanduser(), int(values["offline_hours"]),
-            Path(values["backup_directory"]).expanduser(), str(values.get("network_mode", "lan")).casefold(),
+            Path(values["data_directory"]).expanduser(),
+            int(values["offline_hours"]),
+            Path(values["backup_directory"]).expanduser(),
+            str(values.get("network_mode", "lan")).casefold(),
         )
         if profile.offline_hours < 0 or profile.offline_hours > 168:
             raise ValueError("offline_hours must be between 0 and 168")
@@ -39,8 +41,10 @@ class DeploymentProfile:
 
     def as_dict(self) -> dict[str, Any]:
         return {
-            "tenant": self.tenant.as_dict(), "data_directory": str(self.data_directory),
-            "offline_hours": self.offline_hours, "backup_directory": str(self.backup_directory),
+            "tenant": self.tenant.as_dict(),
+            "data_directory": str(self.data_directory),
+            "offline_hours": self.offline_hours,
+            "backup_directory": str(self.backup_directory),
             "network_mode": self.network_mode,
         }
 
@@ -60,7 +64,11 @@ class NetworkSecurityProfile:
     def from_dict(cls, values: dict[str, Any]) -> "NetworkSecurityProfile":
         mode = str(values.get("mode", "lan")).casefold()
         protocol = str(values["vpn_protocol"]).casefold() if values.get("vpn_protocol") else None
-        ca_path = Path(values["certificate_authority_path"]).expanduser() if values.get("certificate_authority_path") else None
+        ca_path = (
+            Path(values["certificate_authority_path"]).expanduser()
+            if values.get("certificate_authority_path")
+            else None
+        )
         ports = tuple(int(port) for port in values.get("allowed_service_ports", [8000]))
         if mode not in {"lan", "vpn"}:
             raise ValueError("network mode must be lan or vpn")
@@ -73,6 +81,11 @@ class NetworkSecurityProfile:
         return cls(mode, protocol, ca_path, ports)
 
     def as_dict(self) -> dict[str, Any]:
-        return {"mode": self.mode, "vpn_protocol": self.vpn_protocol,
-                "certificate_authority_path": str(self.certificate_authority_path) if self.certificate_authority_path else None,
-                "allowed_service_ports": list(self.allowed_service_ports)}
+        return {
+            "mode": self.mode,
+            "vpn_protocol": self.vpn_protocol,
+            "certificate_authority_path": str(self.certificate_authority_path)
+            if self.certificate_authority_path
+            else None,
+            "allowed_service_ports": list(self.allowed_service_ports),
+        }

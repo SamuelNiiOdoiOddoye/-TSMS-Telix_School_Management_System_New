@@ -53,13 +53,20 @@ class JsonStagingService:
         records: list[dict[str, Any]],
     ) -> StagingBatch:
         normalized_entity = entity.strip().casefold()
-        if not normalized_entity or any(character not in "abcdefghijklmnopqrstuvwxyz0123456789-_" for character in normalized_entity):
-            raise StagingError("entity must contain only letters, numbers, hyphens, and underscores.")
+        if not normalized_entity or any(
+            character not in "abcdefghijklmnopqrstuvwxyz0123456789-_"
+            for character in normalized_entity
+        ):
+            raise StagingError(
+                "entity must contain only letters, numbers, hyphens, and underscores."
+            )
         if any(not isinstance(record, dict) for record in records):
             raise StagingError("staging records must be JSON objects.")
         created_at = datetime.now(timezone.utc)
         checksum = self._checksum(records)
-        batch = StagingBatch(uuid4(), tenant, normalized_entity, tuple(records), created_at, checksum)
+        batch = StagingBatch(
+            uuid4(), tenant, normalized_entity, tuple(records), created_at, checksum
+        )
         target = self.directory / tenant.school_slug / f"{batch.batch_id}.json"
         JsonStore(target).save([batch.as_dict()])
         return batch
@@ -75,10 +82,16 @@ class JsonStagingService:
             raise StagingError("staging batch must contain exactly one envelope.")
         envelope = records[0]
         try:
-            stored_tenant = TenantContext.create(envelope["tenant"]["school_id"], envelope["tenant"]["school_slug"])
+            stored_tenant = TenantContext.create(
+                envelope["tenant"]["school_id"], envelope["tenant"]["school_slug"]
+            )
             batch = StagingBatch(
-                UUID(envelope["batch_id"]), stored_tenant, envelope["entity"],
-                tuple(envelope["records"]), datetime.fromisoformat(envelope["created_at"]), envelope["checksum"],
+                UUID(envelope["batch_id"]),
+                stored_tenant,
+                envelope["entity"],
+                tuple(envelope["records"]),
+                datetime.fromisoformat(envelope["created_at"]),
+                envelope["checksum"],
                 int(envelope["schema_version"]),
             )
         except (KeyError, TypeError, ValueError) as error:

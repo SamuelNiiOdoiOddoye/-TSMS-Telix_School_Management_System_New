@@ -1,6 +1,20 @@
 from rest_framework import serializers
 
-from records.models import AcademicYear, Assessment, Attendance, AuditEvent, Enrollment, Expense, Payment, PaymentCandidate, SchoolClass, Student, Subject, Teacher, Term
+from records.models import (
+    AcademicYear,
+    Assessment,
+    Attendance,
+    AuditEvent,
+    Enrollment,
+    Expense,
+    Payment,
+    PaymentCandidate,
+    SchoolClass,
+    Student,
+    Subject,
+    Teacher,
+    Term,
+)
 
 
 class SchoolRecordSerializer(serializers.ModelSerializer):
@@ -8,7 +22,9 @@ class SchoolRecordSerializer(serializers.ModelSerializer):
         read_only_fields = ["id", "school", "created_at", "updated_at"]
 
     def create(self, validated_data):
-        return self.Meta.model.objects.create(school_id=self.context["request"].user.school_id, **validated_data)
+        return self.Meta.model.objects.create(
+            school_id=self.context["request"].user.school_id, **validated_data
+        )
 
 
 class StudentSerializer(SchoolRecordSerializer):
@@ -91,5 +107,14 @@ class PaymentCandidateSerializer(SchoolRecordSerializer):
 class AuditEventSerializer(serializers.ModelSerializer):
     class Meta:
         model = AuditEvent
-        fields = ["id", "school", "actor_id", "action", "details", "previous_hash", "event_hash", "occurred_at"]
+        fields = [
+            "id",
+            "school",
+            "actor_id",
+            "action",
+            "details",
+            "previous_hash",
+            "event_hash",
+            "occurred_at",
+        ]
         read_only_fields = fields

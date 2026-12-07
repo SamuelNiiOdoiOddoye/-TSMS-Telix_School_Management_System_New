@@ -13,18 +13,32 @@ from telix.storage.json_store import JsonStore
 
 
 class SubjectAttendanceService:
-    def __init__(self, store: JsonStore, student_exists: Callable[[str], bool], authorization: Authorization | None = None) -> None:
+    def __init__(
+        self,
+        store: JsonStore,
+        student_exists: Callable[[str], bool],
+        authorization: Authorization | None = None,
+    ) -> None:
         self._store = store
         self._student_exists = student_exists
         self._authorization = authorization or Authorization(SUPER_ADMIN)
 
-    def list(self, *, student_id: str = "", attendance_date: str = "", subject_id: str = "") -> list[dict[str, Any]]:
+    def list(
+        self, *, student_id: str = "", attendance_date: str = "", subject_id: str = ""
+    ) -> list[dict[str, Any]]:
         self._authorization.require(ATTENDANCE_READ)
         return [
-            row for row in self._store.load()
-            if (not student_id or row.get("student_id", "").casefold() == student_id.strip().casefold())
+            row
+            for row in self._store.load()
+            if (
+                not student_id
+                or row.get("student_id", "").casefold() == student_id.strip().casefold()
+            )
             and (not attendance_date or row.get("attendance_date") == attendance_date)
-            and (not subject_id or row.get("subject_id", "").casefold() == subject_id.strip().casefold())
+            and (
+                not subject_id
+                or row.get("subject_id", "").casefold() == subject_id.strip().casefold()
+            )
         ]
 
     def add(self, values: Mapping[str, object]) -> dict[str, Any]:
@@ -46,12 +60,22 @@ class SubjectAttendanceService:
             raise ValidationError("Subject attendance date or status is invalid.")
         records = self._store.load()
         if any(
-            row.get("student_id") == student_id and row.get("subject_id") == subject_id
-            and row.get("session_id") == session_id and row.get("attendance_date") == attendance_date
+            row.get("student_id") == student_id
+            and row.get("subject_id") == subject_id
+            and row.get("session_id") == session_id
+            and row.get("attendance_date") == attendance_date
             for row in records
         ):
-            raise ValidationError("Subject attendance already exists for this student/session/date.")
-        record = {"attendance_id": generate_id("SATT"), "student_id": student_id, "subject_id": subject_id,
-                  "session_id": session_id, "attendance_date": attendance_date, "status": status}
+            raise ValidationError(
+                "Subject attendance already exists for this student/session/date."
+            )
+        record = {
+            "attendance_id": generate_id("SATT"),
+            "student_id": student_id,
+            "subject_id": subject_id,
+            "session_id": session_id,
+            "attendance_date": attendance_date,
+            "status": status,
+        }
         self._store.save([*records, record])
         return record

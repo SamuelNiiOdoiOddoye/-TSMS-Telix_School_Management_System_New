@@ -162,7 +162,16 @@ class UserCreateView(TenantAPIView):
         serializer = UserCreateSerializer(data=request.data, context={"request": request})
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
-        AuditEventService().append(request.user.school_id, str(request.user.pk), "account.created", {"user_id": str(user.pk), "access_category": user.access_category, "official_position": user.official_position})
+        AuditEventService().append(
+            request.user.school_id,
+            str(request.user.pk),
+            "account.created",
+            {
+                "user_id": str(user.pk),
+                "access_category": user.access_category,
+                "official_position": user.official_position,
+            },
+        )
         return Response(AuthenticatedUserSerializer(user).data, status=status.HTTP_201_CREATED)
 
 
@@ -171,15 +180,31 @@ class DelegationListCreateView(TenantAPIView):
     required_permission = ACCOUNT_MANAGE
 
     def get(self, request: HttpRequest) -> Response:
-        rows = PermissionDelegation.objects.filter(school_id=request.user.school_id).order_by("-created_at")
-        return Response(PermissionDelegationSerializer(rows, many=True, context={"request": request}).data)
+        rows = PermissionDelegation.objects.filter(school_id=request.user.school_id).order_by(
+            "-created_at"
+        )
+        return Response(
+            PermissionDelegationSerializer(rows, many=True, context={"request": request}).data
+        )
 
     def post(self, request: HttpRequest) -> Response:
         serializer = PermissionDelegationSerializer(data=request.data, context={"request": request})
         serializer.is_valid(raise_exception=True)
         delegation = serializer.save()
-        AuditEventService().append(request.user.school_id, str(request.user.pk), "delegation.created", {"delegation_id": str(delegation.pk), "delegate_id": str(delegation.delegate_id), "permission": delegation.permission_id})
-        return Response(PermissionDelegationSerializer(delegation, context={"request": request}).data, status=status.HTTP_201_CREATED)
+        AuditEventService().append(
+            request.user.school_id,
+            str(request.user.pk),
+            "delegation.created",
+            {
+                "delegation_id": str(delegation.pk),
+                "delegate_id": str(delegation.delegate_id),
+                "permission": delegation.permission_id,
+            },
+        )
+        return Response(
+            PermissionDelegationSerializer(delegation, context={"request": request}).data,
+            status=status.HTTP_201_CREATED,
+        )
 
 
 class DelegationDecisionView(TenantAPIView):
@@ -193,6 +218,15 @@ class DelegationDecisionView(TenantAPIView):
         elif decision == "reject":
             delegation.reject(request.user)
         else:
-            return Response({"detail": "Unsupported delegation decision."}, status=status.HTTP_400_BAD_REQUEST)
-        AuditEventService().append(request.user.school_id, str(request.user.pk), f"delegation.{decision}", {"delegation_id": str(delegation.pk)})
-        return Response(PermissionDelegationSerializer(delegation, context={"request": request}).data)
+            return Response(
+                {"detail": "Unsupported delegation decision."}, status=status.HTTP_400_BAD_REQUEST
+            )
+        AuditEventService().append(
+            request.user.school_id,
+            str(request.user.pk),
+            f"delegation.{decision}",
+            {"delegation_id": str(delegation.pk)},
+        )
+        return Response(
+            PermissionDelegationSerializer(delegation, context={"request": request}).data
+        )

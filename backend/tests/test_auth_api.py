@@ -219,7 +219,9 @@ class AuthApiTests(TestCase):
         delegation = PermissionDelegation.objects.get(pk=response.json()["id"])
         self.assertEqual(delegation.approval_status, PermissionDelegation.APPROVAL_PENDING)
         self.assertEqual(self.client.get("/api/v1/delegations/").status_code, 200)
-        self.assertTrue(AuditEvent.objects.filter(action="delegation.created", school=self.school).exists())
+        self.assertTrue(
+            AuditEvent.objects.filter(action="delegation.created", school=self.school).exists()
+        )
 
     def test_same_email_in_two_schools_does_not_cross_authenticate(self) -> None:
         response = self.login(school_id=self.other_school.pk)

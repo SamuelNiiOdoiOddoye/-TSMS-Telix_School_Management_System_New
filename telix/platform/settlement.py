@@ -22,7 +22,9 @@ class SettlementException:
 
 
 class SettlementReconciler:
-    def reconcile(self, events: Iterable[PaymentEvent], ledger_references: set[str]) -> tuple[list[SettlementMatch], list[SettlementException]]:
+    def reconcile(
+        self, events: Iterable[PaymentEvent], ledger_references: set[str]
+    ) -> tuple[list[SettlementMatch], list[SettlementException]]:
         matches: list[SettlementMatch] = []
         exceptions: list[SettlementException] = []
         seen: set[str] = set()

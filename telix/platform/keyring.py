@@ -31,7 +31,9 @@ class BackupKeyRing:
         Fernet(material)
         if self._current:
             previous = self._keys[self._current]
-            self._keys[self._current] = BackupKey(previous.version, previous.material, previous.created_at, datetime.now(timezone.utc))
+            self._keys[self._current] = BackupKey(
+                previous.version, previous.material, previous.created_at, datetime.now(timezone.utc)
+            )
         self._current += 1
         current = BackupKey(self._current, material, datetime.now(timezone.utc))
         self._keys[self._current] = current
@@ -49,9 +51,12 @@ class BackupKeyRing:
         payload = {
             "current": self._current,
             "keys": [
-                {"version": key.version, "material": key.material.decode("ascii"),
-                 "created_at": key.created_at.isoformat(),
-                 "retired_at": key.retired_at.isoformat() if key.retired_at else None}
+                {
+                    "version": key.version,
+                    "material": key.material.decode("ascii"),
+                    "created_at": key.created_at.isoformat(),
+                    "retired_at": key.retired_at.isoformat() if key.retired_at else None,
+                }
                 for key in self._keys.values()
             ],
         }
@@ -65,7 +70,12 @@ class BackupKeyRing:
         ring._current = int(payload["current"])
         ring._keys = {}
         for raw in payload["keys"]:
-            key = BackupKey(int(raw["version"]), raw["material"].encode("ascii"), datetime.fromisoformat(raw["created_at"]), datetime.fromisoformat(raw["retired_at"]) if raw["retired_at"] else None)
+            key = BackupKey(
+                int(raw["version"]),
+                raw["material"].encode("ascii"),
+                datetime.fromisoformat(raw["created_at"]),
+                datetime.fromisoformat(raw["retired_at"]) if raw["retired_at"] else None,
+            )
             Fernet(key.material)
             ring._keys[key.version] = key
         if ring._current not in ring._keys:

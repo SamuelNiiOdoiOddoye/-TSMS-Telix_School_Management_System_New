@@ -29,5 +29,9 @@ urlpatterns = [
     ),
     path("users/", UserCreateView.as_view(), name="user-create"),
     path("delegations/", DelegationListCreateView.as_view(), name="delegation-list-create"),
-    path("delegations/<uuid:pk>/<str:decision>/", DelegationDecisionView.as_view(), name="delegation-decision"),
+    path(
+        "delegations/<uuid:pk>/<str:decision>/",
+        DelegationDecisionView.as_view(),
+        name="delegation-decision",
+    ),
 ]

@@ -19,8 +19,12 @@ class TenantContext:
 
     def __post_init__(self) -> None:
         slug = self.school_slug.strip().casefold()
-        if not slug or any(character not in "abcdefghijklmnopqrstuvwxyz0123456789-" for character in slug):
-            raise TenantContextError("school_slug must contain only lowercase letters, numbers, and hyphens.")
+        if not slug or any(
+            character not in "abcdefghijklmnopqrstuvwxyz0123456789-" for character in slug
+        ):
+            raise TenantContextError(
+                "school_slug must contain only lowercase letters, numbers, and hyphens."
+            )
         object.__setattr__(self, "school_slug", slug)
 
     @classmethod

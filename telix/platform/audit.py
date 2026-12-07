@@ -22,8 +22,12 @@ class AuditLog:
         events = JsonStore(self.path).load()
         previous_hash = events[-1]["event_hash"] if events else "GENESIS"
         event = {
-            "event_id": str(uuid4()), "tenant": self.tenant.as_dict(), "actor_id": actor_id,
-            "action": action, "details": details, "occurred_at": datetime.now(timezone.utc).isoformat(),
+            "event_id": str(uuid4()),
+            "tenant": self.tenant.as_dict(),
+            "actor_id": actor_id,
+            "action": action,
+            "details": details,
+            "occurred_at": datetime.now(timezone.utc).isoformat(),
             "previous_hash": previous_hash,
         }
         event["event_hash"] = self._hash(event)
@@ -33,7 +37,10 @@ class AuditLog:
     def verify(self) -> bool:
         previous_hash = "GENESIS"
         for event in JsonStore(self.path).load():
-            if event.get("tenant") != self.tenant.as_dict() or event.get("previous_hash") != previous_hash:
+            if (
+                event.get("tenant") != self.tenant.as_dict()
+                or event.get("previous_hash") != previous_hash
+            ):
                 return False
             if event.get("event_hash") != self._hash(event):
                 return False
@@ -43,4 +50,6 @@ class AuditLog:
     @staticmethod
     def _hash(event: dict[str, Any]) -> str:
         payload = {key: value for key, value in event.items() if key != "event_hash"}
-        return hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+        return hashlib.sha256(
+            json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()
+        ).hexdigest()

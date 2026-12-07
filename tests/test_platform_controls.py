@@ -35,6 +35,8 @@ def test_export_contains_only_allowlisted_files_and_manifest(tmp_path):
     (tmp_path / "students.json").write_text("[]", encoding="utf-8")
     (tmp_path / "users.json").write_text("secret", encoding="utf-8")
     target = tmp_path / "export.zip"
-    SafeExportService(tmp_path, TenantContext.create(uuid4(), "school")).export(target, ("students.json",))
+    SafeExportService(tmp_path, TenantContext.create(uuid4(), "school")).export(
+        target, ("students.json",)
+    )
     with zipfile.ZipFile(target) as archive:
         assert set(archive.namelist()) == {"students.json", "manifest.json"}

@@ -41,15 +41,25 @@ class ApprovedRecordImporter:
                 external_id = self._external_id(record, "enrollment_id")
                 student = self._related(record, Student, "student_id")
                 starts_on = self._date(record.get("starts_on"))
-                if not external_id or student is None or starts_on is None or not str(record.get("class_name", "")).strip():
+                if (
+                    not external_id
+                    or student is None
+                    or starts_on is None
+                    or not str(record.get("class_name", "")).strip()
+                ):
                     rejected.append(f"row {index + 1}: missing or invalid enrollment fields")
                     continue
                 if self._duplicate(Enrollment, external_id):
                     rejected.append(f"row {index + 1}: duplicate external_id")
                     continue
-                Enrollment.objects.create(school_id=self.school_id, external_id=external_id,
-                    student=student, class_name=str(record["class_name"]).strip(), starts_on=starts_on,
-                    ends_on=self._date(record.get("ends_on")))
+                Enrollment.objects.create(
+                    school_id=self.school_id,
+                    external_id=external_id,
+                    student=student,
+                    class_name=str(record["class_name"]).strip(),
+                    starts_on=starts_on,
+                    ends_on=self._date(record.get("ends_on")),
+                )
                 created += 1
         return ImportOutcome(created, tuple(rejected))
 
@@ -68,9 +78,14 @@ class ApprovedRecordImporter:
                 if self._duplicate(Payment, external_id):
                     rejected.append(f"row {index + 1}: duplicate external_id")
                     continue
-                Payment.objects.create(school_id=self.school_id, external_id=external_id,
-                    student=student, payment_date=payment_date, amount=amount,
-                    reference=str(record.get("reference", "")).strip())
+                Payment.objects.create(
+                    school_id=self.school_id,
+                    external_id=external_id,
+                    student=student,
+                    payment_date=payment_date,
+                    amount=amount,
+                    reference=str(record.get("reference", "")).strip(),
+                )
                 created += 1
         return ImportOutcome(created, tuple(rejected))
 
@@ -90,9 +105,15 @@ class ApprovedRecordImporter:
                 if self._duplicate(Attendance, external_id):
                     rejected.append(f"row {index + 1}: duplicate external_id")
                     continue
-                Attendance.objects.create(school_id=self.school_id, external_id=external_id,
-                    student=student, subject=subject, attendance_date=attendance_date,
-                    session_id=str(record.get("session_id", "")).strip(), status=status)
+                Attendance.objects.create(
+                    school_id=self.school_id,
+                    external_id=external_id,
+                    student=student,
+                    subject=subject,
+                    attendance_date=attendance_date,
+                    session_id=str(record.get("session_id", "")).strip(),
+                    status=status,
+                )
                 created += 1
         return ImportOutcome(created, tuple(rejected))
 
@@ -124,13 +145,23 @@ class ApprovedRecordImporter:
             return None
         return amount if amount > 0 else None
 
-    def _import(self, records: list[dict[str, Any]], model, required_fields: tuple[str, ...]) -> ImportOutcome:
+    def _import(
+        self, records: list[dict[str, Any]], model, required_fields: tuple[str, ...]
+    ) -> ImportOutcome:
         created = 0
         rejected: list[str] = []
         with transaction.atomic():
             for index, record in enumerate(records):
-                external_id = str(record.get("external_id") or record.get("student_id") or record.get("teacher_id") or record.get("subject_id") or "").strip()
-                if not external_id or any(not str(record.get(field, "")).strip() for field in required_fields):
+                external_id = str(
+                    record.get("external_id")
+                    or record.get("student_id")
+                    or record.get("teacher_id")
+                    or record.get("subject_id")
+                    or ""
+                ).strip()
+                if not external_id or any(
+                    not str(record.get(field, "")).strip() for field in required_fields
+                ):
                     rejected.append(f"row {index + 1}: missing required fields")
                     continue
                 if model.objects.filter(school_id=self.school_id, external_id=external_id).exists():

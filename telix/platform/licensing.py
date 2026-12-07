@@ -44,10 +44,14 @@ class LicenseRecord:
 
     def as_dict(self) -> dict[str, Any]:
         return {
-            "license_id": str(self.license_id), "tenant": self.tenant.as_dict(),
-            "plan": self.plan, "expires_at": self.expires_at.isoformat(),
-            "grace_until": self.grace_until.isoformat(), "status": self.status.value,
-            "version": self.version, "updated_at": self.updated_at.isoformat() if self.updated_at else None,
+            "license_id": str(self.license_id),
+            "tenant": self.tenant.as_dict(),
+            "plan": self.plan,
+            "expires_at": self.expires_at.isoformat(),
+            "grace_until": self.grace_until.isoformat(),
+            "status": self.status.value,
+            "version": self.version,
+            "updated_at": self.updated_at.isoformat() if self.updated_at else None,
         }
 
 
@@ -72,9 +76,13 @@ class LicenseService:
         try:
             tenant = TenantContext.create(raw["tenant"]["school_id"], raw["tenant"]["school_slug"])
             record = LicenseRecord(
-                UUID(raw["license_id"]), tenant, raw["plan"],
-                datetime.fromisoformat(raw["expires_at"]), datetime.fromisoformat(raw["grace_until"]),
-                LicenseStatus(raw["status"]), int(raw["version"]),
+                UUID(raw["license_id"]),
+                tenant,
+                raw["plan"],
+                datetime.fromisoformat(raw["expires_at"]),
+                datetime.fromisoformat(raw["grace_until"]),
+                LicenseStatus(raw["status"]),
+                int(raw["version"]),
                 datetime.fromisoformat(raw["updated_at"]) if raw.get("updated_at") else None,
             )
         except (KeyError, TypeError, ValueError) as error:
@@ -94,5 +102,7 @@ class LicenseService:
             raise ValueError("cannot transition an unactivated license")
         if status not in {LicenseStatus.SUSPENDED, LicenseStatus.REVOKED, LicenseStatus.ACTIVE}:
             raise ValueError("unsupported manual license transition")
-        updated = replace(record, status=status, version=record.version + 1, updated_at=datetime.now(timezone.utc))
+        updated = replace(
+            record, status=status, version=record.version + 1, updated_at=datetime.now(timezone.utc)
+        )
         return self.save(updated)

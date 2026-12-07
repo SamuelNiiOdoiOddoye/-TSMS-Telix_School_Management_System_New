@@ -23,7 +23,9 @@ class EncryptedBackupService:
         encrypted_path.write_bytes(self._cipher.encrypt(archive_path.read_bytes()))
         return encrypted_path
 
-    def restore(self, encrypted_path: Path, temporary_archive: Path, target_directory: Path) -> tuple[str, ...]:
+    def restore(
+        self, encrypted_path: Path, temporary_archive: Path, target_directory: Path
+    ) -> tuple[str, ...]:
         try:
             temporary_archive.parent.mkdir(parents=True, exist_ok=True)
             temporary_archive.write_bytes(self._cipher.decrypt(encrypted_path.read_bytes()))

@@ -22,17 +22,37 @@ class SyncChange:
     created_at: datetime
 
     def as_dict(self, status: str = "pending") -> dict[str, Any]:
-        return {"change_id": str(self.change_id), "device_id": str(self.device_id), "entity": self.entity,
-                "record_id": self.record_id, "payload": self.payload, "created_at": self.created_at.isoformat(),
-                "status": status}
+        return {
+            "change_id": str(self.change_id),
+            "device_id": str(self.device_id),
+            "entity": self.entity,
+            "record_id": self.record_id,
+            "payload": self.payload,
+            "created_at": self.created_at.isoformat(),
+            "status": status,
+        }
 
     @classmethod
-    def create(cls, device: DeviceAuthorization, entity: str, record_id: str, payload: dict[str, Any], now: datetime | None = None) -> "SyncChange":
+    def create(
+        cls,
+        device: DeviceAuthorization,
+        entity: str,
+        record_id: str,
+        payload: dict[str, Any],
+        now: datetime | None = None,
+    ) -> "SyncChange":
         if not device.can_operate(now):
             raise PermissionError("device is not authorized for offline changes")
         if not entity.strip() or not record_id.strip():
             raise ValueError("entity and record_id are required")
-        return cls(uuid4(), device.device_id, entity.strip(), record_id.strip(), payload, now or datetime.now(timezone.utc))
+        return cls(
+            uuid4(),
+            device.device_id,
+            entity.strip(),
+            record_id.strip(),
+            payload,
+            now or datetime.now(timezone.utc),
+        )
 
 
 @dataclass(frozen=True)
@@ -42,7 +62,9 @@ class SyncConflict:
     server_payload: dict[str, Any]
 
 
-def reconcile(change: SyncChange, server_payload: dict[str, Any] | None) -> SyncChange | SyncConflict:
+def reconcile(
+    change: SyncChange, server_payload: dict[str, Any] | None
+) -> SyncChange | SyncConflict:
     if server_payload is None:
         return change
     if server_payload == change.payload:
@@ -73,8 +95,14 @@ class SyncQueue:
     def conflicts(self) -> list[dict[str, Any]]:
         return [record for record in self._store.load() if record.get("status") == "conflict"]
 
-    def mark(self, change_id: UUID, status: str, *, server_payload: dict[str, Any] | None = None,
-             reason: str | None = None) -> None:
+    def mark(
+        self,
+        change_id: UUID,
+        status: str,
+        *,
+        server_payload: dict[str, Any] | None = None,
+        reason: str | None = None,
+    ) -> None:
         if status not in {"applied", "conflict", "rejected"}:
             raise ValueError("invalid sync queue status")
         records = self._store.load()

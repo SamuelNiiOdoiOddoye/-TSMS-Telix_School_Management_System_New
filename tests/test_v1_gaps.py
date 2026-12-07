@@ -11,8 +11,16 @@ from telix.storage.json_store import JsonStore
 
 
 def test_subject_attendance_uses_session_duplicate_key(tmp_path):
-    service = SubjectAttendanceService(JsonStore(tmp_path / "subject.json"), lambda value: value == "STU-1")
-    values = {"student_id": "STU-1", "subject_id": "MATH", "session_id": "MATH-1", "attendance_date": "2026-12-07", "status": "Present"}
+    service = SubjectAttendanceService(
+        JsonStore(tmp_path / "subject.json"), lambda value: value == "STU-1"
+    )
+    values = {
+        "student_id": "STU-1",
+        "subject_id": "MATH",
+        "session_id": "MATH-1",
+        "attendance_date": "2026-12-07",
+        "status": "Present",
+    }
     service.add(values)
     with pytest.raises(ValidationError):
         service.add(values)
@@ -23,8 +31,15 @@ def test_statement_extraction_requires_review_before_posting(tmp_path):
     with statement.open("w", newline="", encoding="utf-8") as handle:
         writer = csv.DictWriter(handle, fieldnames=["reference", "date", "amount", "description"])
         writer.writeheader()
-        writer.writerow({"reference": "TX-1", "date": "2026-12-07", "amount": "25.00", "description": "Fees"})
-    repository = FinanceRepository({"payment": JsonStore(tmp_path / "payments.json"), "expense": JsonStore(tmp_path / "expenses.json")})
+        writer.writerow(
+            {"reference": "TX-1", "date": "2026-12-07", "amount": "25.00", "description": "Fees"}
+        )
+    repository = FinanceRepository(
+        {
+            "payment": JsonStore(tmp_path / "payments.json"),
+            "expense": JsonStore(tmp_path / "expenses.json"),
+        }
+    )
     ledger = FinanceLedgerService(repository, lambda value: value == "STU-1")
     service = StatementImportService(ledger)
     candidate = service.extract_csv(statement)[0]

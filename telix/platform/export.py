@@ -20,7 +20,12 @@ class SafeExportService:
     def export(self, target: Path, allowed_files: tuple[str, ...]) -> Path:
         if not allowed_files or any(Path(name).name != name for name in allowed_files):
             raise ValueError("exports require a non-empty allow-list of simple filenames")
-        manifest: dict[str, Any] = {"schema_version": 1, "tenant": self.tenant.as_dict(), "created_at": datetime.now(timezone.utc).isoformat(), "files": {}}
+        manifest: dict[str, Any] = {
+            "schema_version": 1,
+            "tenant": self.tenant.as_dict(),
+            "created_at": datetime.now(timezone.utc).isoformat(),
+            "files": {},
+        }
         target.parent.mkdir(parents=True, exist_ok=True)
         with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as archive:
             for name in allowed_files:

@@ -56,7 +56,9 @@ class UserCreateSerializer(serializers.Serializer):
     email = serializers.EmailField(max_length=254)
     first_name = serializers.CharField(max_length=100, allow_blank=True, required=False)
     last_name = serializers.CharField(max_length=100, allow_blank=True, required=False)
-    access_category = serializers.ChoiceField(choices=User._meta.get_field("access_category").choices)
+    access_category = serializers.ChoiceField(
+        choices=User._meta.get_field("access_category").choices
+    )
     official_position = serializers.CharField(max_length=80)
     custom_position = serializers.CharField(max_length=120, allow_blank=True, required=False)
     permission_profile = serializers.UUIDField(required=False, allow_null=True)
@@ -66,9 +68,13 @@ class UserCreateSerializer(serializers.Serializer):
         request = self.context["request"]
         profile = None
         if attrs.get("permission_profile"):
-            profile = PermissionProfile.objects.filter(id=attrs["permission_profile"], school_id=request.user.school_id).first()
+            profile = PermissionProfile.objects.filter(
+                id=attrs["permission_profile"], school_id=request.user.school_id
+            ).first()
             if profile is None or profile.access_category != attrs["access_category"]:
-                raise serializers.ValidationError({"permission_profile": "Profile is not available for this school and category."})
+                raise serializers.ValidationError(
+                    {"permission_profile": "Profile is not available for this school and category."}
+                )
         attrs["permission_profile"] = profile
         candidate_values = {key: value for key, value in attrs.items() if key != "password"}
         candidate = User(school_id=request.user.school_id, **candidate_values)
@@ -76,12 +82,16 @@ class UserCreateSerializer(serializers.Serializer):
             candidate.full_clean(exclude=["last_login", "password"])
             validate_password(attrs["password"], candidate)
         except ValidationError as exc:
-            raise serializers.ValidationError(exc.message_dict if hasattr(exc, "message_dict") else {"password": exc.messages}) from exc
+            raise serializers.ValidationError(
+                exc.message_dict if hasattr(exc, "message_dict") else {"password": exc.messages}
+            ) from exc
         return attrs
 
     def create(self, validated_data):
         password = validated_data.pop("password")
-        return User.objects.create_user(password=password, school=self.context["request"].user.school, **validated_data)
+        return User.objects.create_user(
+            password=password, school=self.context["request"].user.school, **validated_data
+        )
 
 
 class PermissionDelegationSerializer(serializers.ModelSerializer):
@@ -90,7 +100,18 @@ class PermissionDelegationSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = PermissionDelegation
-        fields = ["id", "delegate", "permission", "scope_type", "scope_id", "valid_from", "expires_at", "approval_status", "revoked_at", "created_at"]
+        fields = [
+            "id",
+            "delegate",
+            "permission",
+            "scope_type",
+            "scope_id",
+            "valid_from",
+            "expires_at",
+            "approval_status",
+            "revoked_at",
+            "created_at",
+        ]
         read_only_fields = ["id", "approval_status", "revoked_at", "created_at"]
 
     def validate(self, attrs):
@@ -98,16 +119,22 @@ class PermissionDelegationSerializer(serializers.ModelSerializer):
         delegate = attrs["delegate"]
         permission = attrs["permission"]
         if delegate.school_id != request.user.school_id or delegate.pk == request.user.pk:
-            raise serializers.ValidationError({"delegate": "Delegate must be another active user in this school."})
+            raise serializers.ValidationError(
+                {"delegate": "Delegate must be another active user in this school."}
+            )
         if not delegate.is_active:
             raise serializers.ValidationError({"delegate": "Delegate must be active."})
         if not permission.is_delegable:
-            raise serializers.ValidationError({"permission": "This permission cannot be delegated."})
+            raise serializers.ValidationError(
+                {"permission": "This permission cannot be delegated."}
+            )
         return attrs
 
     def create(self, validated_data):
         request = self.context["request"]
-        return PermissionDelegation.objects.create(school=request.user.school, delegator=request.user, **validated_data)
+        return PermissionDelegation.objects.create(
+            school=request.user.school, delegator=request.user, **validated_data
+        )
 
 
 class AuthenticatedUserSerializer(serializers.ModelSerializer):

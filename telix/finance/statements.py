@@ -24,22 +24,38 @@ class StatementImportService:
                 raw_date = (row.get("date") or row.get("payment_date") or "").strip()
                 raw_amount = (row.get("amount") or "").strip()
                 if not reference or not raw_date or not raw_amount:
-                    raise ValidationError(f"Statement row {row_number} is missing reference, date, or amount.")
+                    raise ValidationError(
+                        f"Statement row {row_number} is missing reference, date, or amount."
+                    )
                 try:
                     parsed_date = date.fromisoformat(raw_date)
                     amount = Decimal(raw_amount)
                 except (ValueError, ArithmeticError) as error:
-                    raise ValidationError(f"Statement row {row_number} has invalid date or amount.") from error
+                    raise ValidationError(
+                        f"Statement row {row_number} has invalid date or amount."
+                    ) from error
                 if parsed_date.isoformat() != raw_date or amount <= 0:
                     raise ValidationError(f"Statement row {row_number} has invalid date or amount.")
-                candidates.append({"candidate_id": reference, "payment_date": raw_date,
-                                   "amount": amount, "description": (row.get("description") or "").strip(),
-                                   "status": "pending_review"})
+                candidates.append(
+                    {
+                        "candidate_id": reference,
+                        "payment_date": raw_date,
+                        "amount": amount,
+                        "description": (row.get("description") or "").strip(),
+                        "status": "pending_review",
+                    }
+                )
         return candidates
 
     def approve(self, candidate: dict[str, Any], student_id: str) -> dict[str, Any]:
         if candidate.get("status") != "pending_review":
             raise ValidationError("Only pending statement candidates can be approved.")
-        record = self._ledger.add_payment({"student_id": student_id, "payment_date": candidate["payment_date"],
-                                           "amount": candidate["amount"], "description": candidate.get("description", "")})
+        record = self._ledger.add_payment(
+            {
+                "student_id": student_id,
+                "payment_date": candidate["payment_date"],
+                "amount": candidate["amount"],
+                "description": candidate.get("description", ""),
+            }
+        )
         return {**record, "statement_candidate_id": candidate["candidate_id"]}

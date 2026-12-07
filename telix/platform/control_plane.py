@@ -30,9 +30,13 @@ class ControlCommandVerifier:
             raise ValueError("control-plane secret is required")
         self._secret = secret
         self._receipts = JsonStore(receipt_path) if receipt_path is not None else None
-        self._seen: set[str] = {str(row.get("command_id")) for row in (self._receipts.load() if self._receipts else [])}
+        self._seen: set[str] = {
+            str(row.get("command_id")) for row in (self._receipts.load() if self._receipts else [])
+        }
 
-    def verify(self, command: ControlCommand, signature: str, now: int | None = None) -> ControlCommand:
+    def verify(
+        self, command: ControlCommand, signature: str, now: int | None = None
+    ) -> ControlCommand:
         current = int(time.time()) if now is None else now
         if command.expires_at < current:
             raise ControlPlaneError("control command has expired")
@@ -49,9 +53,15 @@ class ControlCommandVerifier:
         self._seen.add(command.command_id)
         if self._receipts is not None:
             records = self._receipts.load()
-            records.append({"command_id": command.command_id, "tenant_id": command.tenant_id,
-                             "action": command.action, "expires_at": command.expires_at,
-                             "verified_at": current})
+            records.append(
+                {
+                    "command_id": command.command_id,
+                    "tenant_id": command.tenant_id,
+                    "action": command.action,
+                    "expires_at": command.expires_at,
+                    "verified_at": current,
+                }
+            )
             self._receipts.save(records)
         return command
 
@@ -62,18 +72,29 @@ class ControlCommandVerifier:
 class LicenseControlExecutor:
     """Apply verified commands locally and record the resulting action."""
 
-    def __init__(self, verifier: ControlCommandVerifier, license_service: Any, audit_log: Any) -> None:
+    def __init__(
+        self, verifier: ControlCommandVerifier, license_service: Any, audit_log: Any
+    ) -> None:
         self._verifier = verifier
         self._license_service = license_service
         self._audit_log = audit_log
 
     def execute(self, command: ControlCommand, signature: str, now: int | None = None) -> Any:
         verified = self._verifier.verify(command, signature, now)
-        if verified.tenant_id != self._license_service.tenant.school_id.hex and verified.tenant_id != str(self._license_service.tenant.school_id):
+        if (
+            verified.tenant_id != self._license_service.tenant.school_id.hex
+            and verified.tenant_id != str(self._license_service.tenant.school_id)
+        ):
             raise ControlPlaneError("control command tenant does not match local tenant")
         from telix.platform.licensing import LicenseStatus
 
-        status = {"suspend": LicenseStatus.SUSPENDED, "revoke": LicenseStatus.REVOKED, "reinstate": LicenseStatus.ACTIVE}[verified.action]
+        status = {
+            "suspend": LicenseStatus.SUSPENDED,
+            "revoke": LicenseStatus.REVOKED,
+            "reinstate": LicenseStatus.ACTIVE,
+        }[verified.action]
         record = self._license_service.transition(status)
-        self._audit_log.append("control-plane", f"license.{verified.action}", {"command_id": verified.command_id})
+        self._audit_log.append(
+            "control-plane", f"license.{verified.action}", {"command_id": verified.command_id}
+        )
         return record
