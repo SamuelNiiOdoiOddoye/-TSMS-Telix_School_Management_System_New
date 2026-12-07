@@ -67,6 +67,9 @@ JSON-backed workflows remain intact.
   path with tenant-scoped foreign-key resolution and duplicate-safe outcomes.
 - Provider-neutral payment webhook and signed control-plane command boundaries
   now enforce replay windows, signatures, idempotency, and supported actions.
+- Stripe and Paystack webhook envelopes now have tested normalization adapters
+  into that provider-neutral payment contract; credentials and delivery remain
+  deployment concerns.
 - Encrypted backup artifacts now use authenticated Fernet encryption, and the
   offline synchronization queue persists pending/applied/conflict state.
 - Verified control commands can now execute local license transitions and write
@@ -90,7 +93,8 @@ JSON-backed workflows remain intact.
 
 ## Not yet implemented
 
-Payment-provider adapters;
+Live payment-provider credentials, webhook registration, and settlement
+delivery;
 provider-specific payment adapters and persistent remote control-plane
 execution; external key escrow custody and durable key-ring persistence;
 provider settlement adapters; VPN and
