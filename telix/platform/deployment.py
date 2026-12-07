@@ -43,3 +43,27 @@ class DeploymentProfile:
             "offline_hours": self.offline_hours, "backup_directory": str(self.backup_directory),
             "network_mode": self.network_mode,
         }
+
+
+@dataclass(frozen=True)
+class NetworkSecurityProfile:
+    mode: str
+    vpn_protocol: str | None
+    certificate_authority_path: Path | None
+    allowed_service_ports: tuple[int, ...]
+
+    @classmethod
+    def from_dict(cls, values: dict[str, Any]) -> "NetworkSecurityProfile":
+        mode = str(values.get("mode", "lan")).casefold()
+        protocol = str(values["vpn_protocol"]).casefold() if values.get("vpn_protocol") else None
+        ca_path = Path(values["certificate_authority_path"]).expanduser() if values.get("certificate_authority_path") else None
+        ports = tuple(int(port) for port in values.get("allowed_service_ports", [8000]))
+        if mode not in {"lan", "vpn"}:
+            raise ValueError("network mode must be lan or vpn")
+        if mode == "vpn" and protocol not in {"wireguard", "openvpn"}:
+            raise ValueError("vpn mode requires wireguard or openvpn")
+        if mode == "vpn" and ca_path is None:
+            raise ValueError("vpn mode requires a certificate authority path")
+        if any(port < 1 or port > 65535 for port in ports):
+            raise ValueError("service ports must be valid TCP ports")
+        return cls(mode, protocol, ca_path, ports)
