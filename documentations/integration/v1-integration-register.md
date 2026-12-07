@@ -94,6 +94,8 @@ JSON-backed workflows remain intact.
   rules; self-approval remains prohibited.
 - Account creation and delegation lifecycle changes append hash-chained,
   tenant-scoped backend audit events within the same request transaction.
+- Account managers can review pending delegation requests in the React
+  workspace and approve or reject them through the protected API.
 - Backup keys now support versioned rotation/retirement, and settlement
   reconciliation flags duplicate, unpaid, and already-posted provider events.
 - Backup key rings can be exported/imported only as encrypted escrow packages

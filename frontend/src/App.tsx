@@ -1,6 +1,6 @@
 import { FormEvent, useEffect, useState } from "react";
 
-import { AuditEvent, AuthenticatedUser, createSchoolUser, createStudent, getCurrentUser, listAuditEvents, listPermissionProfiles, listRecords, listStudents, PermissionProfile, RecordCollection, signIn, signOut, StudentRecord } from "./api";
+import { AuditEvent, AuthenticatedUser, createSchoolUser, createStudent, decideDelegation, getCurrentUser, listAuditEvents, listDelegations, listPermissionProfiles, listRecords, listStudents, PermissionDelegation, PermissionProfile, RecordCollection, signIn, signOut, StudentRecord } from "./api";
 
 const categoryLabels: Record<AuthenticatedUser["access_category"], string> = {
   school_administrator: "School Administrator",
@@ -34,6 +34,8 @@ export default function App() {
   const [permissionProfiles, setPermissionProfiles] = useState<PermissionProfile[]>([]);
   const [accountProfile, setAccountProfile] = useState("");
   const [loadingProfiles, setLoadingProfiles] = useState(false);
+  const [delegations, setDelegations] = useState<PermissionDelegation[]>([]);
+  const [loadingDelegations, setLoadingDelegations] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -157,6 +159,16 @@ export default function App() {
     }
   }
 
+  async function handleLoadDelegations() {
+    setError(""); setLoadingDelegations(true);
+    try { setDelegations(await listDelegations()); } catch { setError("Unable to load delegation requests."); } finally { setLoadingDelegations(false); }
+  }
+
+  async function handleDelegationDecision(id: string, decision: "approve" | "reject") {
+    setError("");
+    try { const updated = await decideDelegation(id, decision); setDelegations((current) => current.map((item) => item.id === id ? updated : item)); } catch { setError("Unable to update the delegation request."); }
+  }
+
   if (loading) {
     return (
       <main className="grid min-h-screen place-items-center bg-slate-950 text-slate-100">
@@ -223,6 +235,10 @@ export default function App() {
               <button className="rounded border border-slate-600 px-3 py-2 font-semibold sm:col-span-2" disabled={loadingProfiles} onClick={handleLoadPermissionProfiles} type="button">{loadingProfiles ? "Loading profiles…" : "Load permission profiles"}</button>
               <button className="rounded bg-cyan-400 px-3 py-2 font-semibold text-slate-950 sm:col-span-2" disabled={loadingAccount} type="submit">{loadingAccount ? "Creating…" : "Create account"}</button>
             </form>
+          </section>}
+          {user.permissions.includes("accounts.manage") && <section className="mt-6 border-t border-slate-700 pt-6" aria-labelledby="delegations-heading">
+            <div className="flex items-center justify-between gap-4"><h2 id="delegations-heading" className="text-xl font-semibold">Delegation requests</h2><button className="rounded-lg border border-slate-600 px-3 py-2 text-sm font-semibold hover:bg-slate-800" disabled={loadingDelegations} onClick={handleLoadDelegations} type="button">{loadingDelegations ? "Loading…" : "Load delegations"}</button></div>
+            {delegations.length > 0 && <ul className="mt-4 divide-y divide-slate-700" aria-label="Delegation requests">{delegations.map((delegation) => <li className="flex flex-wrap items-center justify-between gap-3 py-3" key={delegation.id}><span><span className="font-mono text-sm">{delegation.permission}</span><span className="ml-2 text-sm text-slate-400">{delegation.approval_status}</span></span>{delegation.approval_status === "pending" && <span className="flex gap-2"><button className="rounded border border-emerald-500 px-2 py-1 text-sm" onClick={() => handleDelegationDecision(delegation.id, "approve")} type="button">Approve</button><button className="rounded border border-rose-500 px-2 py-1 text-sm" onClick={() => handleDelegationDecision(delegation.id, "reject")} type="button">Reject</button></span>}</li>)}</ul>}
           </section>}
           <section className="mt-6 border-t border-slate-700 pt-6" aria-labelledby="students-heading">
             <div className="flex items-center justify-between gap-4">

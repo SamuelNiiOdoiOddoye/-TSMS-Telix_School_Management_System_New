@@ -47,6 +47,17 @@ export interface PermissionProfile {
   permissions: string[];
 }
 
+export interface PermissionDelegation {
+  id: string;
+  delegate: string;
+  permission: string;
+  scope_type: string;
+  valid_from: string;
+  expires_at: string;
+  approval_status: "pending" | "approved" | "rejected";
+  revoked_at: string | null;
+}
+
 export type RecordCollection =
   | "students"
   | "teachers"
@@ -168,4 +179,13 @@ export async function createSchoolUser(draft: SchoolUserDraft): Promise<Authenti
 
 export async function listPermissionProfiles(): Promise<PermissionProfile[]> {
   return jsonRequest<PermissionProfile[]>("/api/v1/permission-profiles/");
+}
+
+export async function listDelegations(): Promise<PermissionDelegation[]> {
+  return jsonRequest<PermissionDelegation[]>("/api/v1/delegations/");
+}
+
+export async function decideDelegation(id: string, decision: "approve" | "reject"): Promise<PermissionDelegation> {
+  const csrfToken = await getCsrfToken();
+  return jsonRequest<PermissionDelegation>(`/api/v1/delegations/${id}/${decision}/`, { method: "POST", body: JSON.stringify({}) }, csrfToken);
 }
