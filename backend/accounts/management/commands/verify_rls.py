@@ -19,6 +19,11 @@ EXPECTED_TABLES = (
     "records_enrollment",
     "records_payment",
     "records_attendance",
+    "records_academicyear",
+    "records_term",
+    "records_schoolclass",
+    "records_assessment",
+    "records_expense",
 )
 TENANT_COLUMNS = {
     "tenancy_school": "id",
@@ -33,6 +38,11 @@ TENANT_COLUMNS = {
     "records_enrollment": "school_id",
     "records_payment": "school_id",
     "records_attendance": "school_id",
+    "records_academicyear": "school_id",
+    "records_term": "school_id",
+    "records_schoolclass": "school_id",
+    "records_assessment": "school_id",
+    "records_expense": "school_id",
 }
 PERMISSION_ASSIGNMENT_EXPRESSION = """
 EXISTS (

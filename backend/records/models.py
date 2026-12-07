@@ -76,3 +76,53 @@ class Attendance(TenantRecord):
             models.UniqueConstraint(fields=["school", "external_id"], name="uniq_attendance_external_id"),
             models.UniqueConstraint(fields=["school", "student", "attendance_date", "subject", "session_id"], name="uniq_attendance_session"),
         ]
+
+
+class AcademicYear(TenantRecord):
+    label = models.CharField(max_length=80)
+    starts_on = models.DateField()
+    ends_on = models.DateField()
+    is_active = models.BooleanField(default=False)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["school", "external_id"], name="uniq_academic_year_external_id")]
+
+
+class Term(TenantRecord):
+    academic_year = models.ForeignKey(AcademicYear, on_delete=models.PROTECT, related_name="terms")
+    label = models.CharField(max_length=80)
+    starts_on = models.DateField()
+    ends_on = models.DateField()
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["school", "external_id"], name="uniq_term_external_id")]
+
+
+class SchoolClass(TenantRecord):
+    name = models.CharField(max_length=120)
+    academic_year = models.ForeignKey(AcademicYear, on_delete=models.PROTECT, related_name="classes")
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["school", "external_id"], name="uniq_class_external_id")]
+
+
+class Assessment(TenantRecord):
+    student = models.ForeignKey(Student, on_delete=models.PROTECT, related_name="assessments")
+    subject = models.ForeignKey(Subject, on_delete=models.PROTECT, related_name="assessments")
+    term = models.ForeignKey(Term, on_delete=models.PROTECT, related_name="assessments")
+    component = models.CharField(max_length=100)
+    score = models.DecimalField(max_digits=7, decimal_places=2, validators=[MinValueValidator(0)])
+    max_score = models.DecimalField(max_digits=7, decimal_places=2, validators=[MinValueValidator(0.01)])
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["school", "external_id"], name="uniq_assessment_external_id")]
+
+
+class Expense(TenantRecord):
+    expense_date = models.DateField()
+    category = models.CharField(max_length=100)
+    description = models.CharField(max_length=240)
+    amount = models.DecimalField(max_digits=12, decimal_places=2, validators=[MinValueValidator(0.01)])
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["school", "external_id"], name="uniq_expense_external_id")]
