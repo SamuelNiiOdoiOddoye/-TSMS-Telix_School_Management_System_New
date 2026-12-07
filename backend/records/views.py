@@ -5,10 +5,11 @@ from rest_framework.response import Response
 
 from accounts.permissions import RECORDS_MANAGE, SCHOOL_VIEW, effective_permissions
 from accounts.views import TenantAPIView
-from records.models import AcademicYear, Assessment, Attendance, Enrollment, Expense, Payment, PaymentCandidate, SchoolClass, Student, Subject, Teacher, Term
+from records.models import AcademicYear, Assessment, Attendance, AuditEvent, Enrollment, Expense, Payment, PaymentCandidate, SchoolClass, Student, Subject, Teacher, Term
 from records.audit import AuditEventService
 from records.serializers import (
     AttendanceSerializer,
+    AuditEventSerializer,
     AcademicYearSerializer,
     AssessmentSerializer,
     EnrollmentSerializer,
@@ -187,3 +188,11 @@ class PaymentCandidateApproveView(TenantAPIView, generics.GenericAPIView):
         except IntegrityError:
             return Response({"detail": "This candidate has already been posted."}, status=status.HTTP_409_CONFLICT)
         return Response({"candidate": PaymentCandidateSerializer(candidate).data, "payment_id": str(payment.id)}, status=status.HTTP_201_CREATED)
+
+
+class AuditEventListView(TenantAPIView, generics.ListAPIView):
+    permission_classes = [IsAuthenticated, HasRecordPermission]
+    serializer_class = AuditEventSerializer
+
+    def get_queryset(self):
+        return AuditEvent.objects.filter(school_id=self.request.user.school_id).order_by("-occurred_at", "-id")

@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from records.models import AcademicYear, Assessment, Attendance, Enrollment, Expense, Payment, PaymentCandidate, SchoolClass, Student, Subject, Teacher, Term
+from records.models import AcademicYear, Assessment, Attendance, AuditEvent, Enrollment, Expense, Payment, PaymentCandidate, SchoolClass, Student, Subject, Teacher, Term
 
 
 class SchoolRecordSerializer(serializers.ModelSerializer):
@@ -86,3 +86,10 @@ class PaymentCandidateSerializer(SchoolRecordSerializer):
     def create(self, validated_data):
         validated_data["status"] = PaymentCandidate.PENDING
         return super().create(validated_data)
+
+
+class AuditEventSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = AuditEvent
+        fields = ["id", "school", "actor_id", "action", "details", "previous_hash", "event_hash", "occurred_at"]
+        read_only_fields = fields

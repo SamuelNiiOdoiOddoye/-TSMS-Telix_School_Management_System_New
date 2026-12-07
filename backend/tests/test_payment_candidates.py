@@ -20,5 +20,8 @@ class PaymentCandidateApiTests(TestCase):
         self.assertEqual(approved.status_code, 201)
         self.assertEqual(approved.data["candidate"]["status"], "approved")
         self.assertEqual(AuditEvent.objects.filter(school=school, action="payment.candidate.approved").count(), 1)
+        audit_response = client.get("/api/v1/records/audit-events/")
+        self.assertEqual(audit_response.status_code, 200)
+        self.assertEqual(audit_response.data[0]["action"], "payment.candidate.approved")
         second = client.post(f"/api/v1/records/payment-candidates/{response.data['id']}/approve/", {"student_id": str(student.id)}, format="json")
         self.assertEqual(second.status_code, 409)

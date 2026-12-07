@@ -3,6 +3,7 @@ from django.urls import path
 from records.views import (
     AttendanceListCreateView,
     AttendanceDetailView,
+    AuditEventListView,
     AcademicYearDetailView,
     AcademicYearListCreateView,
     AssessmentDetailView,
@@ -41,6 +42,7 @@ urlpatterns = [
     path("classes/", SchoolClassListCreateView.as_view()),
     path("assessments/", AssessmentListCreateView.as_view()),
     path("expenses/", ExpenseListCreateView.as_view()),
+    path("audit-events/", AuditEventListView.as_view()),
     path("students/<uuid:pk>/", StudentDetailView.as_view()),
     path("teachers/<uuid:pk>/", TeacherDetailView.as_view()),
     path("subjects/<uuid:pk>/", SubjectDetailView.as_view()),
