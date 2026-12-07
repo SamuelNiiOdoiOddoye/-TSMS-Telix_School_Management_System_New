@@ -1,6 +1,6 @@
 import { FormEvent, useEffect, useState } from "react";
 
-import { AuditEvent, AuthenticatedUser, createSchoolUser, createStudent, getCurrentUser, listAuditEvents, listRecords, listStudents, RecordCollection, signIn, signOut, StudentRecord } from "./api";
+import { AuditEvent, AuthenticatedUser, createSchoolUser, createStudent, getCurrentUser, listAuditEvents, listPermissionProfiles, listRecords, listStudents, PermissionProfile, RecordCollection, signIn, signOut, StudentRecord } from "./api";
 
 const categoryLabels: Record<AuthenticatedUser["access_category"], string> = {
   school_administrator: "School Administrator",
@@ -31,6 +31,9 @@ export default function App() {
   const [accountPosition, setAccountPosition] = useState("teacher");
   const [accountPassword, setAccountPassword] = useState("");
   const [loadingAccount, setLoadingAccount] = useState(false);
+  const [permissionProfiles, setPermissionProfiles] = useState<PermissionProfile[]>([]);
+  const [accountProfile, setAccountProfile] = useState("");
+  const [loadingProfiles, setLoadingProfiles] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -133,12 +136,24 @@ export default function App() {
     setError("");
     setLoadingAccount(true);
     try {
-      await createSchoolUser({ email: accountEmail.trim(), first_name: accountFirstName.trim(), last_name: accountLastName.trim(), access_category: accountCategory, official_position: accountPosition, password: accountPassword });
+      await createSchoolUser({ email: accountEmail.trim(), first_name: accountFirstName.trim(), last_name: accountLastName.trim(), access_category: accountCategory, official_position: accountPosition, password: accountPassword, permission_profile: accountProfile || null });
       setAccountEmail(""); setAccountFirstName(""); setAccountLastName(""); setAccountPassword("");
     } catch {
       setError("Unable to create the account. Check the position, password, and permission profile.");
     } finally {
       setLoadingAccount(false);
+    }
+  }
+
+  async function handleLoadPermissionProfiles() {
+    setError("");
+    setLoadingProfiles(true);
+    try {
+      setPermissionProfiles(await listPermissionProfiles());
+    } catch {
+      setError("Unable to load permission profiles for this school.");
+    } finally {
+      setLoadingProfiles(false);
     }
   }
 
@@ -204,6 +219,8 @@ export default function App() {
               <label className="text-sm">Last name<input className="mt-1 w-full rounded border border-slate-600 bg-slate-950 px-2 py-2" value={accountLastName} onChange={(event) => setAccountLastName(event.target.value)} /></label>
               <label className="text-sm">Official position<input className="mt-1 w-full rounded border border-slate-600 bg-slate-950 px-2 py-2" value={accountPosition} onChange={(event) => setAccountPosition(event.target.value)} required /></label>
               <label className="text-sm">Temporary password<input className="mt-1 w-full rounded border border-slate-600 bg-slate-950 px-2 py-2" type="password" value={accountPassword} onChange={(event) => setAccountPassword(event.target.value)} required /></label>
+              <label className="text-sm sm:col-span-2">Permission profile<select className="mt-1 w-full rounded border border-slate-600 bg-slate-950 px-2 py-2" value={accountProfile} onChange={(event) => setAccountProfile(event.target.value)}><option value="">No profile selected</option>{permissionProfiles.filter((profile) => profile.access_category === accountCategory).map((profile) => <option value={profile.id} key={profile.id}>{profile.name}</option>)}</select></label>
+              <button className="rounded border border-slate-600 px-3 py-2 font-semibold sm:col-span-2" disabled={loadingProfiles} onClick={handleLoadPermissionProfiles} type="button">{loadingProfiles ? "Loading profiles…" : "Load permission profiles"}</button>
               <button className="rounded bg-cyan-400 px-3 py-2 font-semibold text-slate-950 sm:col-span-2" disabled={loadingAccount} type="submit">{loadingAccount ? "Creating…" : "Create account"}</button>
             </form>
           </section>}

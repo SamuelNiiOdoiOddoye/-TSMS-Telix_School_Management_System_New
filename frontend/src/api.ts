@@ -40,6 +40,13 @@ export interface SchoolUserDraft {
   permission_profile?: string | null;
 }
 
+export interface PermissionProfile {
+  id: string;
+  name: string;
+  access_category: AuthenticatedUser["access_category"];
+  permissions: string[];
+}
+
 export type RecordCollection =
   | "students"
   | "teachers"
@@ -157,4 +164,8 @@ export async function listAuditEvents(): Promise<AuditEvent[]> {
 export async function createSchoolUser(draft: SchoolUserDraft): Promise<AuthenticatedUser> {
   const csrfToken = await getCsrfToken();
   return jsonRequest<AuthenticatedUser>("/api/v1/users/", { method: "POST", body: JSON.stringify(draft) }, csrfToken);
+}
+
+export async function listPermissionProfiles(): Promise<PermissionProfile[]> {
+  return jsonRequest<PermissionProfile[]>("/api/v1/permission-profiles/");
 }
