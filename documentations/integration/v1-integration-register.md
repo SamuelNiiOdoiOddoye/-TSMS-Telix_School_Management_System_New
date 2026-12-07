@@ -63,8 +63,8 @@ JSON-backed workflows remain intact.
   subjects, enrollments, payments, and attendance; the React workspace now
   loads student records through the authenticated API.
 - Detail CRUD endpoints and approved-record import adapters now support the
-  initial student, teacher, and subject migration path with duplicate-safe
-  outcomes.
+  student, teacher, subject, enrollment, payment, and attendance migration
+  path with tenant-scoped foreign-key resolution and duplicate-safe outcomes.
 - Provider-neutral payment webhook and signed control-plane command boundaries
   now enforce replay windows, signatures, idempotency, and supported actions.
 - Encrypted backup artifacts now use authenticated Fernet encryption, and the
@@ -90,8 +90,7 @@ JSON-backed workflows remain intact.
 
 ## Not yet implemented
 
-Production JSON migration adapters for enrollments, payments, and attendance;
-payment-provider adapters;
+Payment-provider adapters;
 provider-specific payment adapters and persistent remote control-plane
 execution; external key escrow custody and durable key-ring persistence;
 provider settlement adapters; VPN and
