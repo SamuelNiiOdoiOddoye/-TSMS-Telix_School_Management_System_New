@@ -32,6 +32,7 @@ class StatementReviewTab(BaseTab):
         ttk.Button(controls, text="Approve Selected", command=self.approve).pack(
             side="left", padx=8
         )
+        ttk.Button(controls, text="Reject Selected", command=self.reject).pack(side="left")
         table = ttk.Frame(self.frame)
         table.pack(fill="both", expand=True)
         self.tree = create_tree(
@@ -48,7 +49,7 @@ class StatementReviewTab(BaseTab):
                 imported: list[dict[str, object]] = []
 
                 def operation() -> None:
-                    imported.extend(service.extract_csv(Path(path)))
+                    imported.extend(service.import_csv(Path(path)))
 
                 self.context.runner.run(
                     operation,
@@ -87,6 +88,18 @@ class StatementReviewTab(BaseTab):
         ]
         self.refresh()
         self.context.refresh_all()
+
+    def reject(self) -> None:
+        selection = self.tree.selection()
+        service = self.context.services.statements
+        if not selection or service is None:
+            self.context.feedback.error("Select a pending candidate to reject.")
+            return
+        self.context.runner.run(
+            lambda: service.reject(selection[0]),
+            "Statement candidate rejected.",
+            self._after_approve,
+        )
 
     def refresh(self) -> None:
         replace_rows(
