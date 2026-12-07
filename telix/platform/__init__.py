@@ -7,6 +7,7 @@ from telix.platform.backup import BackupError, BackupService
 from telix.platform.devices import DeviceAuthorization, DeviceStatus
 from telix.platform.import_review import ImportCandidate, ImportReviewService, ImportStatus
 from telix.platform.deployment import DeploymentProfile
+from telix.platform.payments import PaymentEvent, PaymentWebhookError, PaymentWebhookVerifier
 
 __all__ = [
     "JsonStagingService",
@@ -25,4 +26,7 @@ __all__ = [
     "ImportReviewService",
     "ImportStatus",
     "DeploymentProfile",
+    "PaymentEvent",
+    "PaymentWebhookError",
+    "PaymentWebhookVerifier",
 ]
