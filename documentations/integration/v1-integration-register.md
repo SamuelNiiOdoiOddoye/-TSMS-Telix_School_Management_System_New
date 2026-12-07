@@ -49,6 +49,8 @@ JSON-backed workflows remain intact.
   offline synchronization queue persists pending/applied/conflict state.
 - Verified control commands can now execute local license transitions and write
   corresponding audit events after tenant and signature validation.
+- Backup keys now support versioned rotation/retirement, and settlement
+  reconciliation flags duplicate, unpaid, and already-posted provider events.
 - Frontend tests: 2 passed; production build passed.
 - Desktop suite: 159 passed, 12 subtests passed.
 - Focused platform, staging, import, device, backup, and webhook suites pass.
@@ -59,8 +61,8 @@ JSON-backed workflows remain intact.
 Production JSON migration adapters for enrollments, payments, and attendance;
 payment-provider adapters;
 provider-specific payment adapters and persistent remote control-plane
-execution; key rotation/escrow for encrypted backups; payment settlement
-reconciliation; VPN and
+execution; key escrow and durable key-ring persistence for encrypted backups;
+provider settlement adapters; VPN and
 certificate provisioning; full offline queue persistence; and end-to-end web
 workflows still require dedicated milestones. The local services above are
 tested foundations, not a completed hosted production platform.
