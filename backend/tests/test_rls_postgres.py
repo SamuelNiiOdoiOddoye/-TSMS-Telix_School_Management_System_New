@@ -92,6 +92,7 @@ class PostgresTenantRLSTests(TransactionTestCase):
             "records_assessment",
             "records_expense",
             "records_paymentcandidate",
+            "records_auditevent",
         }
         with connection.cursor() as cursor:
             cursor.execute(

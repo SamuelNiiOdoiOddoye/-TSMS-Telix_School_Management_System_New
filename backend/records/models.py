@@ -145,3 +145,14 @@ class PaymentCandidate(TenantRecord):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["school", "external_id"], name="uniq_payment_candidate_external_id")]
+
+
+class AuditEvent(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    school = models.ForeignKey("tenancy.School", on_delete=models.PROTECT, related_name="audit_events")
+    actor_id = models.CharField(max_length=120)
+    action = models.CharField(max_length=160)
+    details = models.JSONField(default=dict)
+    previous_hash = models.CharField(max_length=64)
+    event_hash = models.CharField(max_length=64, unique=True)
+    occurred_at = models.DateTimeField(auto_now_add=True)
