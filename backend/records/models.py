@@ -1,0 +1,78 @@
+"""Initial tenant-owned school record models."""
+
+from __future__ import annotations
+
+import uuid
+
+from django.core.validators import MinValueValidator
+from django.db import models
+
+
+class TenantRecord(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    school = models.ForeignKey("tenancy.School", on_delete=models.PROTECT)
+    external_id = models.CharField(max_length=80)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        abstract = True
+
+
+class Student(TenantRecord):
+    first_name = models.CharField(max_length=100)
+    last_name = models.CharField(max_length=100)
+    status = models.CharField(max_length=20, default="active")
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["school", "external_id"], name="uniq_student_external_id")]
+
+
+class Teacher(TenantRecord):
+    first_name = models.CharField(max_length=100)
+    last_name = models.CharField(max_length=100)
+    email = models.EmailField(blank=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["school", "external_id"], name="uniq_teacher_external_id")]
+
+
+class Subject(TenantRecord):
+    name = models.CharField(max_length=150)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["school", "external_id"], name="uniq_subject_external_id")]
+
+
+class Enrollment(TenantRecord):
+    student = models.ForeignKey(Student, on_delete=models.PROTECT, related_name="enrollments")
+    class_name = models.CharField(max_length=120)
+    starts_on = models.DateField()
+    ends_on = models.DateField(null=True, blank=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["school", "external_id"], name="uniq_enrollment_external_id")]
+
+
+class Payment(TenantRecord):
+    student = models.ForeignKey(Student, on_delete=models.PROTECT, related_name="payments")
+    payment_date = models.DateField()
+    amount = models.DecimalField(max_digits=12, decimal_places=2, validators=[MinValueValidator(0.01)])
+    reference = models.CharField(max_length=120, blank=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["school", "external_id"], name="uniq_payment_external_id")]
+
+
+class Attendance(TenantRecord):
+    student = models.ForeignKey(Student, on_delete=models.PROTECT, related_name="attendance")
+    attendance_date = models.DateField()
+    subject = models.ForeignKey(Subject, null=True, blank=True, on_delete=models.PROTECT)
+    session_id = models.CharField(max_length=80, blank=True)
+    status = models.CharField(max_length=20)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["school", "external_id"], name="uniq_attendance_external_id"),
+            models.UniqueConstraint(fields=["school", "student", "attendance_date", "subject", "session_id"], name="uniq_attendance_session"),
+        ]
