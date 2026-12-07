@@ -42,6 +42,8 @@ JSON-backed workflows remain intact.
   `records.manage` permission.
 - The React workspace now exposes on-demand collection browsing for all current
   school record, academic, attendance, and finance API collections.
+- Users with `records.manage` can create students directly from the web
+  workspace; the form uses the same CSRF-protected tenant API.
 - Backend checks and migration-drift checks pass; 25 backend authentication/API
   tests pass on SQLite. PostgreSQL RLS execution still requires the configured
   non-owner PostgreSQL test environment.
