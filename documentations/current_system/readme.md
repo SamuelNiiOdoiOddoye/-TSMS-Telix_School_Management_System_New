@@ -23,7 +23,7 @@ Local JSON files
 - `main.py`, `telix/__main__.py`: application entry points.
 - `telix/ui/`: login, application shell, tabs, widgets, feedback, and presentation.
 - `telix/authentication/`: local accounts, password hashing, sessions, roles, and user management.
-- `telix/students/`, `telix/teachers/`, `telix/academics/`, `telix/attendance/`, `telix/finance/`: domain and service logic.
+- `telix/students/`, `telix/teachers/`, `telix/academics/`, `telix/attendance/`, `telix/finance/`: domain and service logic, including the desktop subject-attendance and statement-review workflows.
 - `telix/services/`: service composition and cross-domain workflows.
 - `telix/storage/`: JSON persistence and per-file backup/replace behaviour.
 - `telix/reports/`: CSV export.
