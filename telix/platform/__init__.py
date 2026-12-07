@@ -9,6 +9,8 @@ from telix.platform.import_review import ImportCandidate, ImportReviewService, I
 from telix.platform.deployment import DeploymentProfile
 from telix.platform.payments import PaymentEvent, PaymentWebhookError, PaymentWebhookVerifier
 from telix.platform.control_plane import ControlCommand, ControlCommandVerifier, ControlPlaneError
+from telix.platform.encrypted_backup import EncryptedBackupService
+from telix.platform.sync import SyncQueue
 
 __all__ = [
     "JsonStagingService",
@@ -33,4 +35,6 @@ __all__ = [
     "ControlCommand",
     "ControlCommandVerifier",
     "ControlPlaneError",
+    "EncryptedBackupService",
+    "SyncQueue",
 ]

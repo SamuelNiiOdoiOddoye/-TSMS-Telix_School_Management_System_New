@@ -8,6 +8,7 @@ from typing import Any
 from uuid import UUID, uuid4
 
 from telix.platform.devices import DeviceAuthorization
+from telix.storage.json_store import JsonStore
 
 
 @dataclass(frozen=True)
@@ -18,6 +19,11 @@ class SyncChange:
     record_id: str
     payload: dict[str, Any]
     created_at: datetime
+
+    def as_dict(self, status: str = "pending") -> dict[str, Any]:
+        return {"change_id": str(self.change_id), "device_id": str(self.device_id), "entity": self.entity,
+                "record_id": self.record_id, "payload": self.payload, "created_at": self.created_at.isoformat(),
+                "status": status}
 
     @classmethod
     def create(cls, device: DeviceAuthorization, entity: str, record_id: str, payload: dict[str, Any], now: datetime | None = None) -> "SyncChange":
@@ -41,3 +47,30 @@ def reconcile(change: SyncChange, server_payload: dict[str, Any] | None) -> Sync
     if server_payload == change.payload:
         return change
     return SyncConflict(change, "server record changed since device authorization", server_payload)
+
+
+class SyncQueue:
+    """Durable local queue that never silently drops unapplied changes."""
+
+    def __init__(self, path):
+        self._store = JsonStore(path)
+
+    def enqueue(self, change: SyncChange) -> None:
+        records = self._store.load()
+        records.append(change.as_dict())
+        self._store.save(records)
+
+    def pending(self) -> list[dict[str, Any]]:
+        return [record for record in self._store.load() if record.get("status") == "pending"]
+
+    def mark(self, change_id: UUID, status: str) -> None:
+        if status not in {"applied", "conflict", "rejected"}:
+            raise ValueError("invalid sync queue status")
+        records = self._store.load()
+        target = str(change_id)
+        for record in records:
+            if record.get("change_id") == target:
+                record["status"] = status
+                self._store.save(records)
+                return
+        raise KeyError("sync change was not found")
