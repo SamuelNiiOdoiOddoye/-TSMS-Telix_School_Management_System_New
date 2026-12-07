@@ -26,6 +26,7 @@ from accounts.serializers import (
 )
 from tenancy.context import set_current_tenant
 from tenancy.models import School
+from records.audit import AuditEventService
 
 
 class AtomicAPIView(APIView):
@@ -161,6 +162,7 @@ class UserCreateView(TenantAPIView):
         serializer = UserCreateSerializer(data=request.data, context={"request": request})
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
+        AuditEventService().append(request.user.school_id, str(request.user.pk), "account.created", {"user_id": str(user.pk), "access_category": user.access_category, "official_position": user.official_position})
         return Response(AuthenticatedUserSerializer(user).data, status=status.HTTP_201_CREATED)
 
 
@@ -175,7 +177,9 @@ class DelegationListCreateView(TenantAPIView):
     def post(self, request: HttpRequest) -> Response:
         serializer = PermissionDelegationSerializer(data=request.data, context={"request": request})
         serializer.is_valid(raise_exception=True)
-        return Response(serializer.data if (delegation := serializer.save()) else {}, status=status.HTTP_201_CREATED)
+        delegation = serializer.save()
+        AuditEventService().append(request.user.school_id, str(request.user.pk), "delegation.created", {"delegation_id": str(delegation.pk), "delegate_id": str(delegation.delegate_id), "permission": delegation.permission_id})
+        return Response(PermissionDelegationSerializer(delegation, context={"request": request}).data, status=status.HTTP_201_CREATED)
 
 
 class DelegationDecisionView(TenantAPIView):
@@ -190,4 +194,5 @@ class DelegationDecisionView(TenantAPIView):
             delegation.reject(request.user)
         else:
             return Response({"detail": "Unsupported delegation decision."}, status=status.HTTP_400_BAD_REQUEST)
+        AuditEventService().append(request.user.school_id, str(request.user.pk), f"delegation.{decision}", {"delegation_id": str(delegation.pk)})
         return Response(PermissionDelegationSerializer(delegation, context={"request": request}).data)

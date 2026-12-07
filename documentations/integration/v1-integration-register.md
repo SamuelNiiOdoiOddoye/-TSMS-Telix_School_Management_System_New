@@ -92,6 +92,8 @@ JSON-backed workflows remain intact.
 - Tenant-scoped delegation endpoints now create pending requests and support
   separate authorized approval or rejection through the existing governance
   rules; self-approval remains prohibited.
+- Account creation and delegation lifecycle changes append hash-chained,
+  tenant-scoped backend audit events within the same request transaction.
 - Backup keys now support versioned rotation/retirement, and settlement
   reconciliation flags duplicate, unpaid, and already-posted provider events.
 - Backup key rings can be exported/imported only as encrypted escrow packages
