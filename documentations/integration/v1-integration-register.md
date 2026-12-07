@@ -53,6 +53,8 @@ JSON-backed workflows remain intact.
   reconciliation flags duplicate, unpaid, and already-posted provider events.
 - The RLS startup verifier now includes all six school-record tables; SQLite
   checks remain structural only and do not claim PostgreSQL runtime evidence.
+- `bootstrap_demo_school` creates disposable synthetic backend data and a
+  caller-supplied administrator password without committing credentials.
 - Frontend tests: 2 passed; production build passed.
 - Desktop suite: 159 passed, 12 subtests passed.
 - Focused platform, staging, import, device, backup, and webhook suites pass.
