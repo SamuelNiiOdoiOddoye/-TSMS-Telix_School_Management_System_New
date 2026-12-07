@@ -37,13 +37,17 @@ JSON-backed workflows remain intact.
 - Backend checks and migration-drift checks pass; 25 backend authentication/API
   tests pass on SQLite. PostgreSQL RLS execution still requires the configured
   non-owner PostgreSQL test environment.
+- Tenant-scoped records endpoints are available for students, teachers,
+  subjects, enrollments, payments, and attendance; the React workspace now
+  loads student records through the authenticated API.
+- Frontend tests: 2 passed; production build passed.
 - Desktop suite: 146 passed, 1 skipped, 12 subtests passed.
 - Focused staging/storage suite: 8 passed.
 - Ruff checks passed for the new platform layer and its tests.
 
 ## Not yet implemented
 
-PostgreSQL-backed domain APIs and frontend workflows; production JSON
+Production JSON
 migration adapters that persist approved records into those models;
 payment-provider adapters;
 remote control-plane integration; encrypted backup key management; VPN and
