@@ -35,6 +35,18 @@ def test_sync_queue_preserves_pending_and_terminal_states(tmp_path):
     change = SyncChange.create(device, "student", "STU-1", {"name": "Ama"})
     queue = SyncQueue(tmp_path / "queue.json")
     queue.enqueue(change)
+    queue.enqueue(change)
     assert len(queue.pending()) == 1
     queue.mark(change.change_id, "applied")
     assert queue.pending() == []
+    assert len(queue.records()) == 1
+
+
+def test_sync_queue_retains_conflict_context(tmp_path):
+    tenant = TenantContext.create(uuid4(), "school")
+    device = DeviceAuthorization.enroll(tenant, "Laptop", datetime.now(timezone.utc) + timedelta(hours=1))
+    change = SyncChange.create(device, "student", "STU-1", {"name": "Ama"})
+    queue = SyncQueue(tmp_path / "queue.json")
+    queue.enqueue(change)
+    queue.mark(change.change_id, "conflict", server_payload={"name": "Adwoa"}, reason="server changed")
+    assert queue.conflicts()[0]["server_payload"] == {"name": "Adwoa"}

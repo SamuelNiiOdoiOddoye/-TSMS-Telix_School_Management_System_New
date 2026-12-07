@@ -50,20 +50,30 @@ def reconcile(change: SyncChange, server_payload: dict[str, Any] | None) -> Sync
 
 
 class SyncQueue:
-    """Durable local queue that never silently drops unapplied changes."""
+    """Durable, idempotent local queue that retains terminal outcomes."""
 
     def __init__(self, path):
         self._store = JsonStore(path)
 
     def enqueue(self, change: SyncChange) -> None:
         records = self._store.load()
+        if any(record.get("change_id") == str(change.change_id) for record in records):
+            return
         records.append(change.as_dict())
         self._store.save(records)
 
     def pending(self) -> list[dict[str, Any]]:
         return [record for record in self._store.load() if record.get("status") == "pending"]
 
-    def mark(self, change_id: UUID, status: str) -> None:
+    def records(self) -> list[dict[str, Any]]:
+        """Return a snapshot of pending and terminal records for reconciliation."""
+        return self._store.load()
+
+    def conflicts(self) -> list[dict[str, Any]]:
+        return [record for record in self._store.load() if record.get("status") == "conflict"]
+
+    def mark(self, change_id: UUID, status: str, *, server_payload: dict[str, Any] | None = None,
+             reason: str | None = None) -> None:
         if status not in {"applied", "conflict", "rejected"}:
             raise ValueError("invalid sync queue status")
         records = self._store.load()
@@ -71,6 +81,10 @@ class SyncQueue:
         for record in records:
             if record.get("change_id") == target:
                 record["status"] = status
+                if server_payload is not None:
+                    record["server_payload"] = server_payload
+                if reason is not None:
+                    record["reason"] = reason
                 self._store.save(records)
                 return
         raise KeyError("sync change was not found")
