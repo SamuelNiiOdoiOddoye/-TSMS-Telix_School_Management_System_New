@@ -29,6 +29,17 @@ export interface AuditEvent {
   created_at: string;
 }
 
+export interface SchoolUserDraft {
+  email: string;
+  first_name: string;
+  last_name: string;
+  access_category: "school_administrator" | "school_staff";
+  official_position: string;
+  custom_position?: string;
+  password: string;
+  permission_profile?: string | null;
+}
+
 export type RecordCollection =
   | "students"
   | "teachers"
@@ -141,4 +152,9 @@ export async function listRecords(collection: RecordCollection): Promise<Record<
 
 export async function listAuditEvents(): Promise<AuditEvent[]> {
   return jsonRequest<AuditEvent[]>("/api/v1/records/audit-events/");
+}
+
+export async function createSchoolUser(draft: SchoolUserDraft): Promise<AuthenticatedUser> {
+  const csrfToken = await getCsrfToken();
+  return jsonRequest<AuthenticatedUser>("/api/v1/users/", { method: "POST", body: JSON.stringify(draft) }, csrfToken);
 }

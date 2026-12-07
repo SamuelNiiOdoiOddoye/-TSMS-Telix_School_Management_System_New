@@ -75,7 +75,8 @@ describe("sign-in foundation", () => {
 
     expect(await screen.findByRole("heading", { name: "School workspace" })).toBeInTheDocument();
     expect(screen.getByText(admin.school)).toBeInTheDocument();
-    expect(screen.getByText("School Administrator")).toBeInTheDocument();
+    expect(screen.getByText("School Administrator", { selector: "dd" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Create school account" })).toBeInTheDocument();
     expect(screen.queryByLabelText("Password")).not.toBeInTheDocument();
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3));
   });

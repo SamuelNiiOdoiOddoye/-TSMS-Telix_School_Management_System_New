@@ -1,6 +1,6 @@
 import { FormEvent, useEffect, useState } from "react";
 
-import { AuditEvent, AuthenticatedUser, createStudent, getCurrentUser, listAuditEvents, listRecords, listStudents, RecordCollection, signIn, signOut, StudentRecord } from "./api";
+import { AuditEvent, AuthenticatedUser, createSchoolUser, createStudent, getCurrentUser, listAuditEvents, listRecords, listStudents, RecordCollection, signIn, signOut, StudentRecord } from "./api";
 
 const categoryLabels: Record<AuthenticatedUser["access_category"], string> = {
   school_administrator: "School Administrator",
@@ -24,6 +24,13 @@ export default function App() {
   const [externalId, setExternalId] = useState("");
   const [auditEvents, setAuditEvents] = useState<AuditEvent[]>([]);
   const [loadingAudit, setLoadingAudit] = useState(false);
+  const [accountEmail, setAccountEmail] = useState("");
+  const [accountFirstName, setAccountFirstName] = useState("");
+  const [accountLastName, setAccountLastName] = useState("");
+  const [accountCategory, setAccountCategory] = useState<AuthenticatedUser["access_category"]>("school_staff");
+  const [accountPosition, setAccountPosition] = useState("teacher");
+  const [accountPassword, setAccountPassword] = useState("");
+  const [loadingAccount, setLoadingAccount] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -121,6 +128,20 @@ export default function App() {
     }
   }
 
+  async function handleCreateAccount(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+    setLoadingAccount(true);
+    try {
+      await createSchoolUser({ email: accountEmail.trim(), first_name: accountFirstName.trim(), last_name: accountLastName.trim(), access_category: accountCategory, official_position: accountPosition, password: accountPassword });
+      setAccountEmail(""); setAccountFirstName(""); setAccountLastName(""); setAccountPassword("");
+    } catch {
+      setError("Unable to create the account. Check the position, password, and permission profile.");
+    } finally {
+      setLoadingAccount(false);
+    }
+  }
+
   if (loading) {
     return (
       <main className="grid min-h-screen place-items-center bg-slate-950 text-slate-100">
@@ -174,6 +195,18 @@ export default function App() {
           <p className="mt-8 rounded-lg bg-slate-800 p-4 text-sm text-slate-300">
             School records are accessed through the authenticated, tenant-scoped school API.
           </p>
+          {user.permissions.includes("accounts.manage") && <section className="mt-6 border-t border-slate-700 pt-6" aria-labelledby="accounts-heading">
+            <h2 id="accounts-heading" className="text-xl font-semibold">Create school account</h2>
+            <form className="mt-4 grid gap-3 rounded-lg bg-slate-800 p-4 sm:grid-cols-2" onSubmit={handleCreateAccount}>
+              <label className="text-sm">Email<input className="mt-1 w-full rounded border border-slate-600 bg-slate-950 px-2 py-2" type="email" value={accountEmail} onChange={(event) => setAccountEmail(event.target.value)} required /></label>
+              <label className="text-sm">Access category<select className="mt-1 w-full rounded border border-slate-600 bg-slate-950 px-2 py-2" value={accountCategory} onChange={(event) => setAccountCategory(event.target.value as AuthenticatedUser["access_category"])}><option value="school_staff">School Staff</option><option value="school_administrator">School Administrator</option></select></label>
+              <label className="text-sm">First name<input className="mt-1 w-full rounded border border-slate-600 bg-slate-950 px-2 py-2" value={accountFirstName} onChange={(event) => setAccountFirstName(event.target.value)} /></label>
+              <label className="text-sm">Last name<input className="mt-1 w-full rounded border border-slate-600 bg-slate-950 px-2 py-2" value={accountLastName} onChange={(event) => setAccountLastName(event.target.value)} /></label>
+              <label className="text-sm">Official position<input className="mt-1 w-full rounded border border-slate-600 bg-slate-950 px-2 py-2" value={accountPosition} onChange={(event) => setAccountPosition(event.target.value)} required /></label>
+              <label className="text-sm">Temporary password<input className="mt-1 w-full rounded border border-slate-600 bg-slate-950 px-2 py-2" type="password" value={accountPassword} onChange={(event) => setAccountPassword(event.target.value)} required /></label>
+              <button className="rounded bg-cyan-400 px-3 py-2 font-semibold text-slate-950 sm:col-span-2" disabled={loadingAccount} type="submit">{loadingAccount ? "Creating…" : "Create account"}</button>
+            </form>
+          </section>}
           <section className="mt-6 border-t border-slate-700 pt-6" aria-labelledby="students-heading">
             <div className="flex items-center justify-between gap-4">
               <h2 id="students-heading" className="text-xl font-semibold">Students</h2>
